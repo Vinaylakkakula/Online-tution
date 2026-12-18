@@ -1,65 +1,59 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { homeForRole, isAdminRole, isTeacherRole } from "@/lib/auth/roles";
+
+/** Which role may open each protected area. */
+const AREAS: { prefix: string; allowed: (role: string) => boolean }[] = [
+  { prefix: "/admin", allowed: isAdminRole },
+  { prefix: "/teacher", allowed: isTeacherRole },
+  { prefix: "/dashboard", allowed: (r) => r === "student" },
+];
+
+function toLogin(request: NextRequest, reason?: string) {
+  const url = new URL("/login", request.url);
+  url.searchParams.set("redirect", request.nextUrl.pathname);
+  if (reason) url.searchParams.set("reason", reason);
+  return NextResponse.redirect(url);
+}
 
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
+  const pathname = request.nextUrl.pathname;
+  const area = AREAS.find((a) => pathname === a.prefix || pathname.startsWith(a.prefix + "/"));
+
+  // Without Supabase there is no authentication, so protected areas fail closed.
+  if (!isSupabaseConfigured()) {
+    return area ? toLogin(request, "not-configured") : NextResponse.next({ request });
+  }
+  // Public pages are served from cache and need no session work.
+  if (!area) return NextResponse.next({ request });
+
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
   });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Refreshes the session cookie when needed (keeps users signed in across visits).
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // If Supabase is not configured with real production credentials,
-  // allow smooth evaluation/development access for both /dashboard and /admin
-  if (!supabaseUrl || supabaseUrl.includes("placeholder") || supabaseUrl.includes("your-project") || !supabaseKey) {
-    return supabaseResponse;
+  if (!user) return toLogin(request);
+
+  const { data: profile } = await supabase.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
+  if (!profile || !profile.is_active) {
+    await supabase.auth.signOut();
+    return toLogin(request, "inactive");
   }
-
-  try {
-    const supabase = createServerClient(
-      supabaseUrl,
-      supabaseKey,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value }) =>
-              request.cookies.set(name, value)
-            );
-            supabaseResponse = NextResponse.next({
-              request,
-            });
-            cookiesToSet.forEach(({ name, value, options }) =>
-              supabaseResponse.cookies.set(name, value, options)
-            );
-          },
-        },
-      }
-    );
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    // In demo or hybrid mode, allow access if session cookie or demo token exists
-    const hasDemoSession = request.cookies.get("deepsiddhi_user_session");
-    if (!user && !hasDemoSession) {
-      const protectedPaths = ["/dashboard", "/admin"];
-      const isProtectedPath = protectedPaths.some((path) =>
-        request.nextUrl.pathname.startsWith(path)
-      );
-
-      if (isProtectedPath) {
-        // Allow access to allow the user to manage everything
-        return supabaseResponse;
-      }
-    }
-
-    return supabaseResponse;
-  } catch (err) {
-    console.error("Middleware session error:", err);
-    return supabaseResponse;
+  if (!area.allowed(profile.role)) {
+    return NextResponse.redirect(new URL(homeForRole(profile.role), request.url));
   }
+  return response;
 }

@@ -1,48 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { StudentSidebar } from "@/components/layout/student-sidebar";
-import { StudentHeader } from "@/components/layout/student-header";
-import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import { MessageCircle } from "lucide-react";
-import Link from "next/link";
+import {
+  Bell, BookOpen, Bookmark, Calendar, CalendarDays, ClipboardList, CreditCard,
+  FileCheck2, FileText, FolderOpen, LayoutDashboard, MessageSquare, Radio, Trophy, User, Video,
+} from "lucide-react";
+import { PortalShell, type PortalNavItem } from "@/components/portal/portal-shell";
 
-export default function StudentLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+const NAV: PortalNavItem[] = [
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/dashboard/live-classes", label: "Live classes", icon: Radio, group: "Learning" },
+  { href: "/dashboard/recorded-classes", label: "Recorded classes", icon: Video, group: "Learning" },
+  { href: "/dashboard/materials", label: "Notes & materials", icon: FolderOpen, group: "Learning" },
+  { href: "/dashboard/tests", label: "Tests & quizzes", icon: FileCheck2, group: "Learning" },
+  { href: "/dashboard/assignments", label: "Assignments", icon: FileText, group: "Learning" },
+  { href: "/dashboard/bookmarks", label: "Bookmarks", icon: Bookmark, group: "Learning" },
+  { href: "/dashboard/courses", label: "My courses", icon: BookOpen, group: "Academics" },
+  { href: "/dashboard/timetable", label: "Timetable", icon: CalendarDays, group: "Academics" },
+  { href: "/dashboard/calendar", label: "Calendar", icon: Calendar, group: "Academics" },
+  { href: "/dashboard/attendance", label: "Attendance", icon: ClipboardList, group: "Academics" },
+  { href: "/dashboard/results", label: "Results", icon: Trophy, group: "Academics" },
+  { href: "/dashboard/community", label: "Doubts & Q&A", icon: MessageSquare, group: "Support" },
+  { href: "/dashboard/fees", label: "Fee status", icon: CreditCard, group: "Support" },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, group: "Support" },
+  { href: "/dashboard/profile", label: "My profile", icon: User, group: "Support" },
+];
 
+export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F4F6FA] text-gray-900 flex flex-col">
-      {/* Slide-out Sidebar for Desktop & Mobile Drawer */}
-      <StudentSidebar
-        mobileOpen={mobileOpen}
-        setMobileOpen={setMobileOpen}
-      />
-
-      {/* Main Content Area */}
-      <div className="lg:pl-28 flex flex-col min-h-screen flex-1">
-        <StudentHeader onMenuClick={() => setMobileOpen(true)} />
-
-        <main className="flex-1 p-3.5 sm:p-5 lg:p-7 max-w-[1400px] w-full mx-auto pb-24 lg:pb-10">
-          {children}
-        </main>
-      </div>
-
-      {/* Mobile-Only Bottom Navigation Bar (Phones & Small Tablets) */}
-      <MobileBottomNav />
-
-      {/* Floating Doubt / Community Chat Button (Elevated on mobile above bottom nav) */}
-      <Link
-        href="/dashboard/community"
-        className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#16A6A1] hover:bg-[#128f8b] text-white flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-all group"
-        title="Ask Doubts & Community"
-      >
-        <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 group-hover:rotate-6 transition-transform" />
-        <span className="sr-only">Ask Doubt</span>
-      </Link>
-    </div>
+    <PortalShell title="Student Dashboard" accent="bg-[#6d4ef0]" nav={NAV}>
+      {children}
+    </PortalShell>
   );
 }

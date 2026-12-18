@@ -1,41 +1,24 @@
 import Link from "next/link";
-import { GraduationCap, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { getDocument } from "@/lib/cms/queries";
+import { Logo } from "@/components/site/logo";
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getDocument("website_settings");
+  const name = settings?.siteName || "DeepSiddhi Foundation";
   return (
-    <div className="min-h-screen bg-[#F6F8FC] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
-      {/* Top Bar with Logo & Return Link */}
-      <div className="absolute top-6 left-6 right-6 flex items-center justify-between">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 text-[#163B65] font-bold text-lg hover:opacity-90"
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#163B65] to-[#16A6A1] flex items-center justify-center text-white shadow-md">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <span className="hidden sm:inline">DeepSiddhi Foundation</span>
+    <div className="relative flex min-h-screen flex-col bg-[#e9f5ff]">
+      <div className="absolute inset-0 bg-dots opacity-60" aria-hidden="true" />
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <Logo name={name} logoUrl={settings?.logoUrl} logoAlt={settings?.logoAlt} />
+        <Link href="/" className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to website
         </Link>
-
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-[#163B65] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Website
-        </Link>
-      </div>
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md mt-10">
-        {children}
-      </div>
-
-      <div className="mt-8 text-center text-xs text-gray-400">
-        © 2026 DeepSiddhi Foundation. All rights reserved. Secure Portal.
-      </div>
+      </header>
+      <main className="relative flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:items-center">
+        <div className="w-full max-w-md">{children}</div>
+      </main>
+      <p className="relative pb-6 text-center text-xs text-ink-soft">© {new Date().getFullYear()} {name}</p>
     </div>
   );
 }

@@ -5,8 +5,7 @@ export async function middleware(request: NextRequest) {
   return await updateSession(request);
 }
 
+// Only the signed-in areas need session checks; public pages stay fully cacheable.
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/admin/:path*", "/teacher/:path*", "/dashboard/:path*"],
 };

@@ -1,0 +1,809 @@
+{
+    "faqs": [
+        {
+            "id": "4cebe523-20c9-4c48-bf5d-f3003704ca8e",
+            "answer": "We teach students in Classes 6, 7, 8, 9 and 10.",
+            "status": "published",
+            "category": "General",
+            "question": "Which classes do you teach?",
+            "sort_order": 1,
+            "show_on_homepage": true
+        },
+        {
+            "id": "e43617e3-00b9-4ca0-9a96-a865c3773509",
+            "answer": "Classes are held live online. Students join from home at the scheduled time shown on their timetable.",
+            "status": "published",
+            "category": "Classes",
+            "question": "How are classes conducted?",
+            "sort_order": 2,
+            "show_on_homepage": true
+        },
+        {
+            "id": "70e0c1ac-43f0-47d5-93d1-9cc0937a67b5",
+            "answer": "Register as a student with your email address and verify it with the one-time code we send. Our team then confirms your course and batch.",
+            "status": "published",
+            "category": "Enrollment",
+            "question": "How do I enroll?",
+            "sort_order": 3,
+            "show_on_homepage": true
+        },
+        {
+            "id": "91549647-c5ac-47b1-836b-ed4a5542b453",
+            "answer": "Yes. The student dashboard shows attendance, assignments, results and fee status.",
+            "status": "published",
+            "category": "Parents",
+            "question": "Can parents follow a student's progress?",
+            "sort_order": 4,
+            "show_on_homepage": true
+        }
+    ],
+    "courses": [
+        {
+            "id": "cbd1cf57-cc35-43b3-9a6f-bbcdca24d1b4",
+            "slug": "class-6-foundation",
+            "price": 0.00,
+            "title": "Class 6 Foundation",
+            "status": "published",
+            "category": "Foundation",
+            "image_alt": null,
+            "fee_period": "month",
+            "highlights": [
+                "Live online classes",
+                "Assignments with feedback",
+                "Study materials"
+            ],
+            "sort_order": 1,
+            "description": "A complete course for Class 6 covering Mathematics, Science, English and Social Studies with live classes, assignments and regular feedback.",
+            "is_featured": true,
+            "subject_ids": [
+                "85283202-d875-46c5-b669-062f1ab5382a",
+                "0e9a01cb-82a3-453d-bcc4-617726d5b2a3",
+                "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+                "5068fc3d-c786-4117-b5e4-73d360e540b3"
+            ],
+            "target_class": [
+                "Class 6"
+            ],
+            "thumbnail_url": null,
+            "duration_label": "Academic year",
+            "discounted_price": null,
+            "short_description": "All core subjects for Class 6."
+        },
+        {
+            "id": "1c68764c-07db-425e-ad2e-11c2d5248af6",
+            "slug": "class-7-foundation",
+            "price": 0.00,
+            "title": "Class 7 Foundation",
+            "status": "published",
+            "category": "Foundation",
+            "image_alt": null,
+            "fee_period": "month",
+            "highlights": [
+                "Live online classes",
+                "Assignments with feedback",
+                "Study materials"
+            ],
+            "sort_order": 2,
+            "description": "A complete course for Class 7 covering Mathematics, Science, English and Social Studies with live classes, assignments and regular feedback.",
+            "is_featured": true,
+            "subject_ids": [
+                "85283202-d875-46c5-b669-062f1ab5382a",
+                "0e9a01cb-82a3-453d-bcc4-617726d5b2a3",
+                "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+                "5068fc3d-c786-4117-b5e4-73d360e540b3"
+            ],
+            "target_class": [
+                "Class 7"
+            ],
+            "thumbnail_url": null,
+            "duration_label": "Academic year",
+            "discounted_price": null,
+            "short_description": "All core subjects for Class 7."
+        },
+        {
+            "id": "e7dea8d8-ef41-4c3e-936d-c896421f243f",
+            "slug": "class-8-foundation",
+            "price": 0.00,
+            "title": "Class 8 Foundation",
+            "status": "published",
+            "category": "Foundation",
+            "image_alt": null,
+            "fee_period": "month",
+            "highlights": [
+                "Live online classes",
+                "Assignments with feedback",
+                "Study materials"
+            ],
+            "sort_order": 3,
+            "description": "A complete course for Class 8 covering Mathematics, Science, English and Social Studies with live classes, assignments and regular feedback.",
+            "is_featured": true,
+            "subject_ids": [
+                "85283202-d875-46c5-b669-062f1ab5382a",
+                "0e9a01cb-82a3-453d-bcc4-617726d5b2a3",
+                "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+                "5068fc3d-c786-4117-b5e4-73d360e540b3"
+            ],
+            "target_class": [
+                "Class 8"
+            ],
+            "thumbnail_url": null,
+            "duration_label": "Academic year",
+            "discounted_price": null,
+            "short_description": "All core subjects for Class 8."
+        },
+        {
+            "id": "c84c3c4d-0c0c-4214-9df1-6ccdfa613131",
+            "slug": "class-9-foundation",
+            "price": 0.00,
+            "title": "Class 9 Foundation",
+            "status": "published",
+            "category": "Foundation",
+            "image_alt": null,
+            "fee_period": "month",
+            "highlights": [
+                "Live online classes",
+                "Assignments with feedback",
+                "Study materials"
+            ],
+            "sort_order": 4,
+            "description": "A complete course for Class 9 covering Mathematics, Physics, Chemistry, Biology, English and Social Studies.",
+            "is_featured": true,
+            "subject_ids": [
+                "85283202-d875-46c5-b669-062f1ab5382a",
+                "df85a833-2d7e-45bf-9d01-468deff4fc88",
+                "a0f5416d-d805-4b51-b06b-ca7932a6d8b2",
+                "3478a9dd-9fba-45a1-ab84-b2907f641b0a",
+                "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+                "5068fc3d-c786-4117-b5e4-73d360e540b3"
+            ],
+            "target_class": [
+                "Class 9"
+            ],
+            "thumbnail_url": null,
+            "duration_label": "Academic year",
+            "discounted_price": null,
+            "short_description": "All core subjects for Class 9."
+        },
+        {
+            "id": "4eeff3ed-1c35-4037-b4cb-bb804e2613bb",
+            "slug": "class-10-board-preparation",
+            "price": 0.00,
+            "title": "Class 10 Board Preparation",
+            "status": "published",
+            "category": "Foundation",
+            "image_alt": null,
+            "fee_period": "month",
+            "highlights": [
+                "Live online classes",
+                "Board exam practice",
+                "Study materials"
+            ],
+            "sort_order": 5,
+            "description": "A complete course for Class 10 covering Mathematics, Physics, Chemistry, Biology, English and Social Studies, with focused board exam practice.",
+            "is_featured": true,
+            "subject_ids": [
+                "85283202-d875-46c5-b669-062f1ab5382a",
+                "df85a833-2d7e-45bf-9d01-468deff4fc88",
+                "a0f5416d-d805-4b51-b06b-ca7932a6d8b2",
+                "3478a9dd-9fba-45a1-ab84-b2907f641b0a",
+                "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+                "5068fc3d-c786-4117-b5e4-73d360e540b3"
+            ],
+            "target_class": [
+                "Class 10"
+            ],
+            "thumbnail_url": null,
+            "duration_label": "Academic year",
+            "discounted_price": null,
+            "short_description": "All core subjects for Class 10."
+        }
+    ],
+    "subjects": [
+        {
+            "id": "85283202-d875-46c5-b669-062f1ab5382a",
+            "icon": "calculator",
+            "slug": "mathematics",
+            "title": "Mathematics",
+            "colour": "blue",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 1,
+            "description": "Numbers, algebra, geometry and data handling, built step by step with plenty of practice.",
+            "class_levels": [
+                "Class 6",
+                "Class 7",
+                "Class 8",
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "0e9a01cb-82a3-453d-bcc4-617726d5b2a3",
+            "icon": "flask",
+            "slug": "science",
+            "title": "Science",
+            "colour": "teal",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 2,
+            "description": "Curious questions about the world around us, explained with simple experiments and examples.",
+            "class_levels": [
+                "Class 6",
+                "Class 7",
+                "Class 8"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "df85a833-2d7e-45bf-9d01-468deff4fc88",
+            "icon": "atom",
+            "slug": "physics",
+            "title": "Physics",
+            "colour": "purple",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 3,
+            "description": "Motion, force, energy, light and electricity, with clear diagrams and numerical practice.",
+            "class_levels": [
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "a0f5416d-d805-4b51-b06b-ca7932a6d8b2",
+            "icon": "beaker",
+            "slug": "chemistry",
+            "title": "Chemistry",
+            "colour": "yellow",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 4,
+            "description": "Matter, reactions and the periodic table, connected to everyday life.",
+            "class_levels": [
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "3478a9dd-9fba-45a1-ab84-b2907f641b0a",
+            "icon": "leaf",
+            "slug": "biology",
+            "title": "Biology",
+            "colour": "green",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 5,
+            "description": "Cells, life processes and the environment, learned through visuals and diagrams.",
+            "class_levels": [
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "c97e1cca-301e-4bc4-90c2-02cdd3f50c37",
+            "icon": "book",
+            "slug": "english",
+            "title": "English",
+            "colour": "pink",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 6,
+            "description": "Reading, grammar and writing skills for clear and confident communication.",
+            "class_levels": [
+                "Class 6",
+                "Class 7",
+                "Class 8",
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        },
+        {
+            "id": "5068fc3d-c786-4117-b5e4-73d360e540b3",
+            "icon": "globe",
+            "slug": "social-studies",
+            "title": "Social Studies",
+            "colour": "orange",
+            "status": "published",
+            "image_url": null,
+            "sort_order": 7,
+            "description": "History, geography, civics and economics, explained as connected stories.",
+            "class_levels": [
+                "Class 6",
+                "Class 7",
+                "Class 8",
+                "Class 9",
+                "Class 10"
+            ],
+            "show_on_homepage": true
+        }
+    ],
+    "documents": {
+        "seo": {
+            "pages": {
+                "home": {
+                    "title": "",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": ""
+                },
+                "about": {
+                    "title": "About us",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Our mission, vision and teaching approach."
+                },
+                "contact": {
+                    "title": "Contact us",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Get in touch with DeepSiddhi Foundation."
+                },
+                "courses": {
+                    "title": "Courses",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Online courses for Classes 6 to 10."
+                },
+                "faculty": {
+                    "title": "Our teachers",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Meet the teachers at DeepSiddhi Foundation."
+                },
+                "pricing": {
+                    "title": "Fees and plans",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Fee plans for DeepSiddhi Foundation courses."
+                },
+                "subjects": {
+                    "title": "Subjects",
+                    "canonical": "",
+                    "ogImageUrl": "",
+                    "description": "Subjects we teach for Classes 6 to 10."
+                }
+            },
+            "siteUrl": "https://deepsiddhi.vercel.app",
+            "keywords": "online tuition, Class 6, Class 7, Class 8, Class 9, Class 10, Mathematics, Science, English",
+            "ogImageUrl": "",
+            "defaultTitle": "DeepSiddhi Foundation | Online tuition for Classes 6 to 10",
+            "titleTemplate": "%s | DeepSiddhi Foundation",
+            "defaultDescription": "Live online classes for Classes 6 to 10 in Mathematics, Science, English and Social Studies."
+        },
+        "about": {
+            "intro": "DeepSiddhi Foundation provides online tuition for students in Classes 6 to 10, with a focus on clear understanding, regular practice and steady progress.",
+            "vision": "A learning space where curiosity is encouraged and every student is supported to do their best.",
+            "heading": "About DeepSiddhi Foundation",
+            "mission": "To help every student understand their school subjects deeply and study with confidence.",
+            "imageAlt": "",
+            "imageUrl": "",
+            "showTeam": true,
+            "foundation": "",
+            "philosophy": "Children learn best when ideas are explained simply, practised often and connected to everyday life.",
+            "methodology": [
+                {
+                    "title": "Concept clarity",
+                    "description": "Lessons begin with the why behind each topic."
+                },
+                {
+                    "title": "Guided practice",
+                    "description": "Teachers solve problems with students before independent work."
+                },
+                {
+                    "title": "Regular feedback",
+                    "description": "Assignments and results help students and parents see progress."
+                }
+            ],
+            "showAchievements": true
+        },
+        "footer": {
+            "columns": [
+                {
+                    "links": [
+                        {
+                            "href": "/courses",
+                            "label": "Courses"
+                        },
+                        {
+                            "href": "/subjects",
+                            "label": "Subjects"
+                        },
+                        {
+                            "href": "/pricing",
+                            "label": "Pricing"
+                        }
+                    ],
+                    "title": "Explore"
+                },
+                {
+                    "links": [
+                        {
+                            "href": "/about",
+                            "label": "About Us"
+                        },
+                        {
+                            "href": "/contact",
+                            "label": "Contact Us"
+                        },
+                        {
+                            "href": "/login",
+                            "label": "Student Sign In"
+                        }
+                    ],
+                    "title": "Institution"
+                }
+            ],
+            "logoUrl": "",
+            "copyright": "© {year} DeepSiddhi Foundation. All rights reserved.",
+            "legalLinks": [
+            ],
+            "showSocial": true,
+            "description": "Online tuition for Classes 6 to 10 in Mathematics, Science, English and Social Studies.",
+            "showContact": true
+        },
+        "contact": {
+            "form": {
+                "enabled": true,
+                "heading": "Send us a message",
+                "showClass": true,
+                "showPhone": true,
+                "successMessage": "Thank you. Your message has been received and our team will contact you soon."
+            },
+            "email": "",
+            "intro": "Have a question about classes, timings or enrollment? Send us a message and our team will get back to you.",
+            "phone": "",
+            "mapUrl": "",
+            "social": {
+                "x": "",
+                "youtube": "",
+                "facebook": "",
+                "linkedin": "",
+                "instagram": ""
+            },
+            "address": "",
+            "heading": "Contact us",
+            "whatsapp": "",
+            "officeHours": [
+            ]
+        },
+        "homepage": {
+            "hero": {
+                "eyebrow": "Online tuition for Classes 6 to 10",
+                "heading": "Learning that makes",
+                "imageAlt": "Students learning together online",
+                "imageUrl": "",
+                "subtitle": "Live online classes in Mathematics, Science, English and Social Studies.",
+                "highlight": "every concept click",
+                "primaryCta": {
+                    "href": "/register",
+                    "label": "Enroll now"
+                },
+                "description": "Clear explanations, regular practice and steady guidance, so students build confidence one chapter at a time and parents can follow their progress.",
+                "secondaryCta": {
+                    "href": "/courses",
+                    "label": "Explore courses"
+                },
+                "trustIndicators": [
+                    {
+                        "icon": "graduation",
+                        "label": "Classes 6 to 10"
+                    },
+                    {
+                        "icon": "video",
+                        "label": "Live online classes"
+                    },
+                    {
+                        "icon": "users",
+                        "label": "Parent progress updates"
+                    }
+                ]
+            },
+            "stats": [
+            ],
+            "enroll": {
+                "text": "Register as a student, choose your class and our team will help you join the right batch.",
+                "heading": "Ready to start learning?",
+                "primaryCta": {
+                    "href": "/register",
+                    "label": "Register now"
+                },
+                "secondaryCta": {
+                    "href": "/contact",
+                    "label": "Talk to us"
+                }
+            },
+            "classes": [
+                {
+                    "level": "Class 6",
+                    "tagline": "Build strong basics"
+                },
+                {
+                    "level": "Class 7",
+                    "tagline": "Grow curiosity and skills"
+                },
+                {
+                    "level": "Class 8",
+                    "tagline": "Strengthen core concepts"
+                },
+                {
+                    "level": "Class 9",
+                    "tagline": "Prepare for board-level depth"
+                },
+                {
+                    "level": "Class 10",
+                    "tagline": "Board exam readiness"
+                }
+            ],
+            "features": [
+                {
+                    "icon": "video",
+                    "title": "Live online classes",
+                    "description": "Interactive sessions where students can ask questions as they learn."
+                },
+                {
+                    "icon": "file",
+                    "title": "Study materials",
+                    "description": "Notes and worksheets shared by teachers, available on the student dashboard."
+                },
+                {
+                    "icon": "check",
+                    "title": "Assignments with feedback",
+                    "description": "Submit work online and receive marks and comments from your teacher."
+                },
+                {
+                    "icon": "calendar",
+                    "title": "Timetable and attendance",
+                    "description": "See upcoming classes and your attendance record at any time."
+                }
+            ],
+            "sections": [
+                {
+                    "key": "hero",
+                    "title": "",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "sky"
+                },
+                {
+                    "key": "stats",
+                    "title": "",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "white"
+                },
+                {
+                    "key": "classes",
+                    "title": "Explore classes",
+                    "enabled": true,
+                    "subtitle": "Courses designed for each stage from Class 6 to Class 10.",
+                    "background": "white"
+                },
+                {
+                    "key": "subjects",
+                    "title": "Explore subjects",
+                    "enabled": true,
+                    "subtitle": "Core school subjects taught with clarity and care.",
+                    "background": "mint"
+                },
+                {
+                    "key": "courses",
+                    "title": "Featured courses",
+                    "enabled": true,
+                    "subtitle": "Start with a course made for your class.",
+                    "background": "white"
+                },
+                {
+                    "key": "why",
+                    "title": "Why choose DeepSiddhi Foundation?",
+                    "enabled": true,
+                    "subtitle": "What students and parents can expect from us.",
+                    "background": "lavender"
+                },
+                {
+                    "key": "how",
+                    "title": "How learning works",
+                    "enabled": true,
+                    "subtitle": "From registration to regular progress, in four simple steps.",
+                    "background": "white"
+                },
+                {
+                    "key": "features",
+                    "title": "Interactive learning features",
+                    "enabled": true,
+                    "subtitle": "Everything a student needs, in one online space.",
+                    "background": "sky"
+                },
+                {
+                    "key": "methodology",
+                    "title": "Our teaching methodology",
+                    "enabled": true,
+                    "subtitle": "A steady rhythm that turns understanding into confidence.",
+                    "background": "white"
+                },
+                {
+                    "key": "faculty",
+                    "title": "Meet our teachers",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "sun"
+                },
+                {
+                    "key": "achievements",
+                    "title": "Student achievements",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "white"
+                },
+                {
+                    "key": "testimonials",
+                    "title": "What parents say",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "lavender"
+                },
+                {
+                    "key": "pricing",
+                    "title": "Fees and enrollment",
+                    "enabled": true,
+                    "subtitle": "Simple, transparent plans.",
+                    "background": "white"
+                },
+                {
+                    "key": "faq",
+                    "title": "Frequently asked questions",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "sky"
+                },
+                {
+                    "key": "contact",
+                    "title": "",
+                    "enabled": true,
+                    "subtitle": "",
+                    "background": "blue"
+                }
+            ],
+            "whyChoose": [
+                {
+                    "icon": "lightbulb",
+                    "title": "Concepts before shortcuts",
+                    "description": "Every topic starts with the idea behind it, explained in simple language with everyday examples."
+                },
+                {
+                    "icon": "target",
+                    "title": "Regular practice",
+                    "description": "Assignments after lessons help students apply what they learned and spot gaps early."
+                },
+                {
+                    "icon": "users",
+                    "title": "Personal attention",
+                    "description": "Teachers track attendance, assignments and results for each student in their batch."
+                },
+                {
+                    "icon": "shield",
+                    "title": "Clear updates for parents",
+                    "description": "Students and parents can see attendance, assignments, results and fee status in one place."
+                }
+            ],
+            "howItWorks": [
+                {
+                    "title": "Register",
+                    "description": "Create a student account with your email address. We verify it with a one-time code."
+                },
+                {
+                    "title": "Choose a course",
+                    "description": "Pick your class and subjects. Our team confirms your batch and timetable."
+                },
+                {
+                    "title": "Attend live classes",
+                    "description": "Join scheduled online classes, ask questions and take notes."
+                },
+                {
+                    "title": "Practise and track progress",
+                    "description": "Complete assignments and follow your results and attendance on your dashboard."
+                }
+            ],
+            "methodology": [
+                {
+                    "title": "Explain",
+                    "description": "Introduce the concept with visuals and real-life examples."
+                },
+                {
+                    "title": "Practise",
+                    "description": "Solve guided questions together, then independently."
+                },
+                {
+                    "title": "Review",
+                    "description": "Check understanding with assignments and short tests."
+                },
+                {
+                    "title": "Support",
+                    "description": "Revisit weak areas with the teacher before moving on."
+                }
+            ],
+            "featuredCourseIds": [
+            ],
+            "featuredSubjectIds": [
+            ]
+        },
+        "navigation": {
+            "items": [
+                {
+                    "id": "home",
+                    "href": "/",
+                    "label": "Home",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                },
+                {
+                    "id": "courses",
+                    "href": "/courses",
+                    "label": "Courses",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                },
+                {
+                    "id": "subjects",
+                    "href": "/subjects",
+                    "label": "Subjects",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                },
+                {
+                    "id": "pricing",
+                    "href": "/pricing",
+                    "label": "Pricing",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                },
+                {
+                    "id": "about",
+                    "href": "/about",
+                    "label": "About Us",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                },
+                {
+                    "id": "contact",
+                    "href": "/contact",
+                    "label": "Contact Us",
+                    "enabled": true,
+                    "children": [
+                    ],
+                    "showOnMobile": true
+                }
+            ],
+            "signIn": {
+                "href": "/login",
+                "label": "Sign In",
+                "enabled": true
+            },
+            "register": {
+                "href": "/register",
+                "label": "Student Registration",
+                "enabled": true
+            }
+        },
+        "website_settings": {
+            "logoAlt": "DeepSiddhi Foundation logo",
+            "logoUrl": "",
+            "tagline": "Online tuition for Classes 6 to 10",
+            "siteName": "DeepSiddhi Foundation"
+        }
+    }
+}

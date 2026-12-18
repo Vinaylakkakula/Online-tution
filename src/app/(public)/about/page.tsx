@@ -1,129 +1,99 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  GraduationCap,
-  Target,
-  Compass,
-  CheckCircle2,
-  Users,
-  Trophy,
-  BookOpen,
-  ArrowRight,
-  Shield,
-} from "lucide-react";
-import type { Metadata } from "next";
+import { Compass, Lightbulb, Target } from "lucide-react";
+import { getCollection, getDocument } from "@/lib/cms/queries";
+import { pageMetadata } from "@/lib/cms/seo";
+import { EmptyState, PageHero, Section } from "@/components/site/section";
+import { CmsImage } from "@/components/site/cms-image";
+import { AchievementCard, TeamCard } from "@/components/site/cards";
+import { toneAt } from "@/components/site/icons";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "About Us | DeepSiddhi Foundation",
-  description: "Our mission, vision, and commitment to shaping India's academic leaders.",
-};
+export const revalidate = 300;
 
-export default function AboutPage() {
+export async function generateMetadata() {
+  return pageMetadata("about", "/about");
+}
+
+export default async function AboutPage() {
+  const [about, team, achievements] = await Promise.all([getDocument("about"), getCollection("team_members"), getCollection("achievements")]);
+  if (!about) {
+    return (
+      <Section>
+        <EmptyState title="This page is being updated" text="Please check back soon." />
+      </Section>
+    );
+  }
+  const pillars = [
+    { icon: Target, title: "Our mission", text: about.mission, tone: "bg-[#eef3ff] text-[#2453d6]" },
+    { icon: Compass, title: "Our vision", text: about.vision, tone: "bg-[#f1edff] text-[#6d4ef0]" },
+    { icon: Lightbulb, title: "Our philosophy", text: about.philosophy, tone: "bg-[#fff7dc] text-[#b37f00]" },
+  ].filter((p) => p.text);
+
   return (
-    <div className="bg-[#F6F8FC] min-h-screen py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Hero Section */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <Badge className="bg-[#163B65] text-white hover:bg-[#163B65]">
-            About DeepSiddhi Foundation
-          </Badge>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#163B65] tracking-tight leading-tight">
-            Nurturing Potential. Inspiring Excellence.
-          </h1>
-          <p className="text-gray-600 text-base sm:text-lg leading-relaxed">
-            Founded by visionary IITians and veteran educators, DeepSiddhi Foundation is committed to democratizing elite-tier competitive coaching with personalized mentoring and cutting-edge pedagogy.
-          </p>
-        </div>
-
-        {/* Mission and Vision Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="rounded-3xl border-gray-100 shadow-sm bg-white p-8 space-y-4 relative overflow-hidden">
-            <div className="w-12 h-12 rounded-2xl bg-[#EAF4FF] text-[#163B65] flex items-center justify-center">
-              <Target className="w-6 h-6 text-[#16A6A1]" />
+    <>
+      <PageHero eyebrow="About us" title={about.heading} />
+      <Section>
+        <div className={cn("grid items-center gap-10", about.imageUrl && "lg:grid-cols-2")}>
+          <p className="whitespace-pre-line text-lg leading-relaxed text-ink-soft">{about.intro}</p>
+          {about.imageUrl && (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-xl ring-8 ring-[#e9f5ff]">
+              <CmsImage src={about.imageUrl} alt={about.imageAlt || ""} sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
             </div>
-            <h3 className="text-2xl font-bold text-[#163B65]">Our Mission</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              To empower every ambitious student in India with deep conceptual understanding, analytical problem-solving capability, and the psychological confidence required to crack premier national examinations without burnout.
-            </p>
-            <ul className="space-y-2 text-xs text-gray-600 pt-2">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                Zero-compromise faculty quality from top tier institutes
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                Affordable and accessible to students across tier-1, tier-2 and tier-3 towns
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                Rigorous testing combined with compassionate psychological mentoring
-              </li>
-            </ul>
-          </Card>
-
-          <Card className="rounded-3xl border-gray-100 shadow-sm bg-white p-8 space-y-4 relative overflow-hidden">
-            <div className="w-12 h-12 rounded-2xl bg-[#EAF4FF] text-[#163B65] flex items-center justify-center">
-              <Compass className="w-6 h-6 text-[#16A6A1]" />
-            </div>
-            <h3 className="text-2xl font-bold text-[#163B65]">Our Vision</h3>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              To be India&apos;s most trusted and intellectually stimulating online education institution—where foundational curiosity is transformed into lifelong scientific, mathematical, and technological leadership.
-            </p>
-            <ul className="space-y-2 text-xs text-gray-600 pt-2">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                Continuous innovation in interactive hybrid pedagogy
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                100,000+ engineers, researchers, and scientists produced by 2030
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#16A6A1]" />
-                Merit-based scholarships for underprivileged achievers
-              </li>
-            </ul>
-          </Card>
+          )}
         </div>
+        {pillars.length > 0 && (
+          <div className="mt-14 grid gap-6 md:grid-cols-3">
+            {pillars.map((p) => (
+              <div key={p.title} className="rounded-3xl border border-slate-100 bg-white p-7 shadow-sm">
+                <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", p.tone)}>
+                  <p.icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h2 className="mt-4 font-display text-xl font-semibold text-ink">{p.title}</h2>
+                <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-soft">{p.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
 
-        {/* Milestone Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-gray-100 text-center shadow-sm">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#163B65] block">45,000+</span>
-            <span className="text-xs text-gray-500 mt-1 block">Students Empowered</span>
-          </div>
-          <div className="bg-white p-6 rounded-2xl border border-gray-100 text-center shadow-sm">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#16A6A1] block">98.4%</span>
-            <span className="text-xs text-gray-500 mt-1 block">JEE Qualification Ratio</span>
-          </div>
-          <div className="bg-white p-6 rounded-2xl border border-gray-100 text-center shadow-sm">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#163B65] block">150+</span>
-            <span className="text-xs text-gray-500 mt-1 block">Top 500 AIR Achievers</span>
-          </div>
-          <div className="bg-white p-6 rounded-2xl border border-gray-100 text-center shadow-sm">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#16A6A1] block">4.9 / 5</span>
-            <span className="text-xs text-gray-500 mt-1 block">Parent Trust Rating</span>
-          </div>
-        </div>
+      {about.methodology.length > 0 && (
+        <Section background="mint" title="How we teach">
+          <ol className="grid gap-5 md:grid-cols-3">
+            {about.methodology.map((m, i) => (
+              <li key={i} className="rounded-3xl bg-white p-6 shadow-sm">
+                <span className={cn("grid h-10 w-10 place-items-center rounded-full font-display font-semibold text-white", toneAt(i).bg)}>{i + 1}</span>
+                <h3 className="mt-4 font-display text-lg font-semibold text-ink">{m.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{m.description}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
 
-        {/* Bottom Banner */}
-        <div className="bg-gradient-to-r from-[#163B65] to-[#16A6A1] rounded-3xl p-8 sm:p-12 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-          <div>
-            <h3 className="text-2xl sm:text-3xl font-bold">Embark on Your Academic Transformation</h3>
-            <p className="text-[#EAF4FF]/80 text-sm mt-1">
-              Explore our structured IIT-JEE, Olympiad, and Foundation preparation programs.
-            </p>
+      {about.foundation && (
+        <Section title="About the Foundation">
+          <p className="mx-auto max-w-3xl whitespace-pre-line text-center leading-relaxed text-ink-soft">{about.foundation}</p>
+        </Section>
+      )}
+
+      {about.showTeam && team.length > 0 && (
+        <Section background="sun" title="Our team">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {team.map((m, i) => (
+              <TeamCard key={m.id} m={m} index={i} />
+            ))}
           </div>
-          <Link href="/courses">
-            <Button className="bg-white text-[#163B65] hover:bg-[#EAF4FF] font-bold px-6 py-6 rounded-xl shadow-lg flex items-center gap-2">
-              Browse All Courses
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </div>
+        </Section>
+      )}
+
+      {about.showAchievements && achievements.length > 0 && (
+        <Section title="Achievements">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {achievements.map((a) => (
+              <AchievementCard key={a.id} a={a} />
+            ))}
+          </div>
+        </Section>
+      )}
+    </>
   );
 }

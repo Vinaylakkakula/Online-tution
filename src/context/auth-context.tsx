@@ -1,388 +1,151 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { UserRole, ClassLevel } from "@/types/database";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { LMSStore, LMSStudent } from "@/lib/lms-store";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { AppRole } from "@/lib/auth/roles";
 
-export interface UserSession {
+export type Profile = {
   id: string;
-  email: string;
+  email: string | null;
   full_name: string;
   phone: string | null;
-  role: UserRole;
-  class_level: ClassLevel | null;
+  role: AppRole;
+  class_level: string | null;
   avatar_url: string | null;
-  enrolledCourse?: string;
-}
-
-interface AuthContextType {
-  user: UserSession | null;
-  role: UserRole | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  login: (email: string, password: string, role?: UserRole) => Promise<{ success: boolean; error?: string }>;
-  loginWithDemo: (role: UserRole) => void;
-  logout: () => void;
-  register: (details: {
-    fullName: string;
-    email: string;
-    phone: string;
-    course: string;
-    classLevel: ClassLevel;
-  }) => Promise<{ success: boolean; error?: string }>;
-  updateProfile: (details: {
-    fullName: string;
-    phone: string;
-    classLevel?: ClassLevel;
-  }) => Promise<{ success: boolean; error?: string }>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Demo user accounts for smooth evaluation and fallback
-const DEMO_USERS: Record<UserRole, UserSession> = {
-  student: {
-    id: "STD-1001",
-    email: "student@deepsiddhi.org",
-    full_name: "Aryan Sharma",
-    phone: "+91 9876543210",
-    role: "student",
-    class_level: "Class 11",
-    avatar_url: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&h=150&fit=crop&crop=faces",
-    enrolledCourse: "IIT-JEE Comprehensive Mastery 2026-27",
-  },
-  faculty: {
-    id: "fac-001",
-    email: "faculty@deepsiddhi.org",
-    full_name: "Dr. Rahul Sharma",
-    phone: "+91 9811122233",
-    role: "faculty",
-    class_level: null,
-    avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces",
-  },
-  admin: {
-    id: "adm-001",
-    email: "admin@deepsiddhi.org",
-    full_name: "Academic Director",
-    phone: "+91 9988776655",
-    role: "admin",
-    class_level: null,
-    avatar_url: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=faces",
-  },
-  super_admin: {
-    id: "sadm-001",
-    email: "superadmin@deepsiddhi.org",
-    full_name: "DeepSiddhi Super Admin",
-    phone: "+91 9988771122",
-    role: "super_admin",
-    class_level: null,
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces",
-  },
+  is_active: boolean;
+  guardian_name: string | null;
+  guardian_phone: string | null;
 };
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserSession | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+type Result = { ok: true } | { ok: false; error: string };
 
-  const loadSession = useCallback(() => {
-    if (typeof window === "undefined") return;
-    const savedUser = localStorage.getItem("deepsiddhi_user_session");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-      } catch {
-        localStorage.removeItem("deepsiddhi_user_session");
-        setUser(null);
-      }
-    } else {
+type AuthContextValue = {
+  user: Profile | null;
+  role: AppRole | null;
+  isLoading: boolean;
+  configured: boolean;
+  /** Sends a one-time code to the e-mail address (Supabase Email OTP). */
+  requestOtp: (
+    email: string,
+    options?: { createUser?: boolean; data?: { full_name?: string; class_level?: string; phone?: string; guardian_name?: string; guardian_phone?: string } }
+  ) => Promise<Result>;
+  /** Verifies the code. On success the session is stored and the profile is returned. */
+  verifyOtp: (email: string, token: string) => Promise<({ ok: true; profile: Profile } | { ok: false; error: string })>;
+  logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+};
+
+const PROFILE_COLUMNS = "id,email,full_name,phone,role,class_level,avatar_url,is_active,guardian_name,guardian_phone";
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+/** Turn Supabase auth errors into plain messages for students and parents. */
+export function friendlyAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("email") && (m.includes("invalid format") || m.includes("validate email"))) return "Please enter a valid e-mail address.";
+  if (m.includes("expired") || m.includes("invalid") || m.includes("token")) return "That code is incorrect or has expired. Check the latest e-mail or request a new code.";
+  if (m.includes("signups not allowed") || m.includes("user not found")) return "No account was found for this e-mail. Please register as a new student first.";
+  if (m.includes("security purposes") || m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a minute before requesting another code.";
+  if (m.includes("error sending") || m.includes("smtp")) return "We could not send the e-mail right now. Please try again shortly or contact the school.";
+  return message;
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const configured = isSupabaseConfigured();
+  const [user, setUser] = useState<Profile | null>(null);
+  const [isLoading, setIsLoading] = useState(configured);
+
+  const loadProfile = useCallback(async (userId: string | null) => {
+    if (!userId) {
       setUser(null);
+      return null;
     }
+    const supabase = createClient();
+    const { data, error } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", userId).maybeSingle();
+    if (error || !data) {
+      setUser(null);
+      return null;
+    }
+    const profile = data as Profile;
+    if (!profile.is_active) {
+      await supabase.auth.signOut();
+      setUser(null);
+      return profile;
+    }
+    setUser(profile);
+    return profile;
   }, []);
 
   useEffect(() => {
-    loadSession();
-    setIsLoading(false);
-
-    // Cross-tab auth session synchronisation
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === "deepsiddhi_user_session") {
-        loadSession();
-      }
+    if (!configured) return;
+    const supabase = createClient();
+    let alive = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      await loadProfile(data.user?.id ?? null);
+      if (alive) setIsLoading(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") setUser(null);
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") void loadProfile(session?.user?.id ?? null);
+    });
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
     };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, [loadSession]);
+  }, [configured, loadProfile]);
 
-  const loginWithDemo = (selectedRole: UserRole) => {
-    const demoUser = DEMO_USERS[selectedRole];
-    setUser(demoUser);
-    localStorage.setItem("deepsiddhi_user_session", JSON.stringify(demoUser));
-    localStorage.setItem("deepsiddhi_welcome_seen", "registered");
-
-    // Also verify student is present in LMSStore if logging in as student
-    if (selectedRole === "student") {
-      const existingStudents = LMSStore.getStudents();
-      const exists = existingStudents.some((s) => s.email.toLowerCase() === demoUser.email.toLowerCase());
-      if (!exists) {
-        LMSStore.addStudent({
-          id: demoUser.id,
-          name: demoUser.full_name,
-          email: demoUser.email,
-          phone: demoUser.phone || "+91 9876543210",
-          enrolledCourses: ["IIT-JEE Comprehensive Mastery 2026-27"],
-          batchName: "Pratham Batch (Morning)",
-          classLevel: "Class 11",
-          joinedDate: "Nov 1, 2026",
-          progress: 72,
-          status: "Active",
-        });
-      }
-    }
-  };
-
-  const login = async (
-    email: string,
-    password: string,
-    expectedRole?: UserRole
-  ): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
-
-    try {
-      const supabase = getSupabaseClient();
-      // If supabase is configured and available, attempt real login
-      if (process.env.NEXT_PUBLIC_SUPABASE_URL && !process.env.NEXT_PUBLIC_SUPABASE_URL.includes("your-project")) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (error) {
-          setIsLoading(false);
-          return { success: false, error: error.message };
-        }
-
-        if (data?.user) {
-          // Fetch profile
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", data.user.id)
-            .single();
-
-          const activeUser: UserSession = {
-            id: data.user.id,
-            email: data.user.email || email,
-            full_name: profile?.full_name || email.split("@")[0],
-            phone: profile?.phone || null,
-            role: (profile?.role as UserRole) || expectedRole || "student",
-            class_level: profile?.class_level || null,
-            avatar_url: profile?.avatar_url || null,
-          };
-
-          setUser(activeUser);
-          localStorage.setItem("deepsiddhi_user_session", JSON.stringify(activeUser));
-          setIsLoading(false);
-          return { success: true };
-        }
-      }
-
-      // Local mock login fallback
-      const role =
-        expectedRole ||
-        (email.toLowerCase().includes("superadmin")
-          ? "super_admin"
-          : email.toLowerCase().includes("admin")
-          ? "admin"
-          : email.toLowerCase().includes("faculty")
-          ? "faculty"
-          : "student");
-
-      // Check if this student exists in LMSStore
-      const existingStudents = LMSStore.getStudents();
-      const existingStudent = existingStudents.find(
-        (s) => s.email.toLowerCase() === email.toLowerCase()
-      );
-
-      const matchedUser: UserSession = {
-        id: existingStudent?.id || `usr-${Date.now()}`,
-        email,
-        full_name:
-          existingStudent?.name ||
-          (email.includes("admin")
-            ? "Academic Director"
-            : email
-                .split("@")[0]
-                .replace(/[._]/g, " ")
-                .replace(/\b\w/g, (c) => c.toUpperCase())),
-        phone: existingStudent?.phone || "+91 9876543210",
-        role,
-        class_level: existingStudent?.classLevel as ClassLevel || (role === "student" ? "Class 11" : null),
-        avatar_url: null,
-        enrolledCourse: existingStudent?.enrolledCourses[0] || "IIT-JEE Comprehensive Mastery 2026-27",
-      };
-
-      // If logging in as a new student not yet in LMSStore, add them
-      if (role === "student" && !existingStudent) {
-        LMSStore.addStudent({
-          id: matchedUser.id,
-          name: matchedUser.full_name,
-          email: matchedUser.email,
-          phone: matchedUser.phone || "+91 9876543210",
-          enrolledCourses: ["IIT-JEE Comprehensive Mastery 2026-27"],
-          batchName: "Pratham Batch (Morning)",
-          classLevel: (matchedUser.class_level as string) || "Class 11",
-          joinedDate: "Today",
-          progress: 0,
-          status: "Active",
-        });
-      }
-
-      setUser(matchedUser);
-      localStorage.setItem("deepsiddhi_user_session", JSON.stringify(matchedUser));
-      setIsLoading(false);
-      return { success: true };
-    } catch (err: unknown) {
-      setIsLoading(false);
-      const message = err instanceof Error ? err.message : "Authentication failed";
-      return { success: false, error: message };
-    }
-  };
-
-  const register = async (details: {
-    fullName: string;
-    email: string;
-    phone: string;
-    course: string;
-    classLevel: ClassLevel;
-  }): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
-
-    try {
-      const studentId = `STD-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      const newUser: UserSession = {
-        id: studentId,
-        email: details.email,
-        full_name: details.fullName,
-        phone: details.phone,
-        role: "student",
-        class_level: details.classLevel,
-        avatar_url: null,
-        enrolledCourse: details.course,
-      };
-
-      // 1. Save auth session
-      setUser(newUser);
-      localStorage.setItem("deepsiddhi_user_session", JSON.stringify(newUser));
-      localStorage.setItem("deepsiddhi_welcome_seen", "registered");
-
-      // 2. CRUCIAL: Immediately sync new student into LMSStore so Admin Panel sees them!
-      const newLmsStudent: LMSStudent = {
-        id: studentId,
-        name: details.fullName,
-        email: details.email,
-        phone: details.phone,
-        enrolledCourses: [details.course || "IIT-JEE Comprehensive Mastery 2026-27"],
-        batchName: "Pratham Batch (Morning)",
-        classLevel: details.classLevel,
-        joinedDate: "Just now",
-        progress: 0,
-        status: "Active",
-      };
-      LMSStore.addStudent(newLmsStudent);
-
-      // 3. Immediately log enquiry lead into LMSStore for Admin Enquiries
-      LMSStore.addEnquiry({
-        id: `ENQ-${Math.floor(500 + Math.random() * 500)}`,
-        name: details.fullName,
-        phone: details.phone,
-        email: details.email,
-        course: details.course,
-        classLevel: details.classLevel,
-        source: "Student Self-Registration",
-        createdAt: "Just now",
-        status: "enrolled",
-        notes: `Enrolled in ${details.course}`,
+  const requestOtp = useCallback<AuthContextValue["requestOtp"]>(
+    async (email, options) => {
+      if (!configured) return { ok: false, error: "Sign-in is not available: the website is not connected to Supabase yet." };
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: { shouldCreateUser: options?.createUser ?? false, data: options?.data },
       });
-
-      setIsLoading(false);
-      return { success: true };
-    } catch (err: unknown) {
-      setIsLoading(false);
-      const message = err instanceof Error ? err.message : "Registration failed";
-      return { success: false, error: message };
-    }
-  };
-
-  const updateProfile = async (details: {
-    fullName: string;
-    phone: string;
-    classLevel?: ClassLevel;
-  }): Promise<{ success: boolean; error?: string }> => {
-    if (!user) return { success: false, error: "No active user session." };
-
-    try {
-      const updatedUser: UserSession = {
-        ...user,
-        full_name: details.fullName,
-        phone: details.phone,
-        ...(details.classLevel ? { class_level: details.classLevel } : {}),
-      };
-
-      setUser(updatedUser);
-      localStorage.setItem("deepsiddhi_user_session", JSON.stringify(updatedUser));
-
-      // Synchronize changes to LMSStore student record so Admin sees the updated profile!
-      LMSStore.updateStudent(user.email, {
-        name: details.fullName,
-        phone: details.phone,
-        ...(details.classLevel ? { classLevel: details.classLevel } : {}),
-      });
-
-      return { success: true };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Profile update failed";
-      return { success: false, error: msg };
-    }
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("deepsiddhi_user_session");
-    // Also sign out from Supabase if active
-    try {
-      const supabase = getSupabaseClient();
-      supabase.auth.signOut();
-    } catch {
-      // Ignore
-    }
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        role: user?.role || null,
-        isLoading,
-        isAuthenticated: !!user,
-        login,
-        loginWithDemo,
-        logout,
-        register,
-        updateProfile,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+      return error ? { ok: false, error: friendlyAuthError(error.message) } : { ok: true };
+    },
+    [configured]
   );
+
+  const verifyOtp = useCallback<AuthContextValue["verifyOtp"]>(
+    async (email, token) => {
+      if (!configured) return { ok: false, error: "Sign-in is not available right now." };
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: "email" });
+      if (error || !data.user) return { ok: false, error: friendlyAuthError(error?.message ?? "Verification failed") };
+      const profile = await loadProfile(data.user.id);
+      if (!profile) {
+        await supabase.auth.signOut();
+        return { ok: false, error: "Your account profile could not be loaded. Please contact the school office." };
+      }
+      if (!profile.is_active) return { ok: false, error: "This account has been deactivated. Please contact the school office." };
+      return { ok: true, profile };
+    },
+    [configured, loadProfile]
+  );
+
+  const logout = useCallback(async () => {
+    if (configured) await createClient().auth.signOut();
+    setUser(null);
+  }, [configured]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!configured) return;
+    const { data } = await createClient().auth.getUser();
+    await loadProfile(data.user?.id ?? null);
+  }, [configured, loadProfile]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({ user, role: user?.role ?? null, isLoading, configured, requestOtp, verifyOtp, logout, refreshProfile }),
+    [user, isLoading, configured, requestOtp, verifyOtp, logout, refreshProfile]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  return ctx;
 }

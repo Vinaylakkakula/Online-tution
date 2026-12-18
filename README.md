@@ -1,164 +1,95 @@
-# DeepSiddhi Foundation LMS
+# DeepSiddhi Foundation – Online Tuition Website, CMS and Portals
 
-> **Production-grade Online Learning Management Platform for IIT-JEE, Olympiad, NTSE & Foundation Preparation**
+Public website for Classes 6–10, a complete **Website CMS** in the Admin Panel, and separate
+**Admin**, **Teacher** and **Student** dashboards. Everything is stored in Supabase.
 
----
+- **Public site**: Home, Courses (filter by class and subject), Course details, Subjects, Pricing, About, Faculty, Contact.
+- **Website management** (Admin > Website management): homepage, navigation, courses, subjects, pricing and discounts, About, Contact, testimonials, achievements, FAQs, team, footer, SEO, logo/site name, media library, enquiries.
+  Every module has **Save draft → Preview (desktop/tablet/mobile) → Publish**, plus Unpublish, Discard draft and **Version history with Restore**.
+- **Sign-in**: e-mail address + one-time code (Supabase Email OTP). No passwords, no demo logins.
+- **Admin**: students, teachers, batches and timetable, attendance, assignments, exam results, study materials, fees, notifications, enquiries, overview figures.
+- **Teacher**: own classes, students, attendance, assignments and grading, materials, results, timetable.
+- **Student**: courses, timetable with class links, assignments (submit online), materials, attendance, results, fee status, notifications, profile.
 
-## 🌟 Executive Overview
+The free trial / free demo model has been removed completely (pages, buttons, admin module, data store and wording).
 
-**DeepSiddhi Foundation LMS** is a full-stack educational platform built with modern web technologies, providing a public portal, a student registration and verification workflow, an interactive student learning portal, and a 22-module administrative control console.
+## Technology
 
-### Key Pillars
-- **Public Institution Website**: Modern landing page with hero CTA, featured courses, curriculum breakdowns, faculty profiles, and inquiry channels.
-- **First-Visit Welcome / Registration Modal**: Lead generation popup with phone number formatting, OTP simulation, course selection, and consent.
-- **Interactive Student Learning Portal**:
-  - Live Classes with Zoom / Google Meet integration and live status alerts
-  - Recorded Class Player with custom speeds (0.75x - 2x), DRM token watermarking, and lesson progress tracking
-  - NTA-simulated Timed MCQ Examinations with review marking, auto-submit, and question-by-question solution explanations
-  - Downloadable Study Materials (PDF notes, formula books, DPPs)
-  - Learning Progress & Analytics powered by Recharts (weekly study hours, test percentile trends)
-  - Student Honor Leaderboard (weekly/monthly/all-time)
-  - Peer & Faculty Doubt Community with verified educator responses
-  - In-App Notifications & Academic Support Desk
-- **Administrative Console**:
-  - Master Executive Overview with 8 KPI metrics and revenue run-rate charts
-  - Student Directory with CSV roster export and account activation toggles
-  - Admissions Leads & Enquiry CRM with status pipelines (New, Contacted, Enrolled, Closed)
-  - Course Builder with pricing, faculty assignment, and curriculum authoring
-  - Batch & Cohort Capacity Manager
-  - Master Faculty Directory
-  - Live Webinar Scheduler with broadcast alerts
-  - Recorded Video Asset Manager
-  - Test & Examination Authoring Engine
-  - Study Material Repository
-  - Financial Ledger & Payment Reconciliation
-  - Push Announcement Broadcaster
-  - Role-Based Access Control (RBAC) matrix (Super Admin, Admin, Faculty, Student)
-  - System API & Video Provider Configuration
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, Realtime) · Lucide icons · Sonner toasts.
 
----
+## How content flows
 
-## 🛠️ Technology Stack
+```
+Admin edits ──► cms_drafts (private) ──Preview──► /api/preview (admins only, draft mode)
+                     │
+                  Publish (server action: checks admin + required fields)
+                     ▼
+     site_content / collection rows (status = published) ──► public pages (cached)
+                     │                                              ▲
+                     └─ content_versions (history)   revalidatePath + Realtime refresh
+```
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend Framework** | [Next.js](https://nextjs.org) (App Router, React 19, TypeScript) |
-| **Styling & Design System** | Tailwind CSS v4, shadcn/ui primitives, Radix UI |
-| **Branding Color Palette** | Deep Navy (`#163B65`), Teal (`#16A6A1`), Sky Tint (`#EAF4FF`), White (`#FFFFFF`) |
-| **Icons** | Lucide React |
-| **Data Visualization** | Recharts (Area charts, Bar charts, Trajectory trend lines) |
-| **Database & Auth** | Supabase (PostgreSQL, Row Level Security, Auth, Storage) |
-| **Video Delivery** | Mux Video DRM / Cloudflare Stream (Configurable) |
-| **Live Classes** | Zoom Meeting SDK / Google Meet |
-| **Deployment Target** | Vercel (Frontend) + Supabase Cloud (Backend) |
+- The public site reads **published** content only, through the anon key, so Row Level Security filters drafts out at the database.
+- Pages are cached (ISR, 5-minute safety refresh) and rebuilt **immediately** on publish by a server-side `revalidatePath`. Visitors who already have a page open get it refreshed through Supabase Realtime.
+- If an operation fails, the admin sees the real error; success messages are shown only after the database confirms.
 
----
+See `docs/CMS_USER_GUIDE.md` for the admin guide and `docs/DEPLOYMENT.md` for setup.
 
-## 🚀 Quick Evaluation & Demo Access
+## Project structure
 
-For rapid local testing and reviewer evaluation without requiring immediate external database credentials, the platform includes a built-in session fallback with instant 1-click test roles:
+```
+src/app/(public)/          public pages (server components, CMS-driven)
+src/app/(auth)/            /login and /register (e-mail OTP)
+src/app/(admin)/admin/     Admin Panel (website/* = CMS)
+src/app/(teacher)/teacher/ Teacher portal
+src/app/(student)/dashboard/ Student dashboard
+src/app/api/preview        enables draft preview for admins
+src/app/api/revalidate     optional webhook (secret protected)
+src/lib/cms/               CMS types, field definitions, validation, queries, server actions
+src/components/site/       public site components (header, footer, cards, illustration)
+src/components/cms/        CMS editor (forms, image upload, preview, history)
+src/components/academics/  attendance, assignments, results, materials, timetable
+src/components/portal/     dashboard shell and UI kit
+supabase/migrations/       database schema, RLS, storage, starter content
+supabase/tests/            database permission tests (local Postgres)
+scripts/cms-logic-test/    validation / pricing / role-routing checks
+```
 
-1. **Student Account**: `student@deepsiddhi.org` (Aryan Sharma, Class 11 IIT-JEE Track)
-2. **Faculty Account**: `faculty@deepsiddhi.org` (Dr. Rahul Sharma, Lead Physics Faculty)
-3. **Super Admin Account**: `admin@deepsiddhi.org` (Academic Director, Full Root Access)
+## Local development
 
-Simply navigate to `/login` and click any of the **Instant Demo Access** buttons to explore authenticated student or administrator features immediately.
-
----
-
-## 💻 Local Development Setup
-
-### 1. Prerequisites
-- Node.js (v18.18.0 or newer)
-- npm or pnpm
-- Git
-
-### 2. Installation
 ```bash
-# Clone the repository
-git clone https://github.com/deepsiddhi/deepsiddhi-lms.git
-cd deepsiddhi-lms
-
-# Install project dependencies
 npm install
-```
-
-### 3. Environment Variables
-Copy `.env.example` to `.env.local`:
-```bash
-cp .env.example .env.local
-```
-
-Populate the required keys in `.env.local`:
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_APP_NAME=DeepSiddhi Foundation
-VIDEO_PROVIDER=mux
-```
-
-### 4. Running the Development Server
-```bash
+cp .env.example .env.local      # fill in your Supabase URL and anon key
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
----
+Without Supabase variables the public site shows the built-in starter content and all
+sign-in areas are closed. Use a separate Supabase project for development and testing.
 
-## 🗄️ Supabase Database Setup & Migrations
+## Quality checks
 
-The platform includes a complete database schema located in `supabase/migrations/20261102000000_deepsiddhi_schema.sql` and seed data in `supabase/seed.sql`.
-
-### Option A: Using the Supabase Web Dashboard
-1. Go to your [Supabase Dashboard](https://app.supabase.com) and create a new project.
-2. Navigate to **SQL Editor** in the left sidebar.
-3. Paste the contents of `supabase/migrations/20261102000000_deepsiddhi_schema.sql` and click **Run**.
-4. Paste the contents of `supabase/seed.sql` and click **Run** to populate initial courses, batches, and curriculum records.
-5. Copy your **Project URL** and **Anon Key** from `Project Settings > API` into your `.env.local` file.
-
-### Option B: Using the Supabase CLI
 ```bash
-supabase login
-supabase link --project-ref your-project-ref
-supabase db push
+npm run typecheck     # TypeScript
+npm run lint          # ESLint
+npm run build         # production build
+npm run test:cms      # 52 CMS logic checks
+DB=deepsiddhi_test ./supabase/tests/run_local.sh   # 39 database permission checks (local Postgres only)
 ```
 
----
+`next.config.ts` keeps `typescript.ignoreBuildErrors: true` from the original project so a
+type-only issue cannot block a deployment; run `npm run typecheck` before each release.
 
-## 🚢 Production Build & Vercel Deployment
+## Security summary
 
-### 1. Build Verification
-Run the production build locally to ensure zero TypeScript or routing warnings:
-```bash
-npm run build
-```
+- RLS is enabled on **every** table. Public visitors can read only published website content and can only *insert* contact form messages.
+- CMS writes require an active `admin`/`super_admin`; this is checked in server actions **and** enforced by RLS and the `cms_publish` / `cms_unpublish` database functions.
+- Teachers see only their own batches and students; students see only their own records. Students cannot grade themselves or change their role.
+- The service-role key is used only in one server action (creating staff/student logins) and never reaches the browser.
+- Uploads: website images go to the public `site-media` bucket (admins only, images ≤ 5 MB); learning files go to the private `learning-materials` bucket with RLS and short-lived signed links.
+- Links entered in the CMS are restricted to site paths, `https://`, `mailto:` and `tel:`.
 
-### 2. Deploying to Vercel
-1. Push your repository to GitHub / GitLab.
-2. Sign in to [Vercel](https://vercel.com) and click **Add New Project**.
-3. Import the repository.
-4. Set the Framework Preset to **Next.js**.
-5. Add the Environment Variables configured in your `.env.local`:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `NEXT_PUBLIC_APP_URL`
-   - `VIDEO_PROVIDER`
-6. Click **Deploy**.
+## Known limits
 
----
-
-## 🔒 Security & Row Level Security (RLS)
-
-- **Strict Student Content Isolation**: Enrolled students can only access video playback IDs and protected study materials for courses they have active enrollments in.
-- **Service Role Key Protection**: `SUPABASE_SERVICE_ROLE_KEY` is strictly confined to server-side routes and never exposed to client-side bundles.
-- **Input Sanitization**: Client and server validation on mobile numbers, email strings, and inquiry payloads.
-- **DRM Watermarking**: Player sessions embed unique student IDs to deter screen recording and piracy.
-
----
-
-## 📄 License & Attribution
-
-Designed and engineered for **DeepSiddhi Foundation**. All rights reserved © 2026.
+- Fees are recorded manually; no online payment gateway is connected.
+- Live classes use the meeting link stored in the timetable (Google Meet, Zoom, etc.).
+- Legacy tables from the original schema (lessons, tests, live_classes, community_posts, payments) are kept and secured but have no screens in this version.

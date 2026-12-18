@@ -1,0 +1,85 @@
+# Website management guide (for administrators)
+
+Sign in at **/login** with your e-mail. You receive a 6-digit code by e-mail; enter it to
+open the **Admin Panel**. The left menu has a **Website management** section.
+
+## How publishing works
+
+Every page and item has two versions:
+
+- **Published** – what visitors see.
+- **Draft** – your unsaved/unpublished changes. Visitors never see drafts.
+
+| Button | What it does |
+|---|---|
+| **Save draft** | Stores your changes privately. Nothing changes on the website. |
+| **Preview** | Saves the draft and opens the real website with your drafts applied. Switch between **Desktop / Tablet / Mobile**. A yellow bar shows you are in preview. |
+| **Publish** | Asks for confirmation, checks required fields, then makes the changes live immediately. |
+| **Unpublish** | Removes the page/item from the website but keeps it as a draft. |
+| **Discard draft** | Throws away unpublished changes and returns to the live version. |
+| **History** | Lists every published/unpublished/archived/deleted version. **Restore** copies an old version into your draft; publish it to make it live again. |
+
+If something cannot be saved or published, a red message explains why (for example a
+missing required field marked with `*`). A green message appears only when the change
+really succeeded.
+
+Tip: the browser warns you if you try to leave a page with unsaved changes.
+
+## Modules
+
+**Homepage** – hero heading, highlighted words, subtitle, description, banner image (leave
+empty for the built-in illustration), two buttons, trust indicators, statistics, class
+cards, featured subjects/courses, "why choose us", "how learning works", learning features,
+teaching methodology, enrollment call to action. At the bottom, **Homepage sections** lets
+you reorder sections with the arrows, switch them on/off and choose a background colour.
+*Statistics are hidden until you add real numbers – please add only verifiable figures.*
+
+**Navigation** – menu items, their order, destination, on/off, "show on mobile", and
+optional dropdown links; plus the Sign in and Student Registration buttons.
+
+**Courses** – add, edit, archive or delete courses. Set class levels, subjects, fee (0 shows
+"Contact us for fees"), optional offer fee, duration, highlights, image, display order and
+"Feature on homepage". New courses stay hidden until published. Courses that already have
+batches, students or payments can only be archived, not deleted.
+
+**Subjects** – name, description, icon and colour (or your own image), classes, order,
+"show on homepage". Unpublish a subject to hide it from the website. Link subjects to
+courses from the course editor.
+
+**Pricing & discounts** – plans with fee, billing period, classes or course, validity,
+included features, button and "highlight this plan". Discounts (percentage or amount) show
+only between their start and end dates. Add real offers only.
+
+**About Us** – introduction, image, mission, vision, philosophy, methodology, foundation
+information, and whether to show team members and achievements.
+
+**Contact page** – e-mail, phone, WhatsApp, address, Google Maps link, office timings,
+social links and contact-form settings. These details also feed the footer.
+
+**Testimonials** – only items marked **Approved** are shown. Add a photo only when consent
+was received (the system enforces this).
+
+**Achievements** – real student achievements; images only with consent.
+
+**FAQs**, **Team & faculty**, **Footer** (description, link columns, legal links, copyright
+– `{year}` becomes the current year), **SEO & sharing** (default title/description,
+keywords, sharing image, per-page title/description/canonical), **Logo & site name**.
+
+**Media library** – all uploaded images. Images up to 5 MB (PNG, JPG, WebP, GIF, AVIF).
+Any image field also has "Choose from library".
+
+**Website enquiries** – contact form messages. Mark them in progress, resolved or spam and
+keep internal notes.
+
+## Academic modules (short)
+
+- **Students** – search, edit details, deactivate, and **Enrollments** (course + batch).
+- **Teachers** – add teachers, make an existing user a teacher, change roles, deactivate.
+- **Batches & timetable** – create batches, assign the teacher, set weekly classes with the online class link.
+- **Attendance** – choose batch and date, mark Present/Late/Absent, save.
+- **Assignments & results** – create assignments (optionally with a file), grade submissions, enter exam marks, share study materials.
+- **Fees** – add fee records, record payments (amount, date, method, reference), waive.
+- **Notifications** – announcements for everyone, all students, all teachers or one batch.
+
+Teachers see the same tools in their portal, limited to their own batches. Students see
+their own information only.

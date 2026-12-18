@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+/** Site logo: the uploaded logo if set, otherwise a friendly built-in mark. */
+export function Logo({ name, logoUrl, logoAlt, tagline, light, className }: { name: string; logoUrl?: string; logoAlt?: string; tagline?: string; light?: boolean; className?: string }) {
+  return (
+    <Link href="/" className={cn("flex items-center gap-2.5", className)} aria-label={`${name} home`}>
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoUrl} alt={logoAlt || name} className="h-10 w-auto max-w-[160px] object-contain" />
+      ) : (
+        <span className="relative grid h-10 w-10 place-items-center rounded-2xl bg-[#2453d6] shadow-md shadow-blue-900/20" aria-hidden="true">
+          <svg viewBox="0 0 32 32" className="h-6 w-6">
+            <path d="M6 10.5 16 6l10 4.5-10 4.5L6 10.5Z" fill="#fff" />
+            <path d="M10 13v5.2c0 1.8 2.7 3.3 6 3.3s6-1.5 6-3.3V13l-6 2.7L10 13Z" fill="#ffcf4a" />
+            <circle cx="25" cy="17" r="1.6" fill="#7dd3fc" />
+            <path d="M25 11v6" stroke="#7dd3fc" strokeWidth="1.4" />
+          </svg>
+        </span>
+      )}
+      <span className="leading-tight">
+        <span className={cn("block font-display text-lg font-semibold", light ? "text-white" : "text-ink")}>{name}</span>
+        {tagline && <span className={cn("hidden text-xs sm:block", light ? "text-blue-100" : "text-ink-soft")}>{tagline}</span>}
+      </span>
+    </Link>
+  );
+}

@@ -1,56 +1,40 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/auth-context";
+import { getDocument } from "@/lib/cms/queries";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
+const body = Plus_Jakarta_Sans({ variable: "--font-body", subsets: ["latin"], display: "swap" });
+const heading = Fredoka({ variable: "--font-heading", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
 
-export const metadata: Metadata = {
-  title: {
-    default: "DeepSiddhi Foundation | Learn Today. Lead Tomorrow.",
-    template: "%s | DeepSiddhi Foundation",
-  },
-  description:
-    "DeepSiddhi Foundation offers expert-led preparation for IIT-JEE, Olympiad, NTSE, and Foundation courses. Join thousands of successful students on their journey to academic excellence.",
-  keywords: [
-    "IIT-JEE preparation",
-    "Olympiad coaching",
-    "NTSE preparation",
-    "Foundation courses",
-    "Online learning",
-    "DeepSiddhi Foundation",
-    "competitive exam coaching",
-  ],
-  authors: [{ name: "DeepSiddhi Foundation" }],
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    siteName: "DeepSiddhi Foundation",
-    title: "DeepSiddhi Foundation | Learn Today. Lead Tomorrow.",
-    description:
-      "Expert-led preparation for IIT-JEE, Olympiad, NTSE, and Foundation courses.",
-  },
-};
+export const viewport: Viewport = { themeColor: "#2453d6", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export async function generateMetadata(): Promise<Metadata> {
+  const [seo, settings] = await Promise.all([getDocument("seo"), getDocument("website_settings")]);
+  const siteName = settings?.siteName || "DeepSiddhi Foundation";
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = seo?.siteUrl ? new URL(seo.siteUrl) : undefined;
+  } catch {
+    metadataBase = undefined;
+  }
+  return {
+    metadataBase,
+    title: { default: seo?.defaultTitle || siteName, template: seo?.titleTemplate || `%s | ${siteName}` },
+    description: seo?.defaultDescription || undefined,
+    applicationName: siteName,
+    icons: settings?.logoUrl ? { icon: settings.logoUrl } : undefined,
+  };
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans bg-white text-[#243247]">
+    <html lang="en" className={`${body.variable} ${heading.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans bg-white text-ink">
         <AuthProvider>
-          <TooltipProvider delayDuration={200}>
-            {children}
-            <Toaster position="top-right" />
-          </TooltipProvider>
+          {children}
+          <Toaster position="top-right" richColors closeButton />
         </AuthProvider>
       </body>
     </html>

@@ -1,542 +1,224 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Users,
-  Search,
-  Filter,
-  UserCheck,
-  UserX,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  Trash2,
-  Plus,
-  GraduationCap,
-  Sparkles,
-  Phone,
-  Mail,
-} from "lucide-react";
-import { useLMSData, LMSStudent } from "@/lib/lms-store";
+import { useMemo, useState } from "react";
+import { Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { createAccount } from "@/lib/admin/actions";
+import { CLASS_LEVELS } from "@/lib/cms/types";
+import { cn } from "@/lib/utils";
+import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, Td, inputCls, useConfirm } from "@/components/portal/ui";
+import { useData, must } from "@/components/portal/use-data";
+import { fetchBatches, type Batch } from "@/components/academics/data";
 
-export default function StudentsManagementPage() {
-  const { students, courses, batches, store } = useLMSData();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterBatch, setFilterBatch] = useState("all");
-  const [addStudentOpen, setAddStudentOpen] = useState(false);
-  const [enrollModalOpen, setEnrollModalOpen] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<LMSStudent | null>(null);
+type Student = { id: string; full_name: string; email: string | null; phone: string | null; class_level: string | null; guardian_name: string | null; guardian_phone: string | null; is_active: boolean; created_at: string };
+type Enrollment = { id: string; student_id: string; course_id: string; batch_id: string | null; is_active: boolean; courses: { title: string } | null };
 
-  // Enrollment Modal state
-  const [enrollCourse, setEnrollCourse] = useState("");
-  const [enrollBatch, setEnrollBatch] = useState("");
-
-  // Add Student state
-  const [newName, setNewName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [newPhone, setNewPhone] = useState("+91 ");
-  const [newClass, setNewClass] = useState("Class 11");
-  const [newCourse, setNewCourse] = useState("");
-  const [newBatch, setNewBatch] = useState("");
-
-  const filteredStudents = students.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.phone.includes(searchTerm);
-
-    const matchesBatch = filterBatch === "all" || s.batchName === filterBatch;
-
-    return matchesSearch && matchesBatch;
+export default function StudentsPage() {
+  const data = useData(async () => {
+    const s = createClient();
+    const [students, enrollments, courses, batches] = await Promise.all([
+      s.from("profiles").select("id,full_name,email,phone,class_level,guardian_name,guardian_phone,is_active,created_at").eq("role", "student").order("full_name").then((r) => must(r) as Student[]),
+      s.from("course_enrollments").select("id,student_id,course_id,batch_id,is_active,courses(title)").then((r) => must(r) as Enrollment[]),
+      s.from("courses").select("id,title,status").neq("status", "archived").order("sort_order").then((r) => must(r) as { id: string; title: string }[]),
+      fetchBatches(),
+    ]);
+    return { students, enrollments, courses, batches };
   });
+  const [q, setQ] = useState("");
+  const [cls, setCls] = useState("");
+  const [edit, setEdit] = useState<Student | null>(null);
+  const [enrollFor, setEnrollFor] = useState<Student | null>(null);
+  const [adding, setAdding] = useState<{ full_name: string; email: string; class_level: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
 
-  const handleOpenEnrollModal = (student: LMSStudent) => {
-    setSelectedStudent(student);
-    setEnrollCourse(courses[0]?.title || "");
-    setEnrollBatch(batches[0]?.name || student.batchName);
-    setEnrollModalOpen(true);
-  };
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return (data.data?.students ?? []).filter((s) => (!cls || s.class_level === cls) && (!t || `${s.full_name} ${s.email ?? ""} ${s.phone ?? ""}`.toLowerCase().includes(t)));
+  }, [data.data, q, cls]);
 
-  const handleConfirmEnroll = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudent || !enrollCourse) return;
+  const enrollmentsOf = (id: string) => (data.data?.enrollments ?? []).filter((e) => e.student_id === id && e.is_active);
+  const batchName = (id: string | null) => data.data?.batches.find((b) => b.id === id)?.name;
 
-    store.enrollStudentInCourse(selectedStudent.id, enrollCourse, enrollBatch);
-    setEnrollModalOpen(false);
-    setSelectedStudent(null);
-  };
+  async function saveEdit() {
+    if (!edit) return;
+    if (edit.full_name.trim().length < 2) return toast.error("Enter the student's name.");
+    setBusy(true);
+    const { error } = await createClient().from("profiles").update({ full_name: edit.full_name.trim(), phone: edit.phone || null, class_level: edit.class_level || null, guardian_name: edit.guardian_name || null, guardian_phone: edit.guardian_phone || null }).eq("id", edit.id);
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Student updated.");
+    setEdit(null);
+    void data.reload();
+  }
 
-  const handleCreateStudent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim() || !newEmail.trim()) return;
+  async function toggleActive(s: Student) {
+    const ok = await confirm({
+      title: s.is_active ? `Deactivate ${s.full_name}?` : `Reactivate ${s.full_name}?`,
+      message: s.is_active ? "They will be signed out and cannot sign in until reactivated. Their records are kept." : "They will be able to sign in again.",
+      confirmLabel: s.is_active ? "Deactivate" : "Reactivate",
+      danger: s.is_active,
+    });
+    if (!ok) return;
+    const { error } = await createClient().from("profiles").update({ is_active: !s.is_active }).eq("id", s.id);
+    if (error) return toast.error(error.message);
+    toast.success(s.is_active ? "Account deactivated." : "Account reactivated.");
+    void data.reload();
+  }
 
-    const courseToEnroll = newCourse || courses[0]?.title || "IIT-JEE Comprehensive Mastery 2026-27";
-    const batchToAssign = newBatch || batches[0]?.name || "Pratham Batch (Morning)";
-
-    const newStudent: LMSStudent = {
-      id: `STD-${Math.floor(1000 + Math.random() * 9000)}`,
-      name: newName.trim(),
-      email: newEmail.trim(),
-      phone: newPhone.trim(),
-      enrolledCourses: [courseToEnroll],
-      batchName: batchToAssign,
-      classLevel: newClass,
-      joinedDate: "Today",
-      progress: 0,
-      status: "Active",
-    };
-
-    store.addStudent(newStudent);
-    setAddStudentOpen(false);
-    setNewName("");
-    setNewEmail("");
-    setNewPhone("+91 ");
-  };
-
-  const handleDeleteStudent = (id: string) => {
-    if (confirm("Are you sure you want to remove this student record?")) {
-      store.deleteStudent(id);
-    }
-  };
+  async function add() {
+    if (!adding) return;
+    setBusy(true);
+    const r = await createAccount({ ...adding, role: "student" });
+    setBusy(false);
+    if (!r.ok) return toast.error(r.error);
+    toast.success("Student account created. They can sign in with their e-mail address.");
+    setAdding(null);
+    void data.reload();
+  }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-[#004B87] text-white text-[10px] font-bold">
-              Student Directory
-            </Badge>
-            <span className="text-xs text-gray-500 font-semibold">
-              Live Enrollment Engine
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Student Management & Course Enrollment
-          </h1>
-          <p className="text-xs text-gray-500 font-medium mt-0.5">
-            Assign courses & batches to specific students. Everything syncs instantly with the student portal.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Button
-            onClick={() => setAddStudentOpen(true)}
-            className="bg-[#004B87] hover:bg-[#003866] text-white font-extrabold text-xs h-10 px-5 rounded-xl shadow-sm flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            Register Student
-          </Button>
-        </div>
+    <div>
+      {dialog}
+      <PageHeader
+        title="Students"
+        description="Students register themselves at /register, or you can create an account here. Enroll them into a course and batch so they see their classes."
+        actions={<Btn onClick={() => setAdding({ full_name: "", email: "", class_level: "" })}><Plus className="h-4 w-4" /> Add student</Btn>}
+      />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+        <label className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, e-mail or phone" className={cn(inputCls, "pl-9")} aria-label="Search students" />
+        </label>
+        <select value={cls} onChange={(e) => setCls(e.target.value)} className={cn(inputCls, "sm:w-48")} aria-label="Filter by class">
+          <option value="">All classes</option>
+          {CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
       </div>
+      {data.error ? (
+        <ErrorNote message={data.error} onRetry={data.reload} />
+      ) : data.loading ? (
+        <Loading />
+      ) : !list.length ? (
+        <Empty title={data.data?.students.length ? "No students match" : "No students yet"} />
+      ) : (
+        <Table head={["Student", "Class", "Parent / guardian", "Enrolled in", "Status", ""]}>
+          {list.map((s) => (
+            <tr key={s.id}>
+              <Td>
+                <p className="font-semibold text-ink">{s.full_name}</p>
+                <p className="text-xs text-ink-soft">{s.email}{s.phone ? ` · ${s.phone}` : ""}</p>
+              </Td>
+              <Td>{s.class_level ?? "–"}</Td>
+              <Td className="text-xs">{s.guardian_name ?? "–"}{s.guardian_phone ? <><br />{s.guardian_phone}</> : null}</Td>
+              <Td className="text-xs">
+                {enrollmentsOf(s.id).length ? enrollmentsOf(s.id).map((e) => <p key={e.id}>{e.courses?.title}{batchName(e.batch_id) ? ` · ${batchName(e.batch_id)}` : " · no batch"}</p>) : <span className="text-ink-soft">Not enrolled</span>}
+              </Td>
+              <Td>{s.is_active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</Td>
+              <Td className="whitespace-nowrap text-right">
+                <Btn size="sm" variant="secondary" onClick={() => setEnrollFor(s)}>Enrollments</Btn>{" "}
+                <Btn size="sm" variant="ghost" onClick={() => setEdit({ ...s })} aria-label="Edit"><Pencil className="h-3.5 w-3.5" /></Btn>
+                <Btn size="sm" variant="ghost" onClick={() => toggleActive(s)} aria-label={s.is_active ? "Deactivate" : "Reactivate"}>{s.is_active ? <UserX className="h-3.5 w-3.5 text-red-600" /> : <UserCheck className="h-3.5 w-3.5 text-emerald-600" />}</Btn>
+              </Td>
+            </tr>
+          ))}
+        </Table>
+      )}
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-4">
-          <span className="text-xs text-gray-500 font-bold block">Total Registered</span>
-          <span className="text-2xl font-black text-[#004B87]">{students.length}</span>
-        </Card>
-        <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-4">
-          <span className="text-xs text-gray-500 font-bold block">Active Students</span>
-          <span className="text-2xl font-black text-emerald-600">
-            {students.filter((s) => s.status === "Active").length}
-          </span>
-        </Card>
-        <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-4">
-          <span className="text-xs text-gray-500 font-bold block">Total Courses</span>
-          <span className="text-2xl font-black text-purple-700">{courses.length}</span>
-        </Card>
-        <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-4">
-          <span className="text-xs text-gray-500 font-bold block">Active Batches</span>
-          <span className="text-2xl font-black text-amber-600">{batches.length}</span>
-        </Card>
-      </div>
-
-      {/* Filter & Search Bar */}
-      <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-4">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative w-full sm:w-96">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              placeholder="Search by student name, email, phone or ID..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 text-xs rounded-xl h-10 border-gray-200"
-            />
+      <Modal open={!!edit} onClose={() => setEdit(null)} title="Edit student" footer={<><Btn variant="secondary" onClick={() => setEdit(null)}>Cancel</Btn><Btn onClick={saveEdit} loading={busy}>Save</Btn></>}>
+        {edit && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" className="sm:col-span-2"><input value={edit.full_name} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} className={inputCls} /></Field>
+            <Field label="Class">
+              <select value={edit.class_level ?? ""} onChange={(e) => setEdit({ ...edit, class_level: e.target.value })} className={inputCls}>
+                <option value="">Not set</option>
+                {CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Phone"><input value={edit.phone ?? ""} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} className={inputCls} /></Field>
+            <Field label="Parent / guardian name"><input value={edit.guardian_name ?? ""} onChange={(e) => setEdit({ ...edit, guardian_name: e.target.value })} className={inputCls} /></Field>
+            <Field label="Parent / guardian phone"><input value={edit.guardian_phone ?? ""} onChange={(e) => setEdit({ ...edit, guardian_phone: e.target.value })} className={inputCls} /></Field>
+            <p className="text-xs text-ink-soft sm:col-span-2">The e-mail address is the student&apos;s login and cannot be changed here.</p>
           </div>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <span className="text-xs text-gray-500 font-bold whitespace-nowrap">
-              Filter Batch:
-            </span>
-            <Select value={filterBatch} onValueChange={setFilterBatch}>
-              <SelectTrigger className="w-full sm:w-56 text-xs rounded-xl h-10">
-                <SelectValue placeholder="All Batches" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all" className="text-xs">
-                  All Batches
-                </SelectItem>
-                {batches.map((b) => (
-                  <SelectItem key={b.id} value={b.name} className="text-xs">
-                    {b.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </Card>
-
-      {/* Students List */}
-      <div className="space-y-4">
-        {filteredStudents.length === 0 ? (
-          <Card className="rounded-2xl border-gray-200/90 p-12 text-center bg-white">
-            <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-gray-700">No students found</h3>
-            <p className="text-xs text-gray-400 mt-1">
-              Try adjusting your search query or registering a new student.
-            </p>
-          </Card>
-        ) : (
-          filteredStudents.map((student) => (
-            <Card
-              key={student.id}
-              className="rounded-2xl border-gray-200/90 shadow-2xs hover:shadow-md transition-shadow bg-white overflow-hidden p-5"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                {/* Student Info */}
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center font-black text-[#004B87] text-base shrink-0">
-                    {student.name.charAt(0)}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-extrabold text-base text-gray-900">
-                        {student.name}
-                      </h3>
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-bold text-gray-500 border-gray-200"
-                      >
-                        {student.id}
-                      </Badge>
-                      <Badge
-                        className={`text-[10px] font-bold ${
-                          student.status === "Active"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
-                        }`}
-                      >
-                        {student.status}
-                      </Badge>
-                      <Badge className="bg-blue-50 text-[#004B87] border border-blue-200 text-[10px] font-bold">
-                        {student.classLevel}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-xs text-gray-500 font-medium flex-wrap">
-                      <div className="flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-gray-400" />
-                        <span>{student.email}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Phone className="w-3.5 h-3.5 text-gray-400" />
-                        <span>{student.phone}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-gray-400" />
-                        <span>Joined: {student.joinedDate}</span>
-                      </div>
-                    </div>
-
-                    {/* Active Batch */}
-                    <div className="flex items-center gap-2 pt-1 text-xs text-gray-700">
-                      <span className="font-bold text-gray-500">Current Cohort:</span>
-                      <span className="font-semibold px-2.5 py-0.5 rounded-lg bg-gray-100 border border-gray-200 text-gray-800">
-                        {student.batchName || "Not assigned"}
-                      </span>
-                    </div>
-
-                    {/* Enrolled Courses Tags */}
-                    <div className="pt-2 flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-gray-500">Enrolled Courses:</span>
-                      {student.enrolledCourses && student.enrolledCourses.length > 0 ? (
-                        student.enrolledCourses.map((c, idx) => (
-                          <Badge
-                            key={idx}
-                            className="bg-[#004B87]/10 text-[#004B87] hover:bg-[#004B87]/20 border border-[#004B87]/20 text-[11px] font-bold py-0.5 px-2.5"
-                          >
-                            <GraduationCap className="w-3 h-3 mr-1 inline" />
-                            {c}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-xs text-gray-400 italic">No courses assigned</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex sm:flex-row lg:flex-col items-center lg:items-end justify-between sm:justify-end gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-gray-100">
-                  <Button
-                    onClick={() => handleOpenEnrollModal(student)}
-                    className="bg-[#004B87] hover:bg-[#003866] text-white text-xs font-black rounded-xl h-9 px-4 shadow-xs flex items-center gap-1.5"
-                  >
-                    <GraduationCap className="w-4 h-4" />
-                    Enroll Course & Batch
-                  </Button>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => store.toggleStudentStatus(student.id)}
-                      className="text-[11px] font-bold rounded-xl h-8 px-3"
-                    >
-                      {student.status === "Active" ? "Suspend" : "Activate"}
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteStudent(student.id)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50 text-[11px] font-bold rounded-xl h-8 px-2"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))
         )}
-      </div>
+      </Modal>
 
-      {/* ENROLL COURSE MODAL */}
-      <Dialog open={enrollModalOpen} onOpenChange={setEnrollModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl p-6">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-gray-900 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-[#004B87]" />
-              Enroll Course to Student
-            </DialogTitle>
-          </DialogHeader>
+      <Modal open={!!adding} onClose={() => setAdding(null)} title="Add student" footer={<><Btn variant="secondary" onClick={() => setAdding(null)}>Cancel</Btn><Btn onClick={add} loading={busy}>Create account</Btn></>}>
+        {adding && (
+          <div className="space-y-4">
+            <Field label="Full name"><input value={adding.full_name} onChange={(e) => setAdding({ ...adding, full_name: e.target.value })} className={inputCls} /></Field>
+            <Field label="E-mail (used to sign in)"><input type="email" value={adding.email} onChange={(e) => setAdding({ ...adding, email: e.target.value })} className={inputCls} /></Field>
+            <Field label="Class">
+              <select value={adding.class_level} onChange={(e) => setAdding({ ...adding, class_level: e.target.value })} className={inputCls}>
+                <option value="">Not set</option>
+                {CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+          </div>
+        )}
+      </Modal>
 
-          {selectedStudent && (
-            <form onSubmit={handleConfirmEnroll} className="space-y-4 pt-2">
-              {/* Selected Student Banner */}
-              <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-xs text-[#004B87]">
-                    Student: {selectedStudent.name}
-                  </span>
-                  <Badge variant="outline" className="text-[10px] font-bold text-blue-700 bg-white">
-                    {selectedStudent.id}
-                  </Badge>
-                </div>
-                <div className="text-[11px] text-gray-500 mt-1">
-                  {selectedStudent.email} • {selectedStudent.classLevel}
-                </div>
-              </div>
-
-              {/* Course Selection */}
-              <div>
-                <Label className="text-xs font-bold text-gray-700">
-                  Select Course to Assign *
-                </Label>
-                <Select value={enrollCourse} onValueChange={setEnrollCourse}>
-                  <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                    <SelectValue placeholder="Choose course" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.title} className="text-xs">
-                        {course.title} ({course.category})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-[11px] text-gray-400 mt-1">
-                  Enrolling the student grants immediate access to this course's live classes, tests, notes, and recorded lectures.
-                </p>
-              </div>
-
-              {/* Batch Assignment */}
-              <div>
-                <Label className="text-xs font-bold text-gray-700">
-                  Assign to Batch / Cohort *
-                </Label>
-                <Select value={enrollBatch} onValueChange={setEnrollBatch}>
-                  <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                    <SelectValue placeholder="Choose batch" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {batches.map((batch) => (
-                      <SelectItem key={batch.id} value={batch.name} className="text-xs">
-                        {batch.name} ({batch.timing})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEnrollModalOpen(false)}
-                  className="text-xs rounded-xl h-10 px-4"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-[#004B87] hover:bg-[#003866] text-white text-xs font-extrabold rounded-xl h-10 px-5 shadow-sm"
-                >
-                  Confirm & Enroll Student
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* REGISTER NEW STUDENT MODAL */}
-      <Dialog open={addStudentOpen} onOpenChange={setAddStudentOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl p-6">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-gray-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#004B87]" />
-              Register New Student
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateStudent} className="space-y-4 pt-2">
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Full Name *</Label>
-              <Input
-                required
-                placeholder="e.g. Aryan Sharma"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="mt-1 text-xs rounded-xl h-10"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Email Address *</Label>
-                <Input
-                  required
-                  type="email"
-                  placeholder="student@example.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Phone Number</Label>
-                <Input
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+91 9876543210"
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Academic Level</Label>
-              <Select value={newClass} onValueChange={setNewClass}>
-                <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Class 8" className="text-xs">Class 8</SelectItem>
-                  <SelectItem value="Class 9" className="text-xs">Class 9</SelectItem>
-                  <SelectItem value="Class 10" className="text-xs">Class 10</SelectItem>
-                  <SelectItem value="Class 11" className="text-xs">Class 11</SelectItem>
-                  <SelectItem value="Class 12" className="text-xs">Class 12</SelectItem>
-                  <SelectItem value="Dropper / Repeater" className="text-xs">Dropper / Repeater</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Initial Course</Label>
-              <Select value={newCourse} onValueChange={setNewCourse}>
-                <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                  <SelectValue placeholder="Select course" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courses.map((c) => (
-                    <SelectItem key={c.id} value={c.title} className="text-xs">
-                      {c.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Initial Batch</Label>
-              <Select value={newBatch} onValueChange={setNewBatch}>
-                <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                  <SelectValue placeholder="Select batch" />
-                </SelectTrigger>
-                <SelectContent>
-                  {batches.map((b) => (
-                    <SelectItem key={b.id} value={b.name} className="text-xs">
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddStudentOpen(false)}
-                className="text-xs rounded-xl h-10 px-4"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="bg-[#004B87] hover:bg-[#003866] text-white text-xs font-extrabold rounded-xl h-10 px-5 shadow-sm"
-              >
-                Register & Enroll
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {enrollFor && data.data && (
+        <EnrollmentDialog student={enrollFor} enrollments={enrollmentsOf(enrollFor.id)} courses={data.data.courses} batches={data.data.batches} onClose={() => setEnrollFor(null)} onChanged={data.reload} />
+      )}
     </div>
+  );
+}
+
+function EnrollmentDialog({ student, enrollments, courses, batches, onClose, onChanged }: { student: Student; enrollments: Enrollment[]; courses: { id: string; title: string }[]; batches: Batch[]; onClose: () => void; onChanged: () => void }) {
+  const [courseId, setCourseId] = useState("");
+  const [batchId, setBatchId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const courseBatches = batches.filter((b) => b.course_id === courseId && b.is_active);
+
+  async function enroll() {
+    if (!courseId) return toast.error("Choose a course.");
+    setBusy(true);
+    const { error } = await createClient().from("course_enrollments").upsert({ student_id: student.id, course_id: courseId, batch_id: batchId || null, is_active: true }, { onConflict: "student_id,course_id" });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Enrollment saved.");
+    setCourseId("");
+    setBatchId("");
+    onChanged();
+  }
+
+  async function end(e: Enrollment) {
+    const { error } = await createClient().from("course_enrollments").update({ is_active: false }).eq("id", e.id);
+    if (error) return toast.error(error.message);
+    toast.success("Enrollment ended.");
+    onChanged();
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Enrollments: ${student.full_name}`}>
+      <div className="space-y-5">
+        {enrollments.length ? (
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+            {enrollments.map((e) => (
+              <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span>{e.courses?.title} <span className="text-ink-soft">· {batches.find((b) => b.id === e.batch_id)?.name ?? "no batch"}</span></span>
+                <Btn size="sm" variant="ghost" className="text-red-600" onClick={() => end(e)}>End</Btn>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-soft">Not enrolled in any course yet.</p>
+        )}
+        <div className="grid gap-3 rounded-xl bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-ink">Enroll in a course (or move to another batch)</p>
+          <select value={courseId} onChange={(e) => { setCourseId(e.target.value); setBatchId(""); }} className={inputCls} aria-label="Course">
+            <option value="">Choose course</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          <select value={batchId} onChange={(e) => setBatchId(e.target.value)} className={inputCls} disabled={!courseId} aria-label="Batch">
+            <option value="">{courseBatches.length ? "Choose batch" : "No active batch for this course"}</option>
+            {courseBatches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+          <Btn onClick={enroll} loading={busy}>Save enrollment</Btn>
+        </div>
+      </div>
+    </Modal>
   );
 }

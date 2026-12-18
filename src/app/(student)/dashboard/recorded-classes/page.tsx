@@ -1,353 +1,281 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Play,
-  CheckCircle2,
-  Clock,
-  BookOpen,
-  Share2,
-  Bookmark,
-  FileText,
-  MessageSquare,
-  Sparkles,
-  ExternalLink,
-  Video,
-} from "lucide-react";
-import { useLMSData, LMSRecordedClass } from "@/lib/lms-store";
-import { getLocalVideoUrl } from "@/lib/video-storage";
+import { useMemo, useRef, useState } from "react";
+import { Bookmark, CheckCircle2, Clock, Play, Search, Video } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { formatDate } from "@/lib/utils";
+import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader, inputCls } from "@/components/portal/ui";
+import { useData, must } from "@/components/portal/use-data";
+import { VideoPlayer } from "@/components/academics/video-player";
+import { loadStudentBase } from "../shared";
 
-function getYouTubeEmbedUrl(url: string) {
-  if (!url) return "";
-  try {
-    if (url.includes("embed/")) return url;
-    if (url.includes("youtube.com/watch?v=")) {
-      const videoId = url.split("watch?v=")[1].split("&")[0];
-      return `https://www.youtube.com/embed/${videoId}`;
-    }
-    if (url.includes("youtu.be/")) {
-      const videoId = url.split("youtu.be/")[1].split("?")[0];
-      return `https://www.youtube.com/embed/${videoId}`;
-    }
-  } catch {
-    return url;
-  }
-  return url;
-}
+type Lesson = {
+  id: string;
+  course_id: string | null;
+  batch_id: string | null;
+  subject_id: string | null;
+  chapter_title: string | null;
+  teacher_id: string | null;
+  title: string;
+  description: string | null;
+  video_url: string | null;
+  storage_path: string | null;
+  duration_minutes: number;
+  is_free_preview: boolean;
+  created_at: string;
+};
+
+type WatchRow = {
+  lesson_id: string;
+  last_position_seconds: number;
+  is_completed: boolean;
+};
 
 export default function StudentRecordedClassesPage() {
-  const { recordedClasses } = useLMSData();
-  const [selectedLectureId, setSelectedLectureId] = useState<string>(
-    recordedClasses[0]?.id || ""
-  );
-  const [completedMap, setCompletedMap] = useState<Record<string, boolean>>({
-    "rec-1": true,
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [subjectFilter, setSubjectFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const lastSavedSecRef = useRef<Record<string, number>>({});
+
+  const { data, error, loading, reload } = useData(async () => {
+    const base = await loadStudentBase();
+    const s = createClient();
+    const [lessons, watchHistory, bookmarks] = await Promise.all([
+      s
+        .from("lessons")
+        .select("id,course_id,batch_id,subject_id,chapter_title,teacher_id,title,description,video_url,storage_path,duration_minutes,is_free_preview,created_at")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false })
+        .then((r) => must(r) as Lesson[]),
+      s
+        .from("video_watch_history")
+        .select("lesson_id,last_position_seconds,is_completed")
+        .eq("student_id", base.me)
+        .then((r) => must(r) as WatchRow[]),
+      s
+        .from("student_bookmarks")
+        .select("id,lesson_id")
+        .eq("student_id", base.me)
+        .eq("item_type", "lesson")
+        .then((r) => must(r) as { id: string; lesson_id: string | null }[]),
+    ]);
+    return { ...base, lessons, watchHistory, bookmarks };
   });
 
-  const activeLecture: LMSRecordedClass | undefined =
-    recordedClasses.find((r) => r.id === selectedLectureId) ||
-    recordedClasses[0];
+  const filtered = useMemo(() => {
+    if (!data) return [];
+    return data.lessons.filter((l) => {
+      if (subjectFilter !== "all" && l.subject_id !== subjectFilter) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return l.title.toLowerCase().includes(q) || (l.chapter_title ?? "").toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [data, subjectFilter, search]);
 
-  const isCompleted = activeLecture ? !!completedMap[activeLecture.id] : false;
+  const active = filtered.find((l) => l.id === selectedId) ?? filtered[0] ?? data?.lessons[0] ?? null;
+  const watchFor = (id: string) => data?.watchHistory.find((w) => w.lesson_id === id);
+  const isBookmarked = (id: string) => Boolean(data?.bookmarks.some((b) => b.lesson_id === id));
 
-  const toggleComplete = (id: string) => {
-    setCompletedMap((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
+  async function saveProgress(lessonId: string, seconds: number, completed?: boolean) {
+    if (!data) return;
+    const prev = lastSavedSecRef.current[lessonId] ?? 0;
+    if (completed === undefined && Math.abs(seconds - prev) < 15) return;
+    lastSavedSecRef.current[lessonId] = seconds;
+    await createClient()
+      .from("video_watch_history")
+      .upsert(
+        {
+          student_id: data.me,
+          lesson_id: lessonId,
+          last_position_seconds: seconds,
+          is_completed: completed ?? watchFor(lessonId)?.is_completed ?? false,
+          last_watched_at: new Date().toISOString(),
+        },
+        { onConflict: "student_id,lesson_id" }
+      );
+  }
 
-  const [resolvedPlayerUrl, setResolvedPlayerUrl] = useState<string>("");
-  const [isLocalVideo, setIsLocalVideo] = useState(false);
+  async function toggleCompleted(lesson: Lesson) {
+    if (!data) return;
+    const next = !watchFor(lesson.id)?.is_completed;
+    const { error: err } = await createClient()
+      .from("video_watch_history")
+      .upsert(
+        {
+          student_id: data.me,
+          lesson_id: lesson.id,
+          last_position_seconds: watchFor(lesson.id)?.last_position_seconds ?? 0,
+          is_completed: next,
+          last_watched_at: new Date().toISOString(),
+        },
+        { onConflict: "student_id,lesson_id" }
+      );
+    if (err) return toast.error(err.message);
+    toast.success(next ? "Marked as completed!" : "Marked as in progress.");
+    void reload();
+  }
 
-  useEffect(() => {
-    if (!activeLecture) return;
-    const rawUrl = activeLecture.videoUrl || "";
-
-    if (rawUrl.startsWith("localvideo://")) {
-      const vidId = rawUrl.replace("localvideo://", "");
-      setIsLocalVideo(true);
-      getLocalVideoUrl(vidId).then((url) => {
-        setResolvedPlayerUrl(url || "");
-      });
-    } else if (
-      rawUrl.startsWith("blob:") ||
-      rawUrl.startsWith("data:video") ||
-      rawUrl.endsWith(".mp4") ||
-      rawUrl.endsWith(".webm") ||
-      rawUrl.endsWith(".mov")
-    ) {
-      setIsLocalVideo(true);
-      setResolvedPlayerUrl(rawUrl);
+  async function toggleBookmark(lesson: Lesson) {
+    if (!data) return;
+    const s = createClient();
+    const existing = data.bookmarks.find((b) => b.lesson_id === lesson.id);
+    if (existing) {
+      const { error: err } = await s.from("student_bookmarks").delete().eq("id", existing.id);
+      if (err) return toast.error(err.message);
+      toast.success("Removed from bookmarks.");
     } else {
-      setIsLocalVideo(false);
-      setResolvedPlayerUrl(rawUrl);
+      const { error: err } = await s.from("student_bookmarks").insert({
+        student_id: data.me,
+        item_type: "lesson",
+        lesson_id: lesson.id,
+      });
+      if (err) return toast.error(err.message);
+      toast.success("Saved to your bookmarks.");
     }
-  }, [activeLecture]);
+    void reload();
+  }
 
-  const embedUrl = !isLocalVideo && resolvedPlayerUrl
-    ? getYouTubeEmbedUrl(resolvedPlayerUrl)
-    : "";
+  const subjectIds = Array.from(new Set((data?.lessons ?? []).map((l) => l.subject_id).filter(Boolean) as string[]));
+  const completedCount = (data?.lessons ?? []).filter((l) => watchFor(l.id)?.is_completed).length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Breadcrumb & Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-[#004B87] text-white text-[10px] font-bold">
-              Video Player
+    <div className="space-y-6">
+      <PageHeader
+        title="Recorded lectures"
+        description="Watch chapter-wise recorded classes anytime, track completion, and save bookmarks."
+        actions={
+          data?.lessons.length ? (
+            <Badge tone="purple">
+              {completedCount} / {data.lessons.length} completed
             </Badge>
-            <span className="text-xs text-gray-500 font-semibold">
-              HD Chapter Recordings
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
-            {activeLecture?.course || "IIT-JEE Comprehensive Mastery"}
-          </h1>
-          <p className="text-xs text-gray-500 font-medium">
-            {activeLecture?.chapter} • {activeLecture?.faculty}
-          </p>
-        </div>
+          ) : undefined
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => activeLecture && toggleComplete(activeLecture.id)}
-            className={`text-xs font-bold rounded-xl h-9 px-4 ${
-              isCompleted
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "border-gray-200 text-gray-700"
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-            {isCompleted ? "Completed" : "Mark as Watched"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Grid: Video Player on Left, Playlist on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Video Player + Notes */}
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="rounded-2xl border-gray-200/90 shadow-md bg-black overflow-hidden">
-            <div className="relative aspect-video w-full bg-black flex items-center justify-center">
-              {isLocalVideo && resolvedPlayerUrl ? (
-                /* Native HTML5 Video Player for Local Uploaded Videos */
-                <video
-                  key={resolvedPlayerUrl}
-                  controls
-                  controlsList="nodownload"
-                  className="w-full h-full object-contain"
-                  src={resolvedPlayerUrl}
-                  autoPlay
-                >
-                  Your browser does not support HTML5 video playback.
-                </video>
-              ) : embedUrl && embedUrl.includes("http") ? (
-                /* Embed Player for YouTube / Vimeo */
-                <iframe
-                  src={embedUrl}
-                  title={activeLecture?.title || "Video lecture"}
-                  className="w-full h-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
+      {error ? (
+        <ErrorNote message={error} onRetry={reload} />
+      ) : loading || !data ? (
+        <Loading />
+      ) : !data.lessons.length ? (
+        <Empty
+          title="No recorded lectures yet"
+          text="When your teachers upload or link recorded lectures for your batch, they will appear here."
+          icon={<Video className="h-6 w-6" />}
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
+            {active && (
+              <>
+                <VideoPlayer
+                  storagePath={active.storage_path}
+                  videoUrl={active.video_url}
+                  title={active.title}
+                  initialSeconds={watchFor(active.id)?.last_position_seconds ?? 0}
+                  onProgress={(sec) => void saveProgress(active.id, sec)}
+                  onComplete={() => {
+                    void saveProgress(active.id, 0, true).then(() => reload());
+                  }}
                 />
-              ) : (
-                <div className="text-center text-white space-y-3 p-6">
-                  <Video className="w-12 h-12 text-[#004B87] mx-auto" />
-                  <p className="text-sm font-bold">
-                    {activeLecture?.title || "Select a lecture from the playlist"}
-                  </p>
-                  <p className="text-xs text-gray-400">
-                    Video link: {activeLecture?.videoUrl}
-                  </p>
+                <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {data.subjectName(active.subject_id) && <Badge tone="blue">{data.subjectName(active.subject_id)}</Badge>}
+                        {active.chapter_title && <Badge>{active.chapter_title}</Badge>}
+                        {active.is_free_preview && <Badge tone="yellow">Free preview</Badge>}
+                      </div>
+                      <h2 className="mt-2 font-display text-xl font-semibold text-ink">{active.title}</h2>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {[data.staffName(active.teacher_id), `${active.duration_minutes} mins`, formatDate(active.created_at)].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Btn size="sm" variant={isBookmarked(active.id) ? "primary" : "secondary"} onClick={() => toggleBookmark(active)}>
+                        <Bookmark className="h-3.5 w-3.5" /> {isBookmarked(active.id) ? "Bookmarked" : "Bookmark"}
+                      </Btn>
+                      <Btn size="sm" variant={watchFor(active.id)?.is_completed ? "success" : "secondary"} onClick={() => toggleCompleted(active)}>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> {watchFor(active.id)?.is_completed ? "Completed" : "Mark complete"}
+                      </Btn>
+                    </div>
+                  </div>
+                  {active.description && <p className="mt-3 whitespace-pre-line text-sm text-ink-soft">{active.description}</p>}
+                </div>
+              </>
+            )}
+          </div>
+
+          <aside className="space-y-3 lg:col-span-4">
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm space-y-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search lectures..." className={inputCls + " pl-9"} />
+              </div>
+              {subjectIds.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSubjectFilter("all")}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === "all" ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"}`}
+                  >
+                    All
+                  </button>
+                  {subjectIds.map((sid) => (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => setSubjectFilter(sid)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === sid ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"}`}
+                    >
+                      {data.subjectName(sid) ?? "Subject"}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
-          </Card>
 
-          {/* Active Lecture Details */}
-          {activeLecture && (
-            <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Badge className="bg-[#004B87] text-white text-[10px] font-bold">
-                      {activeLecture.subject}
-                    </Badge>
-                    <span className="text-xs text-gray-500 font-bold">
-                      {activeLecture.duration}
-                    </span>
-                    <span className="text-xs text-gray-400">•</span>
-                    <span className="text-xs text-gray-500">
-                      Uploaded {activeLecture.date}
-                    </span>
-                  </div>
-                  <h2 className="text-lg font-black text-gray-900">
-                    {activeLecture.title}
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-xs rounded-xl h-8 text-gray-600"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(window.location.href);
-                      alert("Lecture link copied to clipboard!");
-                    }}
-                  >
-                    <Share2 className="w-3.5 h-3.5 mr-1" />
-                    Share
-                  </Button>
-                </div>
-              </div>
-
-              {/* Tabs: Overview, Notes, Q&A */}
-              <Tabs defaultValue="overview" className="pt-2">
-                <TabsList className="bg-gray-100 p-1 rounded-xl">
-                  <TabsTrigger value="overview" className="text-xs font-bold rounded-lg">
-                    Lesson Overview
-                  </TabsTrigger>
-                  <TabsTrigger value="formula" className="text-xs font-bold rounded-lg">
-                    Formula Cheat Sheet
-                  </TabsTrigger>
-                  <TabsTrigger value="qa" className="text-xs font-bold rounded-lg">
-                    Ask Doubt (Faculty)
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="overview" className="pt-4 space-y-3 text-xs text-gray-600 leading-relaxed">
-                  <p>
-                    In this session, <strong>{activeLecture.faculty}</strong> covers the fundamental principles of{" "}
-                    <strong>{activeLecture.chapter}</strong>, walking through core definitions, derivations, and JEE Main / Advanced level problem-solving tricks.
-                  </p>
-                  <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 text-blue-900 text-xs space-y-1 font-medium">
-                    <span className="font-bold block">Key Learning Goals:</span>
-                    <ul className="list-disc list-inside space-y-0.5 text-[11px] text-blue-800">
-                      <li>Mathematical formulation and standard textbook proofs</li>
-                      <li>High-yield shortcuts to save 2-3 minutes per question in CBT exams</li>
-                      <li>Common pitfalls and sign errors in numerical calculations</li>
-                    </ul>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="formula" className="pt-4 space-y-2">
-                  <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs font-mono space-y-2 text-gray-800">
-                    <div>1. Parallel Axis: <strong>I = I_cm + M * d^2</strong></div>
-                    <div>2. Perpendicular Axis (Plane laminas): <strong>I_z = I_x + I_y</strong></div>
-                    <div>3. Pure Rolling Condition: <strong>v_cm = omega * R</strong></div>
-                    <div>4. Rolling Acceleration on incline: <strong>a = g*sin(theta) / (1 + I / (M*R^2))</strong></div>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="qa" className="pt-4 space-y-3">
-                  <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-center space-y-2">
-                    <MessageSquare className="w-8 h-8 text-[#004B87] mx-auto" />
-                    <h4 className="font-bold text-gray-800">Have a doubt in this lecture?</h4>
-                    <p className="text-[11px] text-gray-500">
-                      Send your question directly to {activeLecture.faculty}. Answers are posted within 2 hours.
-                    </p>
-                    <Button
-                      onClick={() => alert("Doubt cleared ticket created! Faculty notified.")}
-                      className="bg-[#004B87] hover:bg-[#003866] text-white font-bold text-xs rounded-xl h-8 px-4"
-                    >
-                      Post Question to Teacher
-                    </Button>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </Card>
-          )}
-        </div>
-
-        {/* Right: Course Playlist */}
-        <div className="space-y-4">
-          <Card className="rounded-2xl border-gray-200/90 shadow-2xs bg-white overflow-hidden">
-            <div className="p-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-black text-sm text-gray-900">
-                  Course Video Playlist
-                </h3>
-                <span className="text-[11px] text-gray-500 font-medium">
-                  {recordedClasses.length} Lectures Available
-                </span>
-              </div>
-              <Badge className="bg-[#004B87] text-white text-[10px] font-bold">
-                Live Synced
-              </Badge>
-            </div>
-
-            <div className="divide-y divide-gray-100 max-h-[620px] overflow-y-auto">
-              {recordedClasses.map((lecture, idx) => {
-                const isSelected = lecture.id === (activeLecture?.id ?? "");
-                const done = !!completedMap[lecture.id];
-
+            <div className="max-h-[600px] space-y-2 overflow-y-auto pr-1">
+              {filtered.map((l, idx) => {
+                const isSelected = active?.id === l.id;
+                const done = watchFor(l.id)?.is_completed;
                 return (
-                  <div
-                    key={lecture.id}
-                    onClick={() => setSelectedLectureId(lecture.id)}
-                    className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
-                      isSelected
-                        ? "bg-blue-50/80 border-l-4 border-l-[#004B87]"
-                        : "hover:bg-gray-50"
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => setSelectedId(l.id)}
+                    className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                      isSelected ? "border-[#6d4ef0] bg-[#f6f3ff] shadow-sm" : "border-slate-100 bg-white hover:bg-slate-50"
                     }`}
                   >
-                    <div className="mt-0.5 shrink-0">
-                      {done ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <div
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center text-[9px] font-bold ${
-                            isSelected
-                              ? "bg-[#004B87] text-white border-[#004B87]"
-                              : "border-gray-300 text-gray-500"
-                          }`}
-                        >
-                          {idx + 1}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-1 flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <Badge
-                          variant="outline"
-                          className="text-[9px] font-bold px-1.5 py-0 border-gray-300 text-gray-600"
-                        >
-                          {lecture.subject}
-                        </Badge>
-                        <span className="text-[10px] text-gray-400 font-medium shrink-0">
-                          {lecture.duration}
-                        </span>
-                      </div>
-
-                      <h4
-                        className={`text-xs font-bold leading-snug line-clamp-2 ${
-                          isSelected ? "text-[#004B87] font-extrabold" : "text-gray-800"
+                    <div className="flex items-start gap-3">
+                      <span
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-bold ${
+                          done ? "bg-emerald-100 text-emerald-700" : isSelected ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"
                         }`}
                       >
-                        {lecture.title}
-                      </h4>
-
-                      <p className="text-[10px] text-gray-400 truncate">
-                        {lecture.chapter}
-                      </p>
+                        {done ? <CheckCircle2 className="h-4 w-4" /> : isSelected ? <Play className="h-4 w-4" /> : idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-semibold text-ink">{l.title}</p>
+                        <p className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" /> {l.duration_minutes}m
+                          </span>
+                          {l.chapter_title && <span className="truncate">· {l.chapter_title}</span>}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
-          </Card>
+          </aside>
         </div>
-      </div>
+      )}
     </div>
   );
 }

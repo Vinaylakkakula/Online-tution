@@ -1,275 +1,215 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import {
-  MessageSquare,
-  ThumbsUp,
-  Award,
-  CheckCircle2,
-  Sparkles,
-  Send,
-  Flag,
-  Share2,
-  CornerDownRight,
-  ShieldCheck,
-} from "lucide-react";
+import { MessageSquare, Plus, Send } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { formatDateTime } from "@/lib/utils";
+import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, PageHeader, inputCls } from "@/components/portal/ui";
+import { useData, must } from "@/components/portal/use-data";
+import { fetchSubjectsOptions } from "@/components/academics/data";
+import { loadStudentBase } from "../shared";
 
-interface Post {
+type ReplyRow = {
   id: string;
-  author: string;
-  authorRole: "student" | "faculty";
-  batch: string;
-  subject: string;
+  post_id: string;
+  author_id: string;
+  content: string;
+  is_faculty_reply: boolean;
+  created_at: string;
+};
+
+type PostRow = {
+  id: string;
+  author_id: string;
+  batch_id: string | null;
+  subject_id: string | null;
   title: string;
   content: string;
-  likes: number;
-  commentsCount: number;
-  timeAgo: string;
-  hasFacultyResponse?: boolean;
-  facultyAnswer?: {
-    facultyName: string;
-    facultyRole: string;
-    answer: string;
-    timeAgo: string;
-  };
-}
+  is_pinned: boolean;
+  is_resolved: boolean;
+  created_at: string;
+};
 
-const initialPosts: Post[] = [
-  {
-    id: "p-1",
-    author: "Aryan Sharma",
-    authorRole: "student",
-    batch: "Pratham Batch (Class 11)",
-    subject: "Physics",
-    title: "Doubt in Rolling Motion: Does friction always do negative work on a pure rolling cylinder?",
-    content: "In pure rolling without slipping, the instantaneous velocity of the contact point is zero. If the contact point doesn't slip, is work done by static friction zero? Why does friction cause angular deceleration in certain questions?",
-    likes: 24,
-    commentsCount: 5,
-    timeAgo: "3 hours ago",
-    hasFacultyResponse: true,
-    facultyAnswer: {
-      facultyName: "Dr. Rahul Sharma",
-      facultyRole: "Senior Physics Faculty, Ex-IIT Bombay",
-      answer: "Excellent question Aryan! In pure rolling on a stationary surface, static friction does zero net work because the point of application has zero displacement relative to the surface. It only transfers kinetic energy between translational and rotational modes (no thermal dissipation).",
-      timeAgo: "1 hour ago",
-    },
-  },
-  {
-    id: "p-2",
-    author: "Ananya Deshmukh",
-    authorRole: "student",
-    batch: "Pratham Batch (Class 11)",
-    subject: "Chemistry",
-    title: "Trick to quickly determine hybridization of central atom in interhalogens like IF7 and ClF3?",
-    content: "During timed mock tests, drawing full Lewis structures takes too long. What is the fastest formula used by faculty?",
-    likes: 38,
-    commentsCount: 8,
-    timeAgo: "6 hours ago",
-    hasFacultyResponse: true,
-    facultyAnswer: {
-      facultyName: "Prof. Priya Saxena",
-      facultyRole: "Head of Chemistry, M.Tech IIT Delhi",
-      answer: "Use Steric Number = 1/2 [V + M - C + A]. For ClF3: V=7 (valence of Cl), M=3 (monovalent F), C=0, A=0 => SN = 1/2 [10] = 5 => sp³d (T-shaped with 2 lone pairs). Under 5 seconds!",
-      timeAgo: "4 hours ago",
-    },
-  },
-];
+export default function StudentCommunityPage() {
+  const [form, setForm] = useState<{ title: string; subject_id: string; batch_id: string; content: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
-export default function CommunityPage() {
-  const [posts, setPosts] = useState<Post[]>(initialPosts);
-  const [newTitle, setNewTitle] = useState("");
-  const [newContent, setNewContent] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState("Physics");
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const { data, error, loading, reload } = useData(async () => {
+    const base = await loadStudentBase();
+    const s = createClient();
+    const [posts, replies, subjects] = await Promise.all([
+      s.from("community_posts").select("*").order("is_pinned", { ascending: false }).order("created_at", { ascending: false }).limit(100).then((r) => must(r) as PostRow[]),
+      s.from("community_replies").select("*").order("created_at", { ascending: true }).then((r) => must(r) as ReplyRow[]),
+      fetchSubjectsOptions(),
+    ]);
+    return { ...base, posts, replies, subjects };
+  });
 
-  const handlePostDoubt = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newContent.trim()) return;
+  async function createPost() {
+    if (!form || !data) return;
+    if (form.title.trim().length < 4 || form.content.trim().length < 5) {
+      return toast.error("Enter a clear question title and details.");
+    }
+    setSaving(true);
+    try {
+      const batch = data.batches.find((b) => b.id === form.batch_id) ?? data.batches[0];
+      const { error: err } = await createClient().from("community_posts").insert({
+        author_id: data.me,
+        batch_id: batch?.id ?? null,
+        course_id: batch?.course_id ?? data.enrollments[0]?.course_id ?? null,
+        subject_id: form.subject_id || null,
+        title: form.title.trim(),
+        content: form.content.trim(),
+        post_type: "doubt",
+      });
+      if (err) throw err;
+      toast.success("Doubt posted! Your teachers will reply soon.");
+      setForm(null);
+      void reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not post doubt.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-    const newPost: Post = {
-      id: `p-${Date.now()}`,
-      author: "Aryan Sharma",
-      authorRole: "student",
-      batch: "Pratham Batch",
-      subject: selectedSubject,
-      title: newTitle,
-      content: newContent,
-      likes: 1,
-      commentsCount: 0,
-      timeAgo: "Just now",
-    };
-
-    setPosts([newPost, ...posts]);
-    setNewTitle("");
-    setNewContent("");
-  };
-
-  const toggleLike = (id: string) => {
-    setLiked((prev) => ({ ...prev, [id]: !prev[id] }));
-    setPosts(
-      posts.map((p) =>
-        p.id === id ? { ...p, likes: liked[id] ? p.likes - 1 : p.likes + 1 } : p
-      )
-    );
-  };
+  async function sendReply(postId: string) {
+    if (!data) return;
+    const text = (replyDrafts[postId] ?? "").trim();
+    if (text.length < 2) return toast.error("Write a reply first.");
+    setSendingId(postId);
+    try {
+      const { error: err } = await createClient().from("community_replies").insert({
+        post_id: postId,
+        author_id: data.me,
+        content: text,
+        is_faculty_reply: false,
+      });
+      if (err) throw err;
+      setReplyDrafts((p) => ({ ...p, [postId]: "" }));
+      void reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not post reply.");
+    } finally {
+      setSendingId(null);
+    }
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#163B65]">Academic Doubt Community</h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Ask doubts, discuss complex numerical patterns with classmates, and receive verified solutions from master faculty.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Doubts & Q&A"
+        description="Ask subject questions and read verified explanations from your teachers."
+        actions={
+          <Btn
+            onClick={() =>
+              setForm({
+                title: "",
+                subject_id: "",
+                batch_id: data?.batches[0]?.id ?? "",
+                content: "",
+              })
+            }
+          >
+            <Plus className="h-4 w-4" /> Ask a doubt
+          </Btn>
+        }
+      />
 
-      {/* Ask Doubt Card */}
-      <Card className="rounded-3xl border-gray-100 shadow-md bg-white p-6 sm:p-8 space-y-4">
-        <h3 className="text-base font-bold text-[#163B65] flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-[#16A6A1]" />
-          Post a Subject Doubt or Discussion
-        </h3>
-
-        <form onSubmit={handlePostDoubt} className="space-y-3">
-          <div className="flex gap-2">
-            {["Physics", "Chemistry", "Mathematics", "Biology"].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSelectedSubject(s)}
-                className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
-                  selectedSubject === s
-                    ? "bg-[#163B65] text-white"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <Input
-            placeholder="Doubt Headline (e.g. Question on Angular Momentum Conservation...)"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="text-xs h-11 border-gray-200"
-          />
-
-          <Textarea
-            rows={3}
-            placeholder="Explain where you are stuck, your intermediate steps, or specific formula ambiguity..."
-            value={newContent}
-            onChange={(e) => setNewContent(e.target.value)}
-            className="text-xs resize-none border-gray-200"
-          />
-
-          <div className="flex justify-end pt-1">
-            <Button
-              type="submit"
-              className="bg-[#16A6A1] hover:bg-[#138e8a] text-white text-xs font-semibold rounded-xl px-5 h-10 gap-1.5"
-            >
-              <Send className="w-3.5 h-3.5" />
-              Post Doubt to Faculty & Batch
-            </Button>
-          </div>
-        </form>
-      </Card>
-
-      {/* Posts List */}
-      <div className="space-y-6">
-        {posts.map((post) => (
-          <Card key={post.id} className="rounded-3xl border-gray-100 shadow-sm bg-white p-6 sm:p-8 space-y-4">
-            {/* Header info */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#163B65] to-[#16A6A1] text-white font-bold flex items-center justify-center text-xs">
-                  {post.author.charAt(0)}
+      {error ? (
+        <ErrorNote message={error} onRetry={reload} />
+      ) : loading || !data ? (
+        <Loading />
+      ) : !data.posts.length ? (
+        <Empty title="No doubts posted yet" text="Have a question from today's lecture or homework? Ask your teacher here." icon={<MessageSquare className="h-6 w-6" />} />
+      ) : (
+        <ul className="space-y-4">
+          {data.posts.map((p) => {
+            const replies = data.replies.filter((r) => r.post_id === p.id);
+            const sub = data.subjects.find((s) => s.value === p.subject_id)?.label;
+            return (
+              <li key={p.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={p.is_resolved ? "green" : "yellow"}>{p.is_resolved ? "Answered" : "Open"}</Badge>
+                  {p.is_pinned && <Badge tone="purple">Pinned</Badge>}
+                  {sub && <Badge tone="blue">{sub}</Badge>}
+                  <span className="text-xs text-ink-soft">{formatDateTime(p.created_at)}</span>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-gray-900">{post.author}</span>
-                    <Badge variant="outline" className="border-gray-200 text-gray-600 text-[10px]">
-                      {post.batch}
-                    </Badge>
-                  </div>
-                  <span className="text-[10px] text-gray-400">{post.timeAgo} • {post.subject}</span>
-                </div>
-              </div>
+                <h2 className="mt-2 font-display text-base font-semibold text-ink">{p.title}</h2>
+                <p className="mt-1 whitespace-pre-line text-sm text-ink-soft">{p.content}</p>
 
-              {post.hasFacultyResponse && (
-                <Badge className="bg-teal-600 text-white text-[10px] gap-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  Faculty Verified
-                </Badge>
+                {replies.length > 0 && (
+                  <ul className="mt-4 space-y-2 border-l-2 border-slate-100 pl-4">
+                    {replies.map((r) => (
+                      <li key={r.id} className={`rounded-xl p-3 text-sm ${r.is_faculty_reply ? "bg-[#eef3ff]/80" : "bg-slate-50"}`}>
+                        <p className="text-xs font-semibold text-ink">
+                          {r.is_faculty_reply ? data.staffName(r.author_id) ?? "Teacher" : r.author_id === data.me ? "You" : "Student"}{" "}
+                          {r.is_faculty_reply && <Badge tone="blue">Teacher</Badge>} ·{" "}
+                          <span className="font-normal text-ink-soft">{formatDateTime(r.created_at)}</span>
+                        </p>
+                        <p className="mt-1 whitespace-pre-line text-ink">{r.content}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="mt-4 flex gap-2">
+                  <input
+                    value={replyDrafts[p.id] ?? ""}
+                    onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                    placeholder="Add a follow-up comment..."
+                    className={inputCls}
+                  />
+                  <Btn size="sm" variant="secondary" onClick={() => sendReply(p.id)} loading={sendingId === p.id}>
+                    <Send className="h-3.5 w-3.5" /> Reply
+                  </Btn>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <Modal
+        open={!!form}
+        onClose={() => setForm(null)}
+        title="Ask a doubt"
+        footer={
+          <>
+            <Btn variant="secondary" onClick={() => setForm(null)}>Cancel</Btn>
+            <Btn onClick={createPost} loading={saving}>Post doubt</Btn>
+          </>
+        }
+      >
+        {form && data && (
+          <div className="space-y-4">
+            <Field label="Question title">
+              <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} placeholder="e.g. How to solve quadratic discriminant problems?" />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Subject">
+                <select value={form.subject_id} onChange={(e) => setForm({ ...form, subject_id: e.target.value })} className={inputCls}>
+                  <option value="">General</option>
+                  {data.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </Field>
+              {data.batches.length > 0 && (
+                <Field label="Batch">
+                  <select value={form.batch_id} onChange={(e) => setForm({ ...form, batch_id: e.target.value })} className={inputCls}>
+                    {data.batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </Field>
               )}
             </div>
-
-            {/* Post content */}
-            <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-gray-900 leading-snug">{post.title}</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">{post.content}</p>
-            </div>
-
-            {/* Faculty Answer Box (Highlighted) */}
-            {post.facultyAnswer && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#EAF4FF]/50 border border-blue-200/70 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-[#163B65] text-white font-bold text-[10px] flex items-center justify-center">
-                      ✓
-                    </div>
-                    <div>
-                      <span className="font-bold text-xs text-[#163B65]">
-                        {post.facultyAnswer.facultyName}
-                      </span>
-                      <span className="text-[10px] text-teal-700 block font-medium">
-                        {post.facultyAnswer.facultyRole}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[10px] text-gray-400">{post.facultyAnswer.timeAgo}</span>
-                </div>
-
-                <p className="text-xs text-gray-800 leading-relaxed pl-8">
-                  {post.facultyAnswer.answer}
-                </p>
-              </div>
-            )}
-
-            {/* Post Footer */}
-            <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => toggleLike(post.id)}
-                  className={`flex items-center gap-1.5 transition-colors ${
-                    liked[post.id] ? "text-teal-600 font-bold" : "hover:text-[#163B65]"
-                  }`}
-                >
-                  <ThumbsUp className="w-3.5 h-3.5" />
-                  <span>{post.likes} Helpful</span>
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{post.commentsCount} Comments</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button className="hover:text-red-500 flex items-center gap-1 text-[11px]">
-                  <Flag className="w-3 h-3" />
-                  Report
-                </button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+            <Field label="Question details">
+              <textarea rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className={inputCls} placeholder="Describe the problem or concept you need help with..." />
+            </Field>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

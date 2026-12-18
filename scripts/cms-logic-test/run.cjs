@@ -1,0 +1,60 @@
+// Checks the CMS validation, pricing and role-routing logic. Run: npm run test:cms
+require('./build.cjs');
+require('./stubs.cjs');
+const assert = require('assert');
+const { DOCUMENT_CONFIGS, COLLECTION_CONFIGS } = require('./.build/fields.js');
+const { sanitize, findMissing, isSafeHref } = require('./.build/validate.js');
+const { normaliseDocument, STARTER_DOCS } = require('./.build/normalise.js');
+const { planPrice, coursePrice } = require('./.build/pricing.js');
+const { safeRedirect, homeForRole } = require('./.build/roles.js');
+const starter = require('../../src/lib/cms/starter-content.json');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('PASS', m); };
+
+for (const [key, cfg] of Object.entries(DOCUMENT_CONFIGS)) {
+  const doc = normaliseDocument(key, STARTER_DOCS[key]);
+  const probs = []; const clean = sanitize(cfg.fields, doc, probs);
+  ok(probs.length === 0, `${key}: starter content passes validation`);
+  ok(findMissing(cfg.fields, clean).length === 0, `${key}: starter content has every required field`);
+  // Editing round-trip must not lose data the public site uses
+  const again = normaliseDocument(key, clean);
+  ok(JSON.stringify(sanitize(cfg.fields, again)) === JSON.stringify(clean), `${key}: save/load round-trip is stable`);
+}
+const home = normaliseDocument('homepage', STARTER_DOCS.homepage);
+ok(home.sections.length === 15 && home.sections.every(s => s.key), 'homepage has all 15 sections, each keyed');
+const cleanedHome = sanitize(DOCUMENT_CONFIGS.homepage.fields, home);
+ok(cleanedHome.sections.every(s => s.key), 'section keys survive sanitising');
+const reordered = normaliseDocument('homepage', { ...home, sections: [home.sections[3]] });
+ok(reordered.sections[0].key === home.sections[3].key && reordered.sections.length === 15, 'missing sections are appended (hidden), order kept');
+ok(normaliseDocument('homepage', null) !== normaliseDocument('homepage', null), 'normalise returns fresh copies');
+
+// Required/heading check (TEST 1 form side)
+const h2 = JSON.parse(JSON.stringify(cleanedHome)); h2.hero.heading = '';
+ok(findMissing(DOCUMENT_CONFIGS.homepage.fields, h2).some(m => /Heading is required/.test(m)), 'empty hero heading blocks publishing');
+
+// Unsafe links rejected
+const navProbs = []; const badNav = sanitize(DOCUMENT_CONFIGS.navigation.fields, { items: [{ id: 'x', label: 'Evil', href: 'javascript:alert(1)', enabled: true, showOnMobile: true, children: [] }], signIn: { label: 'a', href: '/login', enabled: true }, register: { label: 'b', href: '//evil.com', enabled: true } }, navProbs);
+ok(badNav.items[0].href === '' && badNav.register.href === '' && navProbs.length === 2, 'javascript: and protocol-relative links are stripped');
+ok(isSafeHref('/courses') && isSafeHref('https://wa.me/91') && isSafeHref('mailto:a@b.c') && !isSafeHref('data:text/html,x'), 'safe link rules');
+const imgProbs = []; sanitize(DOCUMENT_CONFIGS.website_settings.fields, { siteName: 'X', logoUrl: 'http://insecure/x.png' }, imgProbs);
+ok(imgProbs.length === 1, 'non-https image rejected');
+ok(Object.keys(sanitize(DOCUMENT_CONFIGS.website_settings.fields, { siteName: 'X', evil: 1 })).indexOf('evil') === -1, 'unknown keys dropped');
+
+// Collections: starter rows valid, checks enforced
+for (const c of starter.courses) ok(findMissing(COLLECTION_CONFIGS.courses.fields, sanitize(COLLECTION_CONFIGS.courses.fields, c)).length === 0, `starter course ${c.slug} is publishable`);
+for (const s of starter.subjects) ok(findMissing(COLLECTION_CONFIGS.subjects.fields, sanitize(COLLECTION_CONFIGS.subjects.fields, s)).length === 0, `starter subject ${s.slug} is publishable`);
+ok(COLLECTION_CONFIGS.courses.check({ price: 1000, discounted_price: 1200 }).length === 1, 'offer fee above fee rejected');
+ok(COLLECTION_CONFIGS.pricing_plans.check({ price: 1000, discount_type: 'percent', discount_value: 120 }).length === 1, 'discount over 100% rejected');
+ok(COLLECTION_CONFIGS.testimonials.check({ photo_url: 'https://x/y.png', photo_consent: false }).length === 1, 'testimonial photo needs consent');
+const slugProbs = []; sanitize(COLLECTION_CONFIGS.courses.fields, { slug: 'Bad Slug!' }, slugProbs);
+ok(slugProbs.some(p => /lower-case/.test(p)), 'invalid course URL name rejected');
+
+// Pricing display honesty
+ok(planPrice({ price: 1000, discount_type: 'percent', discount_value: 10, discount_starts_on: null, discount_ends_on: '2000-01-01' }).discounted === false, 'expired discount is not shown');
+ok(planPrice({ price: 1000, discount_type: 'percent', discount_value: 10, discount_starts_on: null, discount_ends_on: null }, '2027-01-01').final === 900, '10% discount applied');
+ok(planPrice({ price: 1000, discount_type: 'amount', discount_value: 250, discount_starts_on: '2099-01-01', discount_ends_on: null }).discounted === false, 'future discount not shown yet');
+ok(coursePrice({ price: 0, discounted_price: null, fee_period: 'month' }).label === 'Contact us for fees', 'zero fee shows contact message, not a price');
+
+// Role routing
+ok(homeForRole('faculty') === '/teacher' && homeForRole('admin') === '/admin' && homeForRole('student') === '/dashboard', 'role home pages');
+ok(safeRedirect('/admin/website', 'student') === '/dashboard' && safeRedirect('https://evil.com', 'admin') === '/admin' && safeRedirect('//evil.com', 'admin') === '/admin', 'redirects cannot escalate or leave the site');
+console.log(`\n${n} checks passed`);

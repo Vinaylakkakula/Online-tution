@@ -1,0 +1,315 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CLASS_OPTIONS, SECTION_LABELS, type Field, type Option, type OptionSource } from "@/lib/cms/fields";
+import { inputCls } from "@/components/portal/ui";
+import { ImageField } from "./image-field";
+
+type Obj = Record<string, unknown>;
+export type OptionSources = Partial<Record<OptionSource, Option[]>>;
+
+function newId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function emptyFor(fields: Field[]): Obj {
+  const o: Obj = { id: newId() };
+  for (const f of fields) {
+    if (f.type === "toggle") o[f.name] = true;
+    else if (f.type === "list" || f.type === "tags" || f.type === "multiselect") o[f.name] = [];
+    else if (f.type === "link") o[f.name] = { label: "", href: "" };
+    else if (f.type === "group") o[f.name] = emptyFor(f.fields);
+    else if (f.type === "select") o[f.name] = f.options?.[0]?.value ?? "";
+    else if (f.type === "number") o[f.name] = f.defaultValue ?? null;
+    else o[f.name] = "";
+  }
+  return o;
+}
+
+function optionsFor(f: { options?: Option[]; source?: OptionSource }, sources: OptionSources): Option[] {
+  if (f.options) return f.options;
+  if (f.source === "classes") return CLASS_OPTIONS;
+  return (f.source && sources[f.source]) || [];
+}
+
+function TagsInput({ value, onChange, max }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const v = draft.trim();
+    if (!v || value.includes(v) || (max && value.length >= max)) return;
+    onChange([...value, v]);
+    setDraft("");
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1.5">
+        {value.map((t, i) => (
+          <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#2453d6]">
+            {t}
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white" aria-label={`Remove ${t}`}>
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder="Type and press Enter"
+          className={inputCls}
+        />
+        <button type="button" onClick={add} className="rounded-xl bg-slate-100 px-3 text-sm font-semibold text-ink hover:bg-slate-200">
+          Add
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<Field, { type: "list" }>; value: Obj[]; onChange: (v: Obj[]) => void; sources: OptionSources; errors: Set<string>; path: string }) {
+  const [openIdx, setOpenIdx] = useState<number | null>(value.length === 1 ? 0 : null);
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= value.length) return;
+    const next = [...value];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+    setOpenIdx(openIdx === i ? j : openIdx);
+  };
+  const titleOf = (item: Obj, i: number) => {
+    const raw = f.itemTitle ? item[f.itemTitle] : undefined;
+    if (f.itemTitle === "key") return SECTION_LABELS[String(raw)] ?? String(raw);
+    return (typeof raw === "string" && raw) || `Item ${i + 1}`;
+  };
+  return (
+    <div className="space-y-2">
+      {value.map((item, i) => {
+        const isOpen = openIdx === i;
+        const hidden = f.fixed && item.enabled === false;
+        return (
+          <div key={(item.id as string) || (item.key as string) || i} className={cn("rounded-xl border bg-white", isOpen ? "border-[#2453d6]/30 shadow-sm" : "border-slate-200")}>
+            <div className="flex items-center gap-1 px-2 py-1.5">
+              <button type="button" onClick={() => setOpenIdx(isOpen ? null : i)} className="flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-ink hover:bg-slate-50" aria-expanded={isOpen}>
+                {isOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
+                <span className={cn("truncate", hidden && "text-slate-400 line-through")}>{titleOf(item, i)}</span>
+                {hidden && <span className="text-xs font-normal text-slate-400">(hidden)</span>}
+              </button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft hover:bg-slate-100 disabled:opacity-30" aria-label="Move up">
+                <ArrowUp className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} className="grid h-8 w-8 place-items-center rounded-lg text-ink-soft hover:bg-slate-100 disabled:opacity-30" aria-label="Move down">
+                <ArrowDown className="h-4 w-4" />
+              </button>
+              {!f.fixed && (
+                <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="grid h-8 w-8 place-items-center rounded-lg text-red-500 hover:bg-red-50" aria-label="Remove">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            {isOpen && (
+              <div className="border-t border-slate-100 p-4">
+                <FieldGrid fields={f.fields} value={item} onChange={(v) => onChange(value.map((x, j) => (j === i ? v : x)))} sources={sources} errors={errors} path={`${path}.${i}`} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {!f.fixed && (!f.maxItems || value.length < f.maxItems) && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange([...value, emptyFor(f.fields)]);
+            setOpenIdx(value.length);
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-[#2453d6] hover:bg-[#eef3ff]"
+        >
+          <Plus className="h-4 w-4" /> {f.addLabel ?? "Add item"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; value: unknown; onChange: (v: unknown) => void; sources: OptionSources; errors: Set<string>; path: string }) {
+  const id = `f-${path.replace(/\./g, "-")}`;
+  const invalid = errors.has(path);
+  const label = (
+    <span className="mb-1.5 block text-sm font-semibold text-ink">
+      {f.label}
+      {f.required && <span className="text-red-500"> *</span>}
+    </span>
+  );
+  const help = f.help && <span className="mt-1 block text-xs text-ink-soft">{f.help}</span>;
+  const cls = cn(inputCls, invalid && "border-red-400 ring-4 ring-red-100");
+
+  switch (f.type) {
+    case "text":
+    case "url":
+    case "email":
+    case "tel":
+      return (
+        <label htmlFor={id} className="block">
+          {label}
+          <input id={id} type={f.type === "text" ? "text" : f.type} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={f.placeholder ?? (f.type === "url" ? "/page or https://..." : undefined)} maxLength={f.type === "text" ? f.maxLength : undefined} className={cls} aria-invalid={invalid} />
+          {help}
+        </label>
+      );
+    case "textarea":
+      return (
+        <label htmlFor={id} className="block">
+          {label}
+          <textarea id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} rows={f.rows ?? 3} maxLength={f.maxLength} placeholder={f.placeholder} className={cls} aria-invalid={invalid} />
+          {f.maxLength && <span className="mt-1 block text-right text-[11px] text-slate-400">{String(value ?? "").length}/{f.maxLength}</span>}
+          {help}
+        </label>
+      );
+    case "number":
+      return (
+        <label htmlFor={id} className="block">
+          {label}
+          <input id={id} type="number" inputMode="decimal" value={value == null ? "" : String(value)} min={f.min} max={f.max} step={f.step ?? "any"} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} className={cls} aria-invalid={invalid} />
+          {help}
+        </label>
+      );
+    case "date":
+      return (
+        <label htmlFor={id} className="block">
+          {label}
+          <input id={id} type="date" value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cls} />
+          {help}
+        </label>
+      );
+    case "toggle":
+      return (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+          <span className="relative mt-0.5 inline-flex shrink-0">
+            <input type="checkbox" className="peer sr-only" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
+            <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-[#0f9f8f] peer-focus-visible:ring-4 peer-focus-visible:ring-[#2453d6]/20" />
+            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
+          </span>
+          <span className="text-sm font-semibold text-ink">
+            {f.label}
+            {f.help && <span className="block text-xs font-normal text-ink-soft">{f.help}</span>}
+          </span>
+        </label>
+      );
+    case "select": {
+      const opts = optionsFor(f, sources);
+      return (
+        <label htmlFor={id} className="block">
+          {label}
+          <select id={id} value={value == null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)} className={cls}>
+            {(f.allowEmpty || !f.options) && <option value="">{f.allowEmpty ? "None" : "Select..."}</option>}
+            {opts.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          {help}
+        </label>
+      );
+    }
+    case "multiselect": {
+      const opts = optionsFor(f, sources);
+      const arr = Array.isArray(value) ? (value as string[]) : [];
+      return (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-semibold text-ink">
+            {f.label}
+            {f.required && <span className="text-red-500"> *</span>}
+          </legend>
+          {opts.length === 0 ? (
+            <p className="text-xs text-ink-soft">No options yet.</p>
+          ) : (
+            <div className={cn("flex flex-wrap gap-2 rounded-xl p-0.5", invalid && "ring-4 ring-red-100")}>
+              {opts.map((o) => {
+                const on = arr.includes(o.value);
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onChange(on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}
+                    className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", on ? "bg-[#2453d6] text-white" : "bg-slate-100 text-ink-soft hover:bg-slate-200")}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {help}
+        </fieldset>
+      );
+    }
+    case "tags":
+      return (
+        <div>
+          {label}
+          <TagsInput value={Array.isArray(value) ? (value as string[]) : []} onChange={onChange} max={f.maxItems} />
+          {help}
+        </div>
+      );
+    case "image":
+      return (
+        <div>
+          {label}
+          <ImageField value={(value as string) ?? ""} onChange={onChange} folder={f.folder} />
+          {help}
+        </div>
+      );
+    case "link": {
+      const v = (value as { label?: string; href?: string }) ?? {};
+      return (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-semibold text-ink">
+            {f.label}
+            {f.required && <span className="text-red-500"> *</span>}
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input value={v.label ?? ""} onChange={(e) => onChange({ ...v, label: e.target.value })} placeholder="Button text" className={cls} aria-label={`${f.label} text`} />
+            <input value={v.href ?? ""} onChange={(e) => onChange({ ...v, href: e.target.value })} placeholder="/register or https://..." className={cls} aria-label={`${f.label} destination`} />
+          </div>
+          {help}
+        </fieldset>
+      );
+    }
+    case "group":
+      return (
+        <fieldset className="rounded-2xl border border-slate-200 p-4">
+          <legend className="px-1 font-display text-base font-semibold text-ink">{f.label}</legend>
+          {f.help && <p className="mb-3 text-xs text-ink-soft">{f.help}</p>}
+          <FieldGrid fields={f.fields} value={(value as Obj) ?? {}} onChange={onChange} sources={sources} errors={errors} path={path} />
+        </fieldset>
+      );
+    case "list":
+      return (
+        <fieldset>
+          <legend className="mb-1 font-display text-base font-semibold text-ink">{f.label}</legend>
+          {f.help && <p className="mb-2 text-xs text-ink-soft">{f.help}</p>}
+          <ListField f={f} value={Array.isArray(value) ? (value as Obj[]) : []} onChange={onChange} sources={sources} errors={errors} path={path} />
+        </fieldset>
+      );
+  }
+}
+
+/** Renders a set of CMS fields in a responsive grid. */
+export function FieldGrid({ fields, value, onChange, sources, errors = new Set(), path = "" }: { fields: Field[]; value: Obj; onChange: (v: Obj) => void; sources: OptionSources; errors?: Set<string>; path?: string }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {fields.map((f) => (
+        <div key={f.name} className={f.half ? "" : "sm:col-span-2"}>
+          <SingleField f={f} value={value?.[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} sources={sources} errors={errors} path={path ? `${path}.${f.name}` : f.name} />
+        </div>
+      ))}
+    </div>
+  );
+}

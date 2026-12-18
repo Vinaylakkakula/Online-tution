@@ -1,316 +1,214 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  CalendarDays,
-  Plus,
-  Users,
-  Clock,
-  Calendar,
-  CheckCircle2,
-  Trash2,
-  Layers,
-  GraduationCap,
-} from "lucide-react";
-import { useLMSData, LMSBatch } from "@/lib/lms-store";
+import { CalendarDays, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { CLASS_LEVELS } from "@/lib/cms/types";
+import { formatDate } from "@/lib/utils";
+import { isSafeHref } from "@/lib/cms/validate";
+import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, Td, inputCls, useConfirm } from "@/components/portal/ui";
+import { useData, must } from "@/components/portal/use-data";
+import { DAYS, fetchBatchStudents, fetchBatches, fetchSubjectsOptions, fmtTime, type Batch } from "@/components/academics/data";
+import type { TimetableEntry } from "@/components/academics/timetable";
 
-export default function BatchesManagementPage() {
-  const { batches, courses, store } = useLMSData();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [batchName, setBatchName] = useState("");
-  const [courseTitle, setCourseTitle] = useState(
-    courses[0]?.title || "IIT-JEE Comprehensive Mastery 2026-27"
-  );
-  const [timing, setTiming] = useState("7:00 AM – 10:00 AM IST");
-  const [startDate, setStartDate] = useState("Nov 20, 2026");
-  const [days, setDays] = useState("Mon, Wed, Fri");
-  const [faculty, setFaculty] = useState("Dr. Rahul Sharma");
-  const [capacity, setCapacity] = useState("150");
+type Form = { id?: string; name: string; course_id: string; teacher_id: string; subject_id: string; class_level: string; start_date: string; end_date: string; max_students: number; is_active: boolean; description: string };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!batchName.trim()) return;
+export default function BatchesPage() {
+  const data = useData(async () => {
+    const s = createClient();
+    const [batches, courses, teachers, subjects, enrol] = await Promise.all([
+      fetchBatches(),
+      s.from("courses").select("id,title").neq("status", "archived").order("sort_order").then((r) => must(r) as { id: string; title: string }[]),
+      s.from("profiles").select("id,full_name").eq("role", "faculty").eq("is_active", true).order("full_name").then((r) => must(r) as { id: string; full_name: string }[]),
+      fetchSubjectsOptions(),
+      s.from("course_enrollments").select("batch_id").eq("is_active", true).not("batch_id", "is", null).then((r) => must(r) as { batch_id: string }[]),
+    ]);
+    return { batches, courses, teachers, subjects, enrol };
+  });
+  const [form, setForm] = useState<Form | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [timetableFor, setTimetableFor] = useState<Batch | null>(null);
+  const [studentsFor, setStudentsFor] = useState<Batch | null>(null);
 
-    const newBatch: LMSBatch = {
-      id: `b-${Date.now()}`,
-      name: batchName.trim(),
-      courseTitle: courseTitle || (courses[0]?.title ?? "General Batch"),
-      timing,
-      startDate,
-      days,
-      faculty,
-      maxStudents: Number(capacity) || 100,
-      currentEnrolled: 0,
-      status: "filling",
-    };
+  const teacherName = (id: string | null) => data.data?.teachers.find((t) => t.id === id)?.full_name;
+  const count = (id: string) => data.data?.enrol.filter((e) => e.batch_id === id).length ?? 0;
 
-    store.addBatch(newBatch);
-    setModalOpen(false);
-    setBatchName("");
-  };
+  function open(b?: Batch) {
+    setForm(
+      b
+        ? { id: b.id, name: b.name, course_id: b.course_id, teacher_id: b.teacher_id ?? "", subject_id: b.subject_id ?? "", class_level: b.class_level ?? "", start_date: b.start_date, end_date: b.end_date ?? "", max_students: b.max_students, is_active: b.is_active, description: b.description ?? "" }
+        : { name: "", course_id: "", teacher_id: "", subject_id: "", class_level: "", start_date: new Date().toISOString().slice(0, 10), end_date: "", max_students: 30, is_active: true, description: "" }
+    );
+  }
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to remove this batch?")) {
-      store.deleteBatch(id);
-    }
-  };
+  async function save() {
+    if (!form) return;
+    if (form.name.trim().length < 2 || !form.course_id || !form.start_date) return toast.error("Name, course and start date are required.");
+    if (form.end_date && form.end_date < form.start_date) return toast.error("End date must be after the start date.");
+    setBusy(true);
+    const row = { name: form.name.trim(), course_id: form.course_id, teacher_id: form.teacher_id || null, subject_id: form.subject_id || null, class_level: form.class_level || null, start_date: form.start_date, end_date: form.end_date || null, max_students: Number(form.max_students) || 30, is_active: form.is_active, description: form.description.trim() || null };
+    const s = createClient();
+    const { error } = form.id ? await s.from("batches").update(row).eq("id", form.id) : await s.from("batches").insert(row);
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Batch saved.");
+    setForm(null);
+    void data.reload();
+  }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-[#004B87] text-white text-[10px] font-bold">
-              Academic Engine
-            </Badge>
-            <span className="text-xs text-gray-500 font-semibold">
-              Live Synchronized Store
-            </span>
+    <div>
+      <PageHeader title="Batches & timetable" description="Group students into batches, assign a teacher and set the weekly timetable." actions={<Btn onClick={() => open()}><Plus className="h-4 w-4" /> New batch</Btn>} />
+      {data.error ? (
+        <ErrorNote message={data.error} onRetry={data.reload} />
+      ) : data.loading || !data.data ? (
+        <Loading />
+      ) : !data.data.batches.length ? (
+        <Empty title="No batches yet" text="Create a batch, then enroll students into it from the Students page." />
+      ) : (
+        <Table head={["Batch", "Course", "Teacher", "Students", "Dates", ""]}>
+          {data.data.batches.map((b) => (
+            <tr key={b.id}>
+              <Td><p className="font-semibold">{b.name}</p>{b.class_level && <p className="text-xs text-ink-soft">{b.class_level}</p>}{!b.is_active && <Badge>inactive</Badge>}</Td>
+              <Td>{b.courses?.title ?? "–"}</Td>
+              <Td>{teacherName(b.teacher_id) ?? <span className="text-amber-700">Not assigned</span>}</Td>
+              <Td>{count(b.id)} / {b.max_students}</Td>
+              <Td className="text-xs">{formatDate(b.start_date)}{b.end_date ? ` – ${formatDate(b.end_date)}` : ""}</Td>
+              <Td className="whitespace-nowrap text-right">
+                <Btn size="sm" variant="ghost" onClick={() => setStudentsFor(b)}><Users className="h-3.5 w-3.5" /> Students</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => setTimetableFor(b)}><CalendarDays className="h-3.5 w-3.5" /> Timetable</Btn>
+                <Btn size="sm" variant="secondary" onClick={() => open(b)}><Pencil className="h-3.5 w-3.5" /> Edit</Btn>
+              </Td>
+            </tr>
+          ))}
+        </Table>
+      )}
+
+      <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? "Edit batch" : "New batch"} wide footer={<><Btn variant="secondary" onClick={() => setForm(null)}>Cancel</Btn><Btn onClick={save} loading={busy}>Save batch</Btn></>}>
+        {form && data.data && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Batch name"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder="e.g. Class 8 Evening" /></Field>
+            <Field label="Course">
+              <select value={form.course_id} onChange={(e) => setForm({ ...form, course_id: e.target.value })} className={inputCls}>
+                <option value="">Choose</option>
+                {data.data.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select>
+            </Field>
+            <Field label="Teacher">
+              <select value={form.teacher_id} onChange={(e) => setForm({ ...form, teacher_id: e.target.value })} className={inputCls}>
+                <option value="">Not assigned</option>
+                {data.data.teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+              </select>
+            </Field>
+            <Field label="Main subject (optional)">
+              <select value={form.subject_id} onChange={(e) => setForm({ ...form, subject_id: e.target.value })} className={inputCls}>
+                <option value="">All subjects of the course</option>
+                {data.data.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Class">
+              <select value={form.class_level} onChange={(e) => setForm({ ...form, class_level: e.target.value })} className={inputCls}>
+                <option value="">Not set</option>
+                {CLASS_LEVELS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Maximum students"><input type="number" min={1} value={form.max_students} onChange={(e) => setForm({ ...form, max_students: Number(e.target.value) })} className={inputCls} /></Field>
+            <Field label="Start date"><input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className={inputCls} /></Field>
+            <Field label="End date (optional)"><input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} className={inputCls} /></Field>
+            <Field label="Notes" className="sm:col-span-2"><textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} /></Field>
+            <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="h-4 w-4 accent-[#2453d6]" /> Batch is active</label>
           </div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Batches & Academic Cohorts
-          </h1>
-          <p className="text-xs text-gray-500 font-medium mt-0.5">
-            Create and manage student batches tied to courses. Changes persist across the platform.
-          </p>
-        </div>
+        )}
+      </Modal>
 
-        <Button
-          onClick={() => setModalOpen(true)}
-          className="bg-[#004B87] hover:bg-[#003866] text-white font-extrabold text-xs h-10 px-5 rounded-xl shadow-sm flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 stroke-[3]" />
-          Create New Batch
-        </Button>
-      </div>
-
-      {/* Batch Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {batches.map((batch) => {
-          const fillPercentage = Math.round(
-            (batch.currentEnrolled / (batch.maxStudents || 1)) * 100
-          );
-
-          return (
-            <Card
-              key={batch.id}
-              className="rounded-2xl border-gray-200/90 shadow-2xs hover:shadow-md transition-shadow bg-white flex flex-col justify-between overflow-hidden"
-            >
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] font-bold ${
-                        batch.status === "active"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : batch.status === "filling"
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-gray-50 text-gray-700 border-gray-200"
-                      }`}
-                    >
-                      {batch.status === "active"
-                        ? "Active Cohort"
-                        : batch.status === "filling"
-                        ? "Admissions Filling Fast"
-                        : "Completed"}
-                    </Badge>
-                    <h3 className="font-extrabold text-base text-gray-900 leading-snug">
-                      {batch.name}
-                    </h3>
-                  </div>
-
-                  <button
-                    onClick={() => handleDelete(batch.id)}
-                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Delete Batch"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Course Linkage */}
-                <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-[#004B87] shrink-0" />
-                  <span className="text-xs font-bold text-[#004B87] truncate">
-                    {batch.courseTitle}
-                  </span>
-                </div>
-
-                {/* Batch Details */}
-                <div className="space-y-2 text-xs text-gray-600 font-medium">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span>{batch.timing}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span>
-                      Starts {batch.startDate} • {batch.days}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Users className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                    <span>Faculty: {batch.faculty}</span>
-                  </div>
-                </div>
-
-                {/* Capacity Progress Bar */}
-                <div className="pt-2 border-t border-gray-100 space-y-1.5">
-                  <div className="flex justify-between text-[11px] font-bold text-gray-700">
-                    <span>Enrolled: {batch.currentEnrolled}</span>
-                    <span>Max: {batch.maxStudents} seats</span>
-                  </div>
-                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        fillPercentage >= 90
-                          ? "bg-red-500"
-                          : fillPercentage >= 70
-                          ? "bg-amber-500"
-                          : "bg-[#004B87]"
-                      }`}
-                      style={{ width: `${Math.min(fillPercentage, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Create Batch Modal */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl p-6">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black text-gray-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#004B87]" />
-              Create Academic Batch
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleCreate} className="space-y-4 pt-2">
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Batch Name *</Label>
-              <Input
-                required
-                placeholder="e.g. Pratham Batch (Morning)"
-                value={batchName}
-                onChange={(e) => setBatchName(e.target.value)}
-                className="mt-1 text-xs rounded-xl h-10"
-              />
-            </div>
-
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Tied to Course *</Label>
-              <Select value={courseTitle} onValueChange={setCourseTitle}>
-                <SelectTrigger className="mt-1 text-xs rounded-xl h-10">
-                  <SelectValue placeholder="Select course" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courses.map((c) => (
-                    <SelectItem key={c.id} value={c.title} className="text-xs font-medium">
-                      {c.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Timing *</Label>
-                <Input
-                  required
-                  value={timing}
-                  onChange={(e) => setTiming(e.target.value)}
-                  placeholder="e.g. 7:00 AM - 10:00 AM IST"
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Days *</Label>
-                <Input
-                  required
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                  placeholder="e.g. Mon, Wed, Fri"
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Start Date</Label>
-                <Input
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  placeholder="e.g. Nov 20, 2026"
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-              <div>
-                <Label className="text-xs font-bold text-gray-700">Capacity (Seats)</Label>
-                <Input
-                  type="number"
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  placeholder="150"
-                  className="mt-1 text-xs rounded-xl h-10"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-xs font-bold text-gray-700">Primary Faculty</Label>
-              <Input
-                value={faculty}
-                onChange={(e) => setFaculty(e.target.value)}
-                placeholder="e.g. Dr. Rahul Sharma"
-                className="mt-1 text-xs rounded-xl h-10"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModalOpen(false)}
-                className="text-xs rounded-xl h-10 px-4"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="bg-[#004B87] hover:bg-[#003866] text-white text-xs font-extrabold rounded-xl h-10 px-5 shadow-sm"
-              >
-                Save & Publish Batch
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {timetableFor && data.data && <TimetableEditor batch={timetableFor} teachers={data.data.teachers} subjects={data.data.subjects} onClose={() => setTimetableFor(null)} />}
+      {studentsFor && <BatchStudents batch={studentsFor} onClose={() => setStudentsFor(null)} />}
     </div>
+  );
+}
+
+function BatchStudents({ batch, onClose }: { batch: Batch; onClose: () => void }) {
+  const list = useData(() => fetchBatchStudents(batch.id), [batch.id]);
+  return (
+    <Modal open onClose={onClose} title={`Students in ${batch.name}`}>
+      {list.error ? <ErrorNote message={list.error} /> : list.loading ? <Loading /> : !list.data?.length ? (
+        <Empty title="No students yet" text="Enroll students from the Students page (Enrollments button)." />
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {list.data.map((p) => <li key={p.id} className="py-2 text-sm"><span className="font-semibold">{p.full_name}</span> <span className="text-ink-soft">{p.email}</span></li>)}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
+function TimetableEditor({ batch, teachers, subjects, onClose }: { batch: Batch; teachers: { id: string; full_name: string }[]; subjects: { value: string; label: string }[]; onClose: () => void }) {
+  const list = useData<TimetableEntry[]>(async () => must(await createClient().from("timetable_entries").select("*").eq("batch_id", batch.id).order("day_of_week").order("start_time")) as TimetableEntry[], [batch.id]);
+  const blank = { day_of_week: 1, start_time: "16:00", end_time: "17:00", subject_id: batch.subject_id ?? "", teacher_id: batch.teacher_id ?? "", meeting_url: "", notes: "" };
+  const [row, setRow] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const { confirm, dialog } = useConfirm();
+
+  async function add() {
+    if (row.end_time <= row.start_time) return toast.error("End time must be after the start time.");
+    if (row.meeting_url && (!row.meeting_url.startsWith("https://") || !isSafeHref(row.meeting_url))) return toast.error("Class links must start with https://");
+    setBusy(true);
+    const { error } = await createClient().from("timetable_entries").insert({ batch_id: batch.id, day_of_week: row.day_of_week, start_time: row.start_time, end_time: row.end_time, subject_id: row.subject_id || null, teacher_id: row.teacher_id || null, meeting_url: row.meeting_url.trim() || null, notes: row.notes.trim() || null });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Class added to the timetable.");
+    setRow(blank);
+    void list.reload();
+  }
+
+  async function remove(e: TimetableEntry) {
+    if (!(await confirm({ title: "Remove this class from the timetable?", message: `${DAYS[e.day_of_week - 1]} ${fmtTime(e.start_time)}`, confirmLabel: "Remove", danger: true }))) return;
+    const { error } = await createClient().from("timetable_entries").delete().eq("id", e.id);
+    if (error) return toast.error(error.message);
+    void list.reload();
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Timetable: ${batch.name}`} wide>
+      {dialog}
+      {list.error ? <ErrorNote message={list.error} /> : list.loading ? <Loading /> : (
+        <div className="space-y-5">
+          {list.data?.length ? (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+              {list.data.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span><span className="font-semibold">{DAYS[e.day_of_week - 1]}</span> {fmtTime(e.start_time)}–{fmtTime(e.end_time)} <span className="text-ink-soft">{[subjects.find((s) => s.value === e.subject_id)?.label, teachers.find((t) => t.id === e.teacher_id)?.full_name].filter(Boolean).join(" · ")}</span></span>
+                  <Btn size="sm" variant="ghost" className="text-red-600" onClick={() => remove(e)} aria-label="Remove"><Trash2 className="h-3.5 w-3.5" /></Btn>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-ink-soft">No classes scheduled yet.</p>}
+          <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
+            <Field label="Day">
+              <select value={row.day_of_week} onChange={(e) => setRow({ ...row, day_of_week: Number(e.target.value) })} className={inputCls}>
+                {DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+              </select>
+            </Field>
+            <Field label="Starts"><input type="time" value={row.start_time} onChange={(e) => setRow({ ...row, start_time: e.target.value })} className={inputCls} /></Field>
+            <Field label="Ends"><input type="time" value={row.end_time} onChange={(e) => setRow({ ...row, end_time: e.target.value })} className={inputCls} /></Field>
+            <Field label="Subject">
+              <select value={row.subject_id} onChange={(e) => setRow({ ...row, subject_id: e.target.value })} className={inputCls}>
+                <option value="">None</option>
+                {subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Teacher">
+              <select value={row.teacher_id} onChange={(e) => setRow({ ...row, teacher_id: e.target.value })} className={inputCls}>
+                <option value="">Batch teacher</option>
+                {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+              </select>
+            </Field>
+            <Field label="Online class link"><input value={row.meeting_url} onChange={(e) => setRow({ ...row, meeting_url: e.target.value })} placeholder="https://meet.google.com/..." className={inputCls} /></Field>
+            <div className="sm:col-span-3"><Btn onClick={add} loading={busy}><Plus className="h-4 w-4" /> Add class</Btn></div>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
