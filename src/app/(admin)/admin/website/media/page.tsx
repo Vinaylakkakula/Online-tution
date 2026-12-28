@@ -29,7 +29,7 @@ export default function MediaPage() {
     <div>
       <PageHeader
         title="Media library"
-        description="Images and background videos for the website. These files are public. Images up to 5 MB, videos up to 20 MB."
+        description="Images and background videos for the website. These files are public. Images are made smaller automatically (originals up to 25 MB). Videos up to 20 MB."
         actions={
           <label>
             <input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" className="sr-only" onChange={(e) => onFiles(e.target.files)} />

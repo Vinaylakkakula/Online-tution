@@ -10,6 +10,7 @@ import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, inputCls, useConfi
 import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
 import { openFile } from "./assignments-manager";
+import { DOCUMENT_IMAGE_SIDE, shrinkImage } from "@/lib/media/shrink-image";
 import { MATERIAL_CATEGORIES, currentUserId, fetchBatches, fetchSubjectsOptions, uploadLearningFile } from "./data";
 
 type Material = {
@@ -73,7 +74,9 @@ export function MaterialsManager() {
     try {
       const me = await currentUserId();
       const batch = batches.data?.find((b) => b.id === form.batch_id);
-      const storage_path = file ? await uploadLearningFile(`materials/${form.batch_id}`, file) : null;
+      // Shrink here, so the size and type shown to students match the stored file.
+      const upload = file && (await shrinkImage(file, DOCUMENT_IMAGE_SIDE));
+      const storage_path = upload ? await uploadLearningFile(`materials/${form.batch_id}`, upload) : null;
       const { error } = await createClient().from("study_materials").insert({
         batch_id: form.batch_id,
         course_id: batch?.course_id ?? null,
@@ -84,8 +87,8 @@ export function MaterialsManager() {
         description: form.description.trim() || null,
         storage_path,
         external_url: storage_path ? null : form.link.trim(),
-        file_type: file ? (file.name.split(".").pop() ?? "file").toLowerCase() : "link",
-        file_size_bytes: file?.size ?? 0,
+        file_type: upload ? (upload.name.split(".").pop() ?? "file").toLowerCase() : "link",
+        file_size_bytes: upload?.size ?? 0,
         is_published: true,
         uploaded_by: me,
       });

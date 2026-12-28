@@ -1,5 +1,6 @@
 "use client";
 
+import { DOCUMENT_IMAGE_SIDE, shrinkImage } from "@/lib/media/shrink-image";
 import { createClient } from "@/lib/supabase/client";
 import { must } from "@/components/portal/use-data";
 
@@ -74,7 +75,8 @@ const FILE_TYPES = [
   "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ];
 
-export async function uploadLearningFile(folder: string, file: File): Promise<string> {
+export async function uploadLearningFile(folder: string, original: File): Promise<string> {
+  const file = await shrinkImage(original, DOCUMENT_IMAGE_SIDE);
   if (!FILE_TYPES.includes(file.type)) throw new Error("Upload a PDF, Word, PowerPoint, text or image file.");
   if (file.size > 20 * 1024 * 1024) throw new Error("Files must be 20 MB or smaller.");
   const safe = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-60);

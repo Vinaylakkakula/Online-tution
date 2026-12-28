@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Btn, Modal, Loading, ErrorNote, Empty } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
+import { shrinkImage, WEBSITE_IMAGE_SIDE } from "@/lib/media/shrink-image";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
 const TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"];
 
 type Media = { id: string; public_url: string; path: string; alt_text: string | null; created_at: string; size_bytes: number | null };
@@ -15,8 +17,10 @@ type Media = { id: string; public_url: string; path: string; alt_text: string | 
 /** Upload one image to the public "site-media" bucket and record it in the media library. */
 export async function uploadSiteImage(file: File, folder: string): Promise<string> {
   if (!TYPES.includes(file.type)) throw new Error("Please choose a PNG, JPG, WebP, GIF or AVIF image.");
-  if (file.size > MAX_BYTES) throw new Error("Images must be 5 MB or smaller. Please resize the image and try again.");
-  return uploadSiteFile(file, folder);
+  if (file.size > MAX_ORIGINAL_BYTES) throw new Error("Please choose an image of 25 MB or less.");
+  const small = await shrinkImage(file, WEBSITE_IMAGE_SIDE);
+  if (small.size > MAX_BYTES) throw new Error("This image is still over 5 MB after compression. Please choose a smaller one.");
+  return uploadSiteFile(small, folder);
 }
 
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;

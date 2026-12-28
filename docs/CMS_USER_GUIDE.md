@@ -65,7 +65,8 @@ was received (the system enforces this).
 – `{year}` becomes the current year), **SEO & sharing** (default title/description,
 keywords, sharing image, per-page title/description/canonical), **Logo & site name**.
 
-**Media library** – all uploaded images. Images up to 5 MB (PNG, JPG, WebP, GIF, AVIF).
+**Media library** – all uploaded images. PNG, JPG and WebP originals up to 25 MB are made smaller
+automatically: at most 1920 pixels on the long side, saved as WebP. GIF and AVIF files are kept as they are (5 MB at most).
 Any image field also has "Choose from library".
 
 **Website enquiries** – contact form messages. Mark them in progress, resolved or spam and
