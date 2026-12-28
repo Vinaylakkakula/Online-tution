@@ -120,7 +120,7 @@ export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTi
       <div className="mt-6">
         {p.discounted && <p className="text-sm text-slate-400 line-through">{formatCurrency(p.price)}</p>}
         <p className="font-display text-4xl font-semibold text-ink">
-          {formatCurrency(p.final)} <span className="text-base font-normal text-ink-soft">{periodLabel(plan.billing_period)}</span>
+          {formatCurrency(p.final)} <span className="text-base font-normal text-ink-soft">{plan.billing_period === "custom" ? `for ${plan.duration_days} days` : periodLabel(plan.billing_period)}</span>
         </p>
         {p.discounted && plan.discount_label && <p className="mt-1 text-sm font-semibold text-moss">{plan.discount_label}</p>}
         {p.discounted && plan.discount_ends_on && (
@@ -139,7 +139,7 @@ export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTi
         </ul>
       )}
       <Link
-        href={plan.cta_href || "/register"}
+        href={plan.is_purchasable ? `/dashboard/subscriptions?plan=${plan.id}` : plan.cta_href || "/register"}
         className={cn(
           "mt-auto block rounded-2xl px-4 py-3 text-center font-semibold transition",
           plan.is_featured ? "bg-brand text-white hover:bg-brand-dark" : "bg-accent-soft text-accent hover:bg-accent-soft-2",

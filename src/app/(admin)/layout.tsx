@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BarChart3, Bell, Clapperboard, BookOpen, Calendar, CalendarDays, ClipboardList, CreditCard, FileCheck2, FileText, FolderOpen, Globe, Home,
+  BadgeCheck, BarChart3, Bell, Clapperboard, BookOpen, Calendar, CalendarDays, ClipboardList, CreditCard, FileCheck2, FileText, FolderOpen, Globe, Home,
   Image as ImageIcon, Inbox, Layers, LayoutDashboard, Menu as MenuIcon, MessageSquare, Radio, Search, Settings, Tag, Trophy,
   UserCheck, Users, HelpCircle, PanelBottom, Phone, Video,
 } from "lucide-react";
@@ -38,6 +38,7 @@ const NAV: PortalNavItem[] = [
   { href: "/admin/calendar", label: "Academic calendar", icon: Calendar, group: "Academics" },
   { href: "/admin/attendance", label: "Attendance", icon: ClipboardList, group: "Academics" },
   { href: "/admin/assignments", label: "Assignments & results", icon: BarChart3, group: "Academics" },
+  { href: "/admin/subscriptions", label: "Subscriptions & payments", icon: BadgeCheck, group: "Academics" },
   { href: "/admin/fees", label: "Fees", icon: CreditCard, group: "Academics" },
   { href: "/admin/notifications", label: "Notifications", icon: Bell, group: "Academics" },
 ];

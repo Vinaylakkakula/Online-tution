@@ -37,7 +37,7 @@ export default function StudentHome() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl bg-gradient-to-br from-plum-fill to-brand p-6 text-white sm:p-8">
+      <div className="mb-6 rounded-2xl bg-gradient-to-br from-brand-dark to-brand p-6 text-white sm:p-8">
         <p className="text-sm text-white/80">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold">Hello{user ? `, ${user.full_name.split(" ")[0]}` : ""}!</h1>
         <p className="mt-1 text-white/85">
@@ -51,7 +51,7 @@ export default function StudentHome() {
       {error ? <ErrorNote message={error} onRetry={reload} /> : loading || !data ? <Loading /> : (
         <div className="space-y-6">
           {!data.enrollments.length && (
-            <Empty title="You are not enrolled in a course yet" text="Our team will add you to your course and batch. You can also contact us." action={<Link href="/contact" className="font-semibold text-accent">Contact us</Link>} />
+            <Empty title="You are not enrolled in a course yet" text="Choose a course to start, or contact us and our team will add you to a batch." action={<span className="flex justify-center gap-5"><Link href="/dashboard/subscriptions" className="font-semibold text-accent hover:underline">See course plans</Link><Link href="/contact" className="font-semibold text-accent hover:underline">Contact us</Link></span>} />
           )}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label="Courses" value={data.enrollments.length} tone="purple" />

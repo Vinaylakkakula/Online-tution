@@ -202,7 +202,9 @@ export type PricingPlan = CollectionBase & {
   class_levels: string[];
   price: number;
   currency: string;
-  billing_period: "month" | "quarter" | "half_year" | "year" | "course" | "one_time";
+  billing_period: "month" | "quarter" | "half_year" | "year" | "custom" | "course" | "one_time";
+  duration_days: number | null;
+  is_purchasable: boolean;
   validity_label: string | null;
   discount_type: "none" | "percent" | "amount";
   discount_value: number;

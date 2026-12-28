@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/hero/hero.css";
 
 @theme {
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

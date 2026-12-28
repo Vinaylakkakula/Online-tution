@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/utils";
 import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader, inputCls } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
+import { ProtectedPlayer } from "@/components/academics/protected-player";
 import { VideoPlayer } from "@/components/academics/video-player";
 import { loadStudentBase } from "../shared";
 
@@ -21,6 +22,7 @@ type Lesson = {
   description: string | null;
   video_url: string | null;
   storage_path: string | null;
+  video_asset_id: string | null;
   duration_minutes: number;
   is_free_preview: boolean;
   created_at: string;
@@ -44,7 +46,7 @@ export default function StudentRecordedClassesPage() {
     const [lessons, watchHistory, bookmarks] = await Promise.all([
       s
         .from("lessons")
-        .select("id,course_id,batch_id,subject_id,chapter_title,teacher_id,title,description,video_url,storage_path,duration_minutes,is_free_preview,created_at")
+        .select("id,course_id,batch_id,subject_id,chapter_title,teacher_id,title,description,video_url,storage_path,video_asset_id,duration_minutes,is_free_preview,created_at")
         .eq("is_published", true)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false })
@@ -171,16 +173,29 @@ export default function StudentRecordedClassesPage() {
           <div className="space-y-4 lg:col-span-8">
             {active && (
               <>
-                <VideoPlayer
-                  storagePath={active.storage_path}
-                  videoUrl={active.video_url}
-                  title={active.title}
-                  initialSeconds={watchFor(active.id)?.last_position_seconds ?? 0}
-                  onProgress={(sec) => void saveProgress(active.id, sec)}
-                  onComplete={() => {
-                    void saveProgress(active.id, 0, true).then(() => reload());
-                  }}
-                />
+                {active.video_asset_id ? (
+                  <ProtectedPlayer
+                    key={active.id}
+                    lessonId={active.id}
+                    title={active.title}
+                    initialSeconds={watchFor(active.id)?.last_position_seconds ?? 0}
+                    onProgress={(sec) => void saveProgress(active.id, sec)}
+                    onComplete={() => {
+                      void saveProgress(active.id, 0, true).then(() => reload());
+                    }}
+                  />
+                ) : (
+                  <VideoPlayer
+                    storagePath={active.storage_path}
+                    videoUrl={active.video_url}
+                    title={active.title}
+                    initialSeconds={watchFor(active.id)?.last_position_seconds ?? 0}
+                    onProgress={(sec) => void saveProgress(active.id, sec)}
+                    onComplete={() => {
+                      void saveProgress(active.id, 0, true).then(() => reload());
+                    }}
+                  />
+                )}
                 <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>

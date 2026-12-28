@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Play, Plus, Search, Trash2, UploadCloud, Video } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,8 @@ import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
 import { currentUserId, fetchBatches, fetchStaffOptions, fetchSubjectsOptions, uploadVideoFile } from "./data";
 import { VideoPlayer } from "./video-player";
+import { ProtectedPlayer } from "./protected-player";
+import { uploadCourseVideo } from "./r2-upload";
 
 type Lesson = {
   id: string;
@@ -23,6 +25,7 @@ type Lesson = {
   description: string | null;
   video_url: string | null;
   storage_path: string | null;
+  video_asset_id: string | null;
   duration_minutes: number;
   sort_order: number;
   is_free_preview: boolean;
@@ -39,11 +42,17 @@ type Form = {
   title: string;
   description: string;
   duration_minutes: number;
-  source_mode: "url" | "upload";
+  source_mode: "url" | "upload" | "large";
   video_url: string;
   is_free_preview: boolean;
   is_published: boolean;
 };
+
+function AssetBadge({ asset }: { asset?: { status: string; progress: number; error: string | null } }) {
+  if (!asset || asset.status === "ready") return <Badge tone="purple">Protected video</Badge>;
+  if (asset.status === "failed") return <span title={asset.error ?? undefined}><Badge tone="red">Could not be prepared</Badge></span>;
+  return <Badge tone="yellow">{asset.status === "processing" ? `Preparing ${asset.progress}%` : "Waiting to be prepared"}</Badge>;
+}
 
 export function RecordedClassesManager() {
   const batches = useData(() => fetchBatches(), []);
@@ -58,9 +67,21 @@ export function RecordedClassesManager() {
     return must(await q) as Lesson[];
   }, [batchId]);
 
+  // Processing status of large videos, refreshed while any of them is still being prepared.
+  const assets = useData<{ id: string; status: string; progress: number; error: string | null }[]>(async () => must(await createClient().from("video_assets").select("id,status,progress,error").order("created_at", { ascending: false }).limit(300)), []);
+  const waiting = !!assets.data?.some((a) => a.status === "uploaded" || a.status === "processing");
+  const reloadAssets = assets.reload;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => void reloadAssets(), 20000);
+    return () => clearInterval(t);
+  }, [waiting, reloadAssets]);
+
   const [form, setForm] = useState<Form | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const abort = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState<Lesson | null>(null);
   const { confirm, dialog } = useConfirm();
 
@@ -93,7 +114,7 @@ export function RecordedClassesManager() {
       title: l.title,
       description: l.description ?? "",
       duration_minutes: l.duration_minutes || 30,
-      source_mode: l.storage_path && !l.video_url ? "upload" : "url",
+      source_mode: l.video_asset_id ? "large" : l.storage_path && !l.video_url ? "upload" : "url",
       video_url: l.video_url ?? "",
       is_free_preview: l.is_free_preview,
       is_published: l.is_published,
@@ -142,6 +163,12 @@ export function RecordedClassesManager() {
       if (form.source_mode === "upload" && videoFile) {
         storage_path = await uploadVideoFile(`materials/${form.batch_id}`, videoFile);
       }
+      let video_asset_id: string | undefined;
+      if (form.source_mode === "large" && videoFile) {
+        abort.current = new AbortController();
+        setProgress(0);
+        video_asset_id = await uploadCourseVideo(videoFile, setProgress, abort.current.signal);
+      }
 
       const payload: Record<string, unknown> = {
         batch_id: form.batch_id,
@@ -157,9 +184,15 @@ export function RecordedClassesManager() {
       };
       if (form.source_mode === "url") {
         payload.video_url = form.video_url.trim() || null;
+        payload.video_asset_id = null;
         if (!form.id) payload.storage_path = null;
+      } else if (video_asset_id) {
+        payload.video_asset_id = video_asset_id;
+        payload.video_url = null;
+        payload.storage_path = null;
       } else if (storage_path) {
         payload.storage_path = storage_path;
+        payload.video_asset_id = null;
         payload.video_url = null;
       }
       if (!form.id) payload.uploaded_by = me;
@@ -172,9 +205,12 @@ export function RecordedClassesManager() {
       setForm(null);
       setVideoFile(null);
       void list.reload();
+      void assets.reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save lecture.");
     } finally {
+      setProgress(null);
+      abort.current = null;
       setSaving(false);
     }
   }
@@ -246,7 +282,7 @@ export function RecordedClassesManager() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={l.is_published ? "green" : "slate"}>{l.is_published ? "Published" : "Draft"}</Badge>
-                    {l.storage_path ? <Badge tone="purple">Uploaded Video</Badge> : <Badge tone="blue">Video Link</Badge>}
+                    {l.video_asset_id ? <AssetBadge asset={assets.data?.find((a) => a.id === l.video_asset_id)} /> : l.storage_path ? <Badge tone="purple">Uploaded Video</Badge> : <Badge tone="blue">Video Link</Badge>}
                     {l.is_free_preview && <Badge tone="yellow">Free Preview</Badge>}
                   </div>
                   <p className="mt-1 font-semibold text-ink">{l.title}</p>
@@ -276,7 +312,7 @@ export function RecordedClassesManager() {
 
       <Modal
         open={!!form}
-        onClose={() => setForm(null)}
+        onClose={() => (saving ? toast.message("Please wait for the upload, or cancel it first.") : setForm(null))}
         title={form?.id ? "Edit recorded lecture" : "Add recorded lecture"}
         wide
         footer={
@@ -311,7 +347,7 @@ export function RecordedClassesManager() {
               <input type="number" min={1} max={600} value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })} className={inputCls} />
             </Field>
             <Field label="Video source">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, source_mode: "url" })}
@@ -324,7 +360,14 @@ export function RecordedClassesManager() {
                   onClick={() => setForm({ ...form, source_mode: "upload" })}
                   className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "upload" ? "bg-accent-soft text-accent ring-accent" : "bg-surface text-ink-soft ring-slate-200"}`}
                 >
-                  Upload Video (MP4)
+                  Small file
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, source_mode: "large" })}
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "large" ? "bg-accent-soft text-accent ring-accent" : "bg-surface text-ink-soft ring-slate-200"}`}
+                >
+                  Large, protected
                 </button>
               </div>
             </Field>
@@ -333,13 +376,19 @@ export function RecordedClassesManager() {
                 <input value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=..." className={inputCls} />
               </Field>
             ) : (
-              <Field label="Upload video file" help="MP4, WebM or MOV up to 50 MB (stored securely in Supabase Storage)." className="sm:col-span-2">
+              <Field label="Upload video file" help={form.source_mode === "large" ? "Up to 5 GB. The video is prepared in several qualities and only plays for students with access. Keep this page open until the upload finishes." : "MP4, WebM or MOV up to 50 MB."} className="sm:col-span-2">
                 <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-ink-soft hover:bg-slate-100">
                   <UploadCloud className="h-5 w-5 text-accent" />
                   <span className="truncate">{videoFile ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)` : "Click to choose a video file..."}</span>
-                  <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)} />
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime,.mkv" className="hidden" onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)} />
                 </label>
               </Field>
+            )}
+            {progress !== null && (
+              <div className="sm:col-span-2">
+                <div className="mb-1 flex items-center justify-between text-sm"><span className="font-semibold text-ink">Uploading {progress}%</span><Btn size="sm" variant="ghost" onClick={() => abort.current?.abort()}>Cancel upload</Btn></div>
+                <progress value={progress} max={100} className="h-2 w-full accent-brand" aria-label="Upload progress" />
+              </div>
             )}
             <Field label="Notes / Description (optional)" className="sm:col-span-2">
               <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
@@ -359,7 +408,7 @@ export function RecordedClassesManager() {
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? "Lecture preview"} wide>
         {preview && (
           <div className="space-y-3">
-            <VideoPlayer storagePath={preview.storage_path} videoUrl={preview.video_url} title={preview.title} />
+            {preview.video_asset_id ? <ProtectedPlayer lessonId={preview.id} title={preview.title} initialSeconds={0} /> : <VideoPlayer storagePath={preview.storage_path} videoUrl={preview.video_url} title={preview.title} />}
             {preview.description && <p className="text-sm text-ink-soft">{preview.description}</p>}
           </div>
         )}

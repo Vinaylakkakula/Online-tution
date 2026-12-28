@@ -80,7 +80,7 @@ export default function StudentLiveClassesPage() {
             <li
               key={c.id}
               className={`rounded-2xl border p-5 shadow-sm ${
-                c.status === "live" ? "border-red-200 bg-gradient-to-r from-red-50/60 to-white" : "border-slate-100 bg-surface"
+                c.status === "live" ? "border-red-200 bg-gradient-to-r from-red-50/60 to-surface" : "border-slate-100 bg-surface"
               }`}
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

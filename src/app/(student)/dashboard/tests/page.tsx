@@ -162,7 +162,7 @@ export default function StudentTestsPage() {
   if (runner && result) {
     return (
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-br from-plum-fill to-brand p-6 text-white sm:p-8">
+        <div className="rounded-2xl bg-gradient-to-br from-brand-dark to-brand p-6 text-white sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Test Result</p>
           <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">{runner.test.title}</h1>
           <div className="mt-5 grid grid-cols-3 gap-4 rounded-2xl bg-white/10 p-4 text-center">

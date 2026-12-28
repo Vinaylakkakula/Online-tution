@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { heroSources, type HeroBanner, type HeroSlideshow } from "@/lib/hero/types";
 import { BookScene } from "./book-scene";
-import css from "./hero.module.css";
 
 const MOBILE = "(max-width: 767px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -68,7 +67,7 @@ function HeroVideo({ banner, mobile, playing, onState }: { banner: HeroBanner; m
     <video
       key={key}
       ref={ref}
-      className={css.media}
+      className="hero-media"
       poster={poster}
       muted={muted}
       loop={loop}
@@ -108,9 +107,9 @@ function Background({ banner, mobile, reduced, playing, onVideoState }: { banner
 
   // The full scene sits under the overlay like a video; a book over another background sits on top of it.
   const book = wantScene && (
-        <div className={type === "scene3d" ? css.sceneFull : css.sceneOverlay} data-visible={scene === "ready"} data-fade="">
+        <div className={type === "scene3d" ? "hero-scene-full" : "hero-scene-overlay"} data-visible={scene === "ready"} data-fade="">
           <BookScene
-            className={css.canvas}
+            className="hero-canvas"
             mode={type === "scene3d" ? "scene" : "overlay"}
             objects={s.floatingObjects}
             particles={s.particles}
@@ -126,24 +125,24 @@ function Background({ banner, mobile, reduced, playing, onVideoState }: { banner
   return (
     <>
       {type === "gradient" ? (
-        <div className={css.fill} style={{ background: `linear-gradient(${s.gradientAngle}deg, ${s.gradientFrom}, ${s.gradientVia} 52%, ${s.gradientTo})` }} />
+        <div className="hero-fill" style={{ background: `linear-gradient(${s.gradientAngle}deg, ${s.gradientFrom}, ${s.gradientVia} 52%, ${s.gradientTo})` }} />
       ) : (
         // Always present underneath: covers loading, slow networks, blocked autoplay, errors and reduced motion.
         <picture>
           {mobile === null && <source media={MOBILE} srcSet={phone} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={mobile ? phone : desktop} alt={banner.media.imageAlt} className={css.media} fetchPriority="high" decoding="async" />
+          <img src={mobile ? phone : desktop} alt={banner.media.imageAlt} className="hero-media" fetchPriority="high" decoding="async" />
         </picture>
       )}
       {wantVideo && video !== "failed" && (
-        <div className={css.fill} data-visible={video === "playing" || banner.playback.showControls || !banner.playback.autoplay} data-fade="">
+        <div className="hero-fill" data-visible={video === "playing" || banner.playback.showControls || !banner.playback.autoplay} data-fade="">
           <HeroVideo banner={banner} mobile={mobile} playing={playing} onState={report} />
         </div>
       )}
       {type === "scene3d" && book}
-      <div className={css.overlay} />
-      {banner.overlay.gradientDirection !== "none" && <div className={css.gradient} />}
-      {banner.overlay.vignette && <div className={css.vignette} />}
+      <div className="hero-overlay" />
+      {banner.overlay.gradientDirection !== "none" && <div className="hero-gradient" />}
+      {banner.overlay.vignette && <div className="hero-vignette" />}
       {type !== "scene3d" && book}
     </>
   );
@@ -154,30 +153,30 @@ function Copy({ banner, first }: { banner: HeroBanner; first: boolean }) {
   const Heading = first ? "h1" : "h2";
   const words = c.heading.split(/\s+/).filter(Boolean);
   return (
-    <div className={css.copy} data-align={t.align} data-anim={t.animation} data-shadow={banner.overlay.textShadow}>
-      {c.eyebrow && <p className={css.eyebrow}>{c.eyebrow}</p>}
+    <div className="hero-copy" data-align={t.align} data-anim={t.animation} data-shadow={banner.overlay.textShadow}>
+      {c.eyebrow && <p className="hero-eyebrow">{c.eyebrow}</p>}
       {(c.heading || c.highlight) && (
-        <Heading className={css.heading} data-size={t.headingSize} style={{ fontWeight: Number(t.headingWeight), lineHeight: t.lineHeight }}>
+        <Heading className="hero-heading" data-size={t.headingSize} style={{ fontWeight: Number(t.headingWeight), lineHeight: t.lineHeight }}>
           {t.animation === "words"
             ? words.map((w, i) => (
-                <span key={i} className={css.word} style={{ animationDelay: `${0.15 + i * 0.09}s` }}>
+                <span key={i} className="hero-word" style={{ animationDelay: `${0.15 + i * 0.09}s` }}>
                   {w}{" "}
                 </span>
               ))
             : `${c.heading} `}
-          {c.highlight && <span className={css.gold}>{c.highlight}</span>}
+          {c.highlight && <span className="hero-gold">{c.highlight}</span>}
         </Heading>
       )}
-      {c.subtitle && <p className={css.subtitle} data-size={t.subtitleSize}>{c.subtitle}</p>}
-      {c.description && <p className={css.description}>{c.description}</p>}
-      <div className={css.actions} data-style={t.buttonStyle} style={{ gap: t.buttonSpacing }}>
+      {c.subtitle && <p className="hero-subtitle" data-size={t.subtitleSize}>{c.subtitle}</p>}
+      {c.description && <p className="hero-description">{c.description}</p>}
+      <div className="hero-actions" data-style={t.buttonStyle} style={{ gap: t.buttonSpacing }}>
         {c.primaryCta.label && c.primaryCta.href && (
-          <Link href={c.primaryCta.href} className={css.primary}>
+          <Link href={c.primaryCta.href} className="hero-primary">
             {c.primaryCta.label} <ArrowRight aria-hidden="true" />
           </Link>
         )}
         {c.secondaryCta.label && c.secondaryCta.href && (
-          <Link href={c.secondaryCta.href} className={css.secondary}>
+          <Link href={c.secondaryCta.href} className="hero-secondary">
             {c.secondaryCta.label}
           </Link>
         )}
@@ -226,7 +225,7 @@ export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; sl
 
   return (
     <section
-      className={css.hero}
+      className="hero-banner"
       data-hero=""
       data-width={l.width}
       data-height={l.height}
@@ -246,22 +245,22 @@ export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; sl
         } as React.CSSProperties
       }
     >
-      <div key={current.id} className={css.slide} data-transition={count > 1 ? slideshow.transition : "none"}>
+      <div key={current.id} className="hero-slide" data-transition={count > 1 ? slideshow.transition : "none"}>
         <Background banner={current} mobile={mobile} reduced={reduced} playing={playing} onVideoState={setVideoState} />
-        <div className={css.inner}>
+        <div className="hero-inner">
           <Copy banner={current} first={index === 0} />
         </div>
       </div>
 
       {(count > 1 || (wantsMotion && !reduced)) && (
-        <div className={css.controls}>
+        <div className="hero-controls">
           {count > 1 && (
             <>
               <button type="button" onClick={() => go(index - 1)} aria-label="Previous banner"><ChevronLeft aria-hidden="true" /></button>
               <ul>
                 {banners.map((b, i) => (
                   <li key={b.id}>
-                    <button type="button" className={css.dot} aria-label={`Show banner ${i + 1} of ${count}`} aria-current={i === index} onClick={() => go(i)} />
+                    <button type="button" className="hero-dot" aria-label={`Show banner ${i + 1} of ${count}`} aria-current={i === index} onClick={() => go(i)} />
                   </li>
                 ))}
               </ul>

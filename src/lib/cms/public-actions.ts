@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createServiceClient } from "@/lib/supabase/server";
 import { CLASS_LEVELS } from "./types";
 
 export type ContactFormState = { ok: boolean; message: string; errors?: Record<string, string> } | null;
@@ -35,6 +36,13 @@ export async function submitContactForm(_prev: ContactFormState, form: FormData)
 
   const client = createPublicClient();
   if (!client) return { ok: false, message: "The contact form is not available right now. Please e-mail or call us instead." };
+
+  // Shared limit per network address, when the server key is available.
+  const ip = ((await headers()).get("cf-connecting-ip") ?? (await headers()).get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+  if (ip) {
+    const allowed = await createServiceClient()?.rpc("hit_rate_limit", { p_key: `contact:${ip}`, p_max: 5, p_seconds: 3600 });
+    if (allowed?.data === false) return { ok: false, message: "You have sent several messages already. Please wait an hour, or call us." };
+  }
 
   const referer = (await headers()).get("referer") ?? "";
   let source_page: string | null = null;

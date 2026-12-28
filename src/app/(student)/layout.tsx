@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, BookOpen, Bookmark, Calendar, CalendarDays, ClipboardList, CreditCard,
+  BadgeCheck, Bell, BookOpen, Bookmark, Calendar, CalendarDays, ClipboardList, CreditCard,
   FileCheck2, FileText, FolderOpen, LayoutDashboard, MessageSquare, Radio, Trophy, User, Video,
 } from "lucide-react";
 import { PortalShell, type PortalNavItem } from "@/components/portal/portal-shell";
@@ -20,6 +20,7 @@ const NAV: PortalNavItem[] = [
   { href: "/dashboard/attendance", label: "Attendance", icon: ClipboardList, group: "Academics" },
   { href: "/dashboard/results", label: "Results", icon: Trophy, group: "Academics" },
   { href: "/dashboard/community", label: "Doubts & Q&A", icon: MessageSquare, group: "Support" },
+  { href: "/dashboard/subscriptions", label: "Subscriptions", icon: BadgeCheck, group: "Support" },
   { href: "/dashboard/fees", label: "Fee status", icon: CreditCard, group: "Support" },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell, group: "Support" },
   { href: "/dashboard/profile", label: "My profile", icon: User, group: "Support" },
@@ -27,7 +28,7 @@ const NAV: PortalNavItem[] = [
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PortalShell title="Student Dashboard" accent="bg-plum-fill" nav={NAV}>
+    <PortalShell title="Student Dashboard" accent="bg-brand" nav={NAV}>
       {children}
     </PortalShell>
   );

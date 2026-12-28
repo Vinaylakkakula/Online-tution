@@ -664,7 +664,7 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
     previewPath: "/pricing",
     titleField: "name",
     subtitleField: "description",
-    defaults: { name: "", price: 0, billing_period: "month", discount_type: "none", discount_value: 0, class_levels: [], features: [], cta_label: "Enroll now", cta_href: "/register", is_featured: false, sort_order: 0 },
+    defaults: { name: "", price: 0, billing_period: "month", discount_type: "none", discount_value: 0, class_levels: [], features: [], cta_label: "Enroll now", cta_href: "/register", is_featured: false, is_purchasable: false, sort_order: 0 },
     fields: [
       { type: "text", name: "name", label: "Plan name", required: true, maxLength: 120 },
       { type: "textarea", name: "description", label: "Description", rows: 2, maxLength: 400 },
@@ -681,10 +681,13 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
           { value: "quarter", label: "Per quarter" },
           { value: "half_year", label: "Per 6 months" },
           { value: "year", label: "Per year" },
+          { value: "custom", label: "Custom number of days" },
           { value: "course", label: "Whole course" },
           { value: "one_time", label: "One-time" },
         ],
       },
+      { type: "toggle", name: "is_purchasable", label: "Sell online", half: true, help: "Students can pay for this plan with Razorpay. Needs a course." },
+      { type: "number", name: "duration_days", label: "Days of access (custom, whole course and one-time plans)", min: 1, max: 3650, step: 1, half: true },
       { type: "text", name: "validity_label", label: "Validity (e.g. Valid for the 2027-28 academic year)", maxLength: 120 },
       {
         type: "select",
@@ -711,6 +714,9 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
       const out: string[] = [];
       const price = Number(r.price ?? 0);
       const val = Number(r.discount_value ?? 0);
+      if (r.is_purchasable && !r.course_id) out.push("Choose the course this plan opens before selling it online.");
+      if (r.is_purchasable && price <= 0) out.push("A plan sold online needs a fee.");
+      if (r.is_purchasable && ["custom", "course", "one_time"].includes(String(r.billing_period)) && !r.duration_days) out.push("Enter the days of access for this plan.");
       if (r.discount_type === "percent" && val > 100) out.push("A percentage discount cannot exceed 100%.");
       if (r.discount_type === "amount" && val > price) out.push("The discount cannot be larger than the fee.");
       if (r.discount_type !== "none" && val <= 0) out.push("Enter a discount value, or choose 'No discount'.");
