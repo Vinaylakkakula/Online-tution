@@ -1,7 +1,7 @@
 -- =====================================================================
--- DeepSiddhi Foundation: Website CMS, teacher/student portals, security
+-- Triples Academy: Website CMS, teacher/student portals, security
 -- Apply after:
---   20261102000000_deepsiddhi_schema.sql
+--   20261102000000_lms_schema.sql
 --   20261218000000_client_readiness_attendance_auth.sql
 --
 -- Summary
@@ -958,10 +958,10 @@ END $$;
 -- ---------------------------------------------------------------------
 INSERT INTO public.site_content (key, data) VALUES
 ('website_settings', $j${
-  "siteName": "DeepSiddhi Foundation",
+  "siteName": "Triples Academy",
   "tagline": "Online tuition for Classes 6 to 10",
   "logoUrl": "",
-  "logoAlt": "DeepSiddhi Foundation logo"
+  "logoAlt": "Triples Academy logo"
 }$j$::jsonb),
 ('navigation', $j${
   "items": [
@@ -1038,7 +1038,7 @@ INSERT INTO public.site_content (key, data) VALUES
     {"key": "classes", "enabled": true, "background": "white", "title": "Explore classes", "subtitle": "Courses designed for each stage from Class 6 to Class 10."},
     {"key": "subjects", "enabled": true, "background": "mint", "title": "Explore subjects", "subtitle": "Core school subjects taught with clarity and care."},
     {"key": "courses", "enabled": true, "background": "white", "title": "Featured courses", "subtitle": "Start with a course made for your class."},
-    {"key": "why", "enabled": true, "background": "lavender", "title": "Why choose DeepSiddhi Foundation?", "subtitle": "What students and parents can expect from us."},
+    {"key": "why", "enabled": true, "background": "lavender", "title": "Why choose Triples Academy?", "subtitle": "What students and parents can expect from us."},
     {"key": "how", "enabled": true, "background": "white", "title": "How learning works", "subtitle": "From registration to regular progress, in four simple steps."},
     {"key": "features", "enabled": true, "background": "sky", "title": "Interactive learning features", "subtitle": "Everything a student needs, in one online space."},
     {"key": "methodology", "enabled": true, "background": "white", "title": "Our teaching methodology", "subtitle": "A steady rhythm that turns understanding into confidence."},
@@ -1051,8 +1051,8 @@ INSERT INTO public.site_content (key, data) VALUES
   ]
 }$j$::jsonb),
 ('about', $j${
-  "heading": "About DeepSiddhi Foundation",
-  "intro": "DeepSiddhi Foundation provides online tuition for students in Classes 6 to 10, with a focus on clear understanding, regular practice and steady progress.",
+  "heading": "About Triples Academy",
+  "intro": "Triples Academy provides online tuition for students in Classes 6 to 10, with a focus on clear understanding, regular practice and steady progress.",
   "imageUrl": "",
   "imageAlt": "",
   "mission": "To help every student understand their school subjects deeply and study with confidence.",
@@ -1095,14 +1095,14 @@ INSERT INTO public.site_content (key, data) VALUES
     ]}
   ],
   "legalLinks": [],
-  "copyright": "© {year} DeepSiddhi Foundation. All rights reserved.",
+  "copyright": "© {year} Triples Academy. All rights reserved.",
   "showContact": true,
   "showSocial": true
 }$j$::jsonb),
 ('seo', $j${
-  "siteUrl": "https://deepsiddhi.vercel.app",
-  "titleTemplate": "%s | DeepSiddhi Foundation",
-  "defaultTitle": "DeepSiddhi Foundation | Online tuition for Classes 6 to 10",
+  "siteUrl": "https://online-tuition-test.vercel.app",
+  "titleTemplate": "%s | Triples Academy",
+  "defaultTitle": "Triples Academy | Online tuition for Classes 6 to 10",
   "defaultDescription": "Live online classes for Classes 6 to 10 in Mathematics, Science, English and Social Studies.",
   "keywords": "online tuition, Class 6, Class 7, Class 8, Class 9, Class 10, Mathematics, Science, English",
   "ogImageUrl": "",
@@ -1110,10 +1110,10 @@ INSERT INTO public.site_content (key, data) VALUES
     "home": {"title": "", "description": "", "ogImageUrl": "", "canonical": ""},
     "courses": {"title": "Courses", "description": "Online courses for Classes 6 to 10.", "ogImageUrl": "", "canonical": ""},
     "subjects": {"title": "Subjects", "description": "Subjects we teach for Classes 6 to 10.", "ogImageUrl": "", "canonical": ""},
-    "pricing": {"title": "Fees and plans", "description": "Fee plans for DeepSiddhi Foundation courses.", "ogImageUrl": "", "canonical": ""},
+    "pricing": {"title": "Fees and plans", "description": "Fee plans for Triples Academy courses.", "ogImageUrl": "", "canonical": ""},
     "about": {"title": "About us", "description": "Our mission, vision and teaching approach.", "ogImageUrl": "", "canonical": ""},
-    "contact": {"title": "Contact us", "description": "Get in touch with DeepSiddhi Foundation.", "ogImageUrl": "", "canonical": ""},
-    "faculty": {"title": "Our teachers", "description": "Meet the teachers at DeepSiddhi Foundation.", "ogImageUrl": "", "canonical": ""}
+    "contact": {"title": "Contact us", "description": "Get in touch with Triples Academy.", "ogImageUrl": "", "canonical": ""},
+    "faculty": {"title": "Our teachers", "description": "Meet the teachers at Triples Academy.", "ogImageUrl": "", "canonical": ""}
   }
 }$j$::jsonb)
 ON CONFLICT (key) DO NOTHING;

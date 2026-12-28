@@ -13,6 +13,8 @@ export type WebsiteSettings = {
   tagline: string;
   logoUrl: string;
   logoAlt: string;
+  /** The uploaded logo is white or pale, so it needs a coloured plate behind it. */
+  logoIsLight?: boolean;
   faviconUrl: string;
   theme: { mode: "light" | "dark" | "system"; color?: PaletteId; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
 };
@@ -24,6 +26,8 @@ export type NavItem = {
   href: string;
   enabled: boolean;
   showOnMobile: boolean;
+  /** Fill the dropdown from published content when no links are typed. Missing means on. */
+  auto?: boolean;
   children: NavChild[];
 };
 export type Navigation = {

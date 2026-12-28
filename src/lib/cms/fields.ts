@@ -116,6 +116,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
       { type: "text", name: "tagline", label: "Tagline", maxLength: 120 },
       { type: "image", name: "logoUrl", label: "Logo", folder: "branding", help: "Square or wide PNG/WebP with a transparent background works best. Leave empty to use the built-in mark." },
       { type: "text", name: "logoAlt", label: "Logo description (for screen readers)", maxLength: 120 },
+      { type: "toggle", name: "logoIsLight", label: "My logo is white or very light", help: "Puts your logo on a coloured plate so it can be seen in the light theme." },
       { type: "image", name: "faviconUrl", label: "Browser tab icon (favicon, square)", folder: "branding" },
       {
         type: "group",
@@ -252,6 +253,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
           { type: "url", name: "href", label: "Destination (e.g. /courses)", required: true, half: true },
           { type: "toggle", name: "enabled", label: "Enabled", half: true },
           { type: "toggle", name: "showOnMobile", label: "Show on mobile", half: true },
+          { type: "toggle", name: "auto", label: "Automatic dropdown", help: "Lists your published courses, subjects or page sections under this item. Links you add below are used instead." },
           {
             type: "list",
             name: "children",
@@ -318,7 +320,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
       { type: "textarea", name: "intro", label: "Introduction", rows: 2, maxLength: 400 },
       { type: "email", name: "email", label: "Contact email", half: true },
       { type: "tel", name: "phone", label: "Phone number", half: true },
-      { type: "tel", name: "whatsapp", label: "WhatsApp number (with country code)", half: true },
+      { type: "tel", name: "whatsapp", label: "WhatsApp number (with country code)", half: true, help: "Shows the WhatsApp button on every page of the website." },
       { type: "url", name: "mapUrl", label: "Google Maps link", half: true },
       { type: "textarea", name: "address", label: "Address", rows: 2, maxLength: 400 },
       {

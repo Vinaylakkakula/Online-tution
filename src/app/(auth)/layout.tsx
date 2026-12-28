@@ -6,12 +6,12 @@ import { ThemeToggle } from "@/components/site/theme-toggle";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const settings = await getDocument("website_settings");
-  const name = settings?.siteName || "DeepSiddhi Foundation";
+  const name = settings?.siteName || "Triples Academy";
   return (
     <div className="relative flex min-h-screen flex-col bg-cream">
       <div className="absolute inset-0 bg-dots opacity-60" aria-hidden="true" />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <Logo name={name} logoUrl={settings?.logoUrl} logoAlt={settings?.logoAlt} />
+        <Logo name={name} logoUrl={settings?.logoUrl} logoAlt={settings?.logoAlt} plate={settings?.logoIsLight} />
         <ThemeToggle className="ml-auto mr-2" />
         <Link href="/" className="flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to website

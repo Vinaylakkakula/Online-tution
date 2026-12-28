@@ -1,5 +1,5 @@
 -- Client-readiness migration: phone-auth profiles, profile RLS and shared attendance.
--- Apply after 20261102000000_deepsiddhi_schema.sql.
+-- Apply after 20261102000000_lms_schema.sql.
 
 ALTER TABLE public.profiles ALTER COLUMN email DROP NOT NULL;
 

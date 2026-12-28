@@ -20,7 +20,7 @@ export async function sendQueuedEmails(service: SupabaseClient, siteUrl: string)
         method: "POST",
         headers: { "api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify({
-          sender: { email: from, name: process.env.EMAIL_FROM_NAME || "DeepSiddhi Foundation" },
+          sender: { email: from, name: process.env.EMAIL_FROM_NAME || "Triples Academy" },
           to: [{ email: r.email, name: r.full_name }],
           subject: r.title,
           htmlContent: `<div style="font:16px/1.6 Arial,sans-serif;color:#2a1a10;max-width:520px"><h2 style="font-family:Georgia,serif">${esc(r.title)}</h2><p>${esc(r.message)}</p><p><a href="${esc(url)}" style="background:#5b3418;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Open my account</a></p></div>`,

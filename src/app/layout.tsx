@@ -16,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#2a1a10", width: "device-width"
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, settings] = await Promise.all([getDocument("seo"), getDocument("website_settings")]);
-  const siteName = settings?.siteName || "DeepSiddhi Foundation";
+  const siteName = settings?.siteName || "Triples Academy";
   let metadataBase: URL | undefined;
   try {
     metadataBase = seo?.siteUrl ? new URL(seo.siteUrl) : undefined;

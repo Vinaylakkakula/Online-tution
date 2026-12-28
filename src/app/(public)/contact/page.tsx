@@ -12,7 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function ContactPage() {
-  const contact = await getDocument("contact");
+  const [contact, settings] = await Promise.all([getDocument("contact"), getDocument("website_settings")]);
   if (!contact) {
     return (
       <Section>
@@ -28,11 +28,11 @@ export default async function ContactPage() {
         <div className={cn("grid gap-10", hasDetails && contact.form.enabled && "lg:grid-cols-5")}>
           {hasDetails && (
             <div className="lg:col-span-2">
-              <ContactDetails contact={contact} />
+              <ContactDetails contact={contact} siteName={settings?.siteName ?? ""} />
             </div>
           )}
           {contact.form.enabled && (
-            <div className="rounded-3xl border border-slate-100 bg-surface p-6 shadow-lg shadow-slate-900/5 sm:p-8 lg:col-span-3">
+            <div id="message" className="scroll-mt-24 rounded-3xl border border-slate-100 bg-surface p-6 shadow-lg shadow-slate-900/5 sm:p-8 lg:col-span-3">
               <ContactForm settings={contact.form} />
             </div>
           )}

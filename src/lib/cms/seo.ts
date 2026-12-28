@@ -18,7 +18,7 @@ export async function pageMetadata(page: SeoPage | null, path: string, fallback:
   const [seo, settings] = await Promise.all([getDocument("seo"), getDocument("website_settings")]);
   const s = seo!;
   const meta = page ? s.pages?.[page] : undefined;
-  const siteName = settings?.siteName || "DeepSiddhi Foundation";
+  const siteName = settings?.siteName || "Triples Academy";
   const rawTitle = meta?.title || fallback.title || "";
   const title = rawTitle ? (s.titleTemplate || "%s").replace("%s", rawTitle) : s.defaultTitle || siteName;
   const description = meta?.description || fallback.description || s.defaultDescription || undefined;

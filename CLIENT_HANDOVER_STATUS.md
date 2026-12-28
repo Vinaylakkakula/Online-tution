@@ -1,4 +1,4 @@
-# Client handover status – DeepSiddhi Foundation
+# Client handover status – Triples Academy
 
 Update of 18 December 2026. Replaces the previous status note.
 

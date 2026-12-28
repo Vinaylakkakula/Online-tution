@@ -1,6 +1,6 @@
 // End-to-end tests of the payment, webhook, upload, playback and worker code against a real local
 // PostgreSQL. Razorpay and R2 are local stand-ins; no network or real account is used.
-//   DB=deepsiddhi_test ./supabase/tests/run_local.sh && DB=deepsiddhi_test npm run test:server
+//   DB=triples_test ./supabase/tests/run_local.sh && DB=triples_test npm run test:server
 import assert from "node:assert";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 const require = createRequire(import.meta.url);
 const esbuild = require("esbuild");
 const root = path.resolve(import.meta.dirname, "../..");
-const DB = process.env.DB || "deepsiddhi_test";
+const DB = process.env.DB || "triples_test";
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log("PASS", m); };
 

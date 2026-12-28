@@ -45,9 +45,9 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-2.5 px-5">
-        <span className={cn("grid h-9 w-9 place-items-center rounded-xl font-display text-lg font-semibold text-white", accent)}>D</span>
+        <span className={cn("grid h-9 w-9 place-items-center rounded-xl font-display text-lg font-semibold text-white", accent)}>T</span>
         <div className="leading-tight">
-          <p className="font-display font-semibold text-ink">DeepSiddhi</p>
+          <p className="font-display font-semibold text-ink">Triples Academy</p>
           <p className="text-xs text-ink-soft">{title}</p>
         </div>
       </div>

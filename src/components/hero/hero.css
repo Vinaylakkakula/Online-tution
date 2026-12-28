@@ -83,6 +83,8 @@
 @keyframes hero-zoom-in { from { transform: scale(1.07); opacity: 0; } }
 
 .hero-controls { position: absolute; right: clamp(16px, 3cqi, 40px); bottom: 24px; display: flex; align-items: center; gap: 6px; }
+/* Room for the WhatsApp button in the corner */
+body:has([data-whatsapp]) .hero-banner:not([data-device]) .hero-controls { bottom: 84px; }
 .hero-controls > button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(26 15 8 / 0.42); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); cursor: pointer; transition: background-color 0.2s; }
 .hero-controls > button:hover { background: rgb(26 15 8 / 0.72); }
 .hero-controls svg { width: 18px; height: 18px; }
@@ -96,6 +98,7 @@
   .hero-inner { align-items: flex-start; padding-top: 112px; padding-bottom: 96px; }
   .hero-gradient { background: linear-gradient(to bottom, color-mix(in srgb, var(--ov) var(--gr-a), transparent), color-mix(in srgb, var(--ov) var(--gr-b), transparent) 45%, transparent 82%); }
   .hero-actions a { flex: 1 1 auto; }
+  body:has([data-whatsapp]) .hero-banner:not([data-device]) .hero-controls { bottom: 20px; right: auto; left: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy > *, .hero-word, .hero-slide { animation: none !important; }

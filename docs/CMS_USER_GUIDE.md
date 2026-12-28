@@ -137,6 +137,18 @@ options from text you copy out of Word or a PDF. Check the list it shows, then a
 Sections and cards appear as visitors scroll. It is switched off automatically for anyone whose phone
 or computer is set to show less motion.
 
+## Menu dropdowns
+
+Each menu item opens a dropdown that fills itself: Courses lists your published courses, Subjects your published subjects,
+Home the sections on the homepage. To choose the links yourself, open Admin > Website management > **Navigation menu** and add
+**Dropdown links** to that item. To have no dropdown, switch **Automatic dropdown** off.
+
+## WhatsApp button
+
+Open Admin > Website management > **Contact page**, enter your **WhatsApp number** and publish. The green button then appears on
+every page of the website, in the Contact menu and in the footer. Clear the number to remove it. It opens a chat on
+your phone; it costs nothing and does not send automatic messages.
+
 ## Light, dark and colour themes
 
 The palette button at the top of every page lets each visitor choose System, Light or Dark and one of 12 colours.

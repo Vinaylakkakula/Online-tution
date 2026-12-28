@@ -1,4 +1,4 @@
--- DeepSiddhi Foundation LMS Database Schema
+-- Triples Academy LMS Database Schema
 -- Supabase PostgreSQL with Row Level Security (RLS)
 
 -- 1. EXTENSIONS

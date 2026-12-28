@@ -1,19 +1,20 @@
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { Contact, Footer, WebsiteSettings } from "@/lib/cms/types";
+import { whatsappUrl } from "@/lib/phone";
 import { Logo } from "./logo";
 import { SocialLinks } from "./social-links";
 
 export function SiteFooter({ footer, settings, contact }: { footer: Footer; settings: WebsiteSettings; contact: Contact | null }) {
   const year = new Date().getFullYear();
   const copyright = (footer.copyright || `© {year} ${settings.siteName}`).replace("{year}", String(year));
-  const showContact = footer.showContact && contact && (contact.email || contact.phone || contact.address);
+  const showContact = footer.showContact && contact && (contact.email || contact.phone || contact.whatsapp || contact.address);
   return (
     <footer className="mt-auto bg-espresso text-sand">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
-            <Logo name={settings.siteName} logoUrl={footer.logoUrl || settings.logoUrl} logoAlt={settings.logoAlt} light />
+            <Logo name={settings.siteName} logoUrl={footer.logoUrl || settings.logoUrl} logoAlt={settings.logoAlt} plate={settings.logoIsLight} light />
             {footer.description && <p className="mt-4 max-w-sm text-sm leading-relaxed text-sand/80">{footer.description}</p>}
             {footer.showSocial && contact && <SocialLinks social={contact.social} className="mt-5" dark />}
           </div>
@@ -47,6 +48,12 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
                   <li className="flex gap-2.5">
                     <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                     <a href={`tel:${contact!.phone.replace(/[^+0-9]/g, "")}`} className="hover:text-white">{contact!.phone}</a>
+                  </li>
+                )}
+                {contact!.whatsapp && (
+                  <li className="flex gap-2.5">
+                    <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                    <a href={whatsappUrl(contact!.whatsapp, settings.siteName)} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp {contact!.whatsapp}</a>
                   </li>
                 )}
                 {contact!.address && (

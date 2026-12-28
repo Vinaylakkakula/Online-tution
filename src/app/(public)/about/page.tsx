@@ -41,7 +41,7 @@ export default async function AboutPage() {
           )}
         </div>
         {pillars.length > 0 && (
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
+          <div id="mission" className="mt-14 grid scroll-mt-24 gap-6 md:grid-cols-3">
             {pillars.map((p) => (
               <div key={p.title} className="rounded-2xl border border-slate-100 bg-surface p-7 shadow-sm">
                 <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", p.tone)}>
@@ -56,7 +56,7 @@ export default async function AboutPage() {
       </Section>
 
       {about.methodology.length > 0 && (
-        <Section background="mint" title="How we teach">
+        <Section id="teaching" background="mint" title="How we teach">
           <ol className="grid gap-5 md:grid-cols-3">
             {about.methodology.map((m, i) => (
               <li key={i} className="rounded-2xl bg-surface p-6 shadow-sm">
@@ -70,7 +70,7 @@ export default async function AboutPage() {
       )}
 
       {about.foundation && (
-        <Section title="About the Foundation">
+        <Section title="About the academy">
           <p className="mx-auto max-w-3xl whitespace-pre-line text-center leading-relaxed text-ink-soft">{about.foundation}</p>
         </Section>
       )}
@@ -86,7 +86,7 @@ export default async function AboutPage() {
       )}
 
       {about.showAchievements && achievements.length > 0 && (
-        <Section title="Achievements">
+        <Section id="achievements" title="Achievements">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {achievements.map((a) => (
               <AchievementCard key={a.id} a={a} />

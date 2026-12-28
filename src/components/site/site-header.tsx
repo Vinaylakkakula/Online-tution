@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Navigation, WebsiteSettings } from "@/lib/cms/types";
 import { Logo } from "./logo";
@@ -14,17 +14,34 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
+const newTab = (href: string) => (/^https?:/.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
+
 export function SiteHeader({ navigation, settings }: { navigation: Navigation; settings: WebsiteSettings }) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [openMobile, setOpenMobile] = useState<string | null>(null);
   const [top, setTop] = useState(true);
+  const bar = useRef<HTMLElement>(null);
   const items = navigation.items.filter((i) => i.enabled);
 
   useEffect(() => {
     setOpen(false);
     setOpenDropdown(null);
+    setOpenMobile(null);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onDown = (e: PointerEvent) => !bar.current?.contains(e.target as Node) && setOpenDropdown(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenDropdown(null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openDropdown]);
 
   useEffect(() => {
     const onScroll = () => setTop(window.scrollY < 24);
@@ -55,9 +72,9 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
         Skip to content
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
-        <Logo name={settings.siteName} logoUrl={settings.logoUrl} logoAlt={settings.logoAlt} />
+        <Logo name={settings.siteName} logoUrl={settings.logoUrl} logoAlt={settings.logoAlt} plate={settings.logoIsLight} />
 
-        <nav className="hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label="Main">
+        <nav ref={bar} className="hidden items-center gap-0.5 whitespace-nowrap xl:flex 2xl:gap-1" aria-label="Main">
           {items.map((item) => {
             const children = item.children.filter((c) => c.enabled);
             const active = isActive(pathname, item.href) || children.some((c) => isActive(pathname, c.href));
@@ -68,7 +85,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
+                    "rounded-full px-3 py-2 text-sm font-semibold transition-colors 2xl:px-3.5",
                     active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
                   )}
                 >
@@ -77,36 +94,40 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
               );
             }
             const expanded = openDropdown === item.id;
+            const opens = (e: React.PointerEvent) => e.pointerType === "mouse" && setOpenDropdown(item.id);
             return (
-              <div key={item.id} className="relative" onMouseLeave={() => setOpenDropdown(null)}>
+              <div key={item.id} className="relative" onPointerEnter={opens} onPointerLeave={(e) => e.pointerType === "mouse" && setOpenDropdown(null)}>
                 <button
                   type="button"
                   aria-expanded={expanded}
-                  aria-haspopup="true"
-                  onClick={() => setOpenDropdown(expanded ? null : item.id)}
-                  onMouseEnter={() => setOpenDropdown(item.id)}
+                  aria-controls={`menu-${item.id}`}
+                  // A mouse has already opened it by pointing, so a click must not close it again.
+                  onClick={(e) => setOpenDropdown(expanded && (e.nativeEvent as PointerEvent).pointerType !== "mouse" ? null : item.id)}
                   className={cn(
-                    "flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-                    active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
+                    "flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold transition-colors 2xl:px-3.5",
+                    active || expanded ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
                   )}
                 >
                   {item.label}
-                  <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
+                  <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
                 </button>
                 {expanded && (
-                  <div className="on-page absolute left-0 top-full min-w-52 pt-2">
-                    <div className="rounded-2xl border border-slate-100 bg-surface p-2 shadow-xl shadow-slate-900/5">
-                      {item.href && item.href !== "#" && (
-                        <Link href={item.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-accent-soft">
-                          All {item.label.toLowerCase()}
-                        </Link>
-                      )}
+                  <div id={`menu-${item.id}`} className="on-page absolute left-0 top-full w-64 pt-2">
+                    <ul className="m-drop max-h-[calc(100dvh-100px)] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-100 bg-surface shadow-xl shadow-slate-900/10">
                       {children.map((c) => (
-                        <Link key={c.id} href={c.href} className="block rounded-xl px-3 py-2 text-sm text-ink-soft hover:bg-accent-soft hover:text-ink">
-                          {c.label}
-                        </Link>
+                        <li key={c.id}>
+                          <Link
+                            href={c.href}
+                            onClick={() => setOpenDropdown(null)}
+                            {...newTab(c.href)}
+                            className="group flex items-center justify-between gap-3 whitespace-normal px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-accent-soft hover:text-accent"
+                          >
+                            {c.label}
+                            <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />
+                          </Link>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </div>
                 )}
               </div>
@@ -157,25 +178,31 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
               .filter((i) => i.showOnMobile)
               .map((item) => {
                 const children = item.children.filter((c) => c.enabled);
-                return (
-                  <div key={item.id}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "block rounded-2xl px-4 py-3 text-base font-semibold",
-                        isActive(pathname, item.href) ? "bg-accent-soft text-accent" : "text-ink hover:bg-slate-50"
-                      )}
-                    >
+                const row = cn("flex-1 rounded-2xl px-4 py-3 text-left text-base font-semibold", isActive(pathname, item.href) ? "bg-accent-soft text-accent" : "text-ink hover:bg-slate-50");
+                if (!children.length)
+                  return (
+                    <Link key={item.id} href={item.href} className={cn(row, "block")}>
                       {item.label}
                     </Link>
-                    {children.length > 0 && (
-                      <div className="ml-4 border-l border-slate-100 pl-2">
+                  );
+                const expanded = openMobile === item.id;
+                return (
+                  <div key={item.id}>
+                    <button type="button" aria-expanded={expanded} aria-controls={`mobile-${item.id}`} onClick={() => setOpenMobile(expanded ? null : item.id)} className={cn(row, "flex w-full items-center justify-between")}>
+                      {item.label}
+                      <ChevronDown className={cn("h-5 w-5 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
+                    </button>
+                    {expanded && (
+                      <ul id={`mobile-${item.id}`} className="m-page my-1 ml-4 border-l border-slate-200 pl-2">
                         {children.map((c) => (
-                          <Link key={c.id} href={c.href} className="block rounded-xl px-4 py-2.5 text-sm text-ink-soft hover:bg-slate-50">
-                            {c.label}
-                          </Link>
+                          <li key={c.id}>
+                            <Link href={c.href} {...newTab(c.href)} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink-soft hover:bg-slate-50 hover:text-ink">
+                              {c.label}
+                              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            </Link>
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     )}
                   </div>
                 );

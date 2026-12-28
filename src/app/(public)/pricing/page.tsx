@@ -19,7 +19,7 @@ export default async function PricingPage() {
   return (
     <>
       <PageHero eyebrow="Fees" title={seo?.pages.pricing.title || "Fees and plans"} intro={seo?.pages.pricing.description || undefined} />
-      <Section>
+      <Section id="plans">
         {plans.length ? (
           <div className={cn("grid gap-6", plans.length === 1 ? "mx-auto max-w-md" : plans.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3")}>
             {plans.map((p) => (
@@ -35,7 +35,7 @@ export default async function PricingPage() {
         )}
       </Section>
       {pricedCourses.length > 0 && (
-        <Section background="sky" title="Course-wise fees">
+        <Section id="course-fees" background="sky" title="Course-wise fees">
           <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl bg-surface shadow-sm">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Fees for each course</caption>

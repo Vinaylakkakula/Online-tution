@@ -1,8 +1,8 @@
 -- =====================================================================
--- DeepSiddhi Foundation: Recorded Classes, Live Classes, Notes/Materials,
+-- Triples Academy: Recorded Classes, Live Classes, Notes/Materials,
 -- Bookmarks, CBT Tests, Community Doubts & Academic Calendar
 -- Apply after:
---   20261102000000_deepsiddhi_schema.sql
+--   20261102000000_lms_schema.sql
 --   20261218000000_client_readiness_attendance_auth.sql
 --   20261219000000_website_cms_and_portals.sql
 -- Idempotent: safe to re-run in Supabase SQL Editor.

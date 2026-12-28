@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CourseCard } from "@/components/site/cards";
 import { EmptyState } from "@/components/site/section";
@@ -19,6 +19,12 @@ export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subje
   const initialSubject = params?.get("subject") ?? "";
   const [cls, setCls] = useState<string>((CLASS_LEVELS as readonly string[]).includes(initialClass) ? initialClass : "");
   const [subject, setSubject] = useState<string>(subjects.some((s) => s.slug === initialSubject) ? initialSubject : "");
+
+  // Choosing another subject in the menu while already on this page.
+  useEffect(() => {
+    setCls((CLASS_LEVELS as readonly string[]).includes(initialClass) ? initialClass : "");
+    setSubject(subjects.some((s) => s.slug === initialSubject) ? initialSubject : "");
+  }, [initialClass, initialSubject, subjects]);
 
   const subjectId = subjects.find((s) => s.slug === subject)?.id;
   const filtered = useMemo(

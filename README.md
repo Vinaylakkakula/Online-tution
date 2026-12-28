@@ -1,4 +1,4 @@
-# DeepSiddhi Foundation – Online Tuition Website, CMS and Portals
+# Triples Academy – Online Tuition Website, CMS and Portals
 
 Public website for Classes 6–10, a complete **Website CMS** in the Admin Panel, and separate
 **Admin**, **Teacher** and **Student** dashboards. Everything is stored in Supabase.
@@ -91,8 +91,8 @@ npm run typecheck     # TypeScript
 npm run lint          # ESLint
 npm run build         # production build
 npm run test:cms      # 59 CMS and hero checks
-DB=deepsiddhi_test ./supabase/tests/run_local.sh   # 93 database checks (local Postgres only)
-npm install --no-save esbuild && DB=deepsiddhi_test npm run test:server   # 33 payment, upload and playback checks (after the line above; needs FFmpeg)
+DB=triples_test ./supabase/tests/run_local.sh   # 93 database checks (local Postgres only)
+npm install --no-save esbuild && DB=triples_test npm run test:server   # 33 payment, upload and playback checks (after the line above; needs FFmpeg)
 ```
 
 A type error stops the build. GitHub runs all of these on every push.

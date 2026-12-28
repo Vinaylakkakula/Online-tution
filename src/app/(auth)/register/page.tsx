@@ -104,7 +104,7 @@ export default function RegisterPage() {
             </fieldset>
             <label className="flex items-start gap-3 text-sm text-ink">
               <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-accent" />
-              <span>I am the student&apos;s parent/guardian, or I have their permission to register and share these details with DeepSiddhi Foundation.</span>
+              <span>I am the student&apos;s parent/guardian, or I have their permission to register and share these details with Triples Academy.</span>
             </label>
             {fieldError("consent")}
             <button type="submit" disabled={busy || !configured} className={authButton}>

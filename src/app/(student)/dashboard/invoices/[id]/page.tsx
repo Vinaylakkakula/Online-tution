@@ -29,7 +29,7 @@ export default function InvoicePage() {
       <article className="rounded-2xl border border-slate-200 bg-surface p-8 text-sm sm:p-10">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
           <div>
-            <p className="font-display text-xl font-semibold text-ink">{d.business_name || "DeepSiddhi Foundation"}</p>
+            <p className="font-display text-xl font-semibold text-ink">{d.business_name || "Triples Academy"}</p>
             {d.business_address && <p className="mt-1 max-w-xs whitespace-pre-line text-ink-soft">{d.business_address}</p>}
             {d.gstin && <p className="mt-1 text-ink-soft">GSTIN: {d.gstin}</p>}
           </div>

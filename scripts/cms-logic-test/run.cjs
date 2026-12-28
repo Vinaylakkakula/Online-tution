@@ -99,4 +99,18 @@ ok(paint({}, true) === 'light/light/-' && paint({}, true, 'system', 'teal') === 
 ok(paint({ theme: 'dark', 'theme-color': 'blue' }, false, 'light', 'teal') === 'dark/dark/blue' && paint({ 'theme-color': 'chocolate' }, false, 'light', 'teal') === 'light/light/-', "a visitor's own choice wins");
 ok(paint({ theme: 'x', 'theme-color': '<b>' }, false) === 'light/light/-' && paint('blocked', false, 'dark', 'blue') === 'dark/dark/blue', 'damaged or blocked storage falls back safely');
 
+// Menu dropdowns and WhatsApp
+const { withDropdowns } = require('./.build/menu.js');
+const { whatsappUrl } = require('./.build/phone.js');
+const content = { siteName: 'Triples Academy', home, about: normaliseDocument('about', STARTER_DOCS.about), contact: normaliseDocument('contact', STARTER_DOCS.contact), courses: starter.courses, subjects: starter.subjects, plans: [], faqs: starter.faqs, team: [], achievements: [], testimonials: [] };
+const nav = normaliseDocument('navigation', STARTER_DOCS.navigation);
+const drop = (n, id, extra) => withDropdowns(n, { ...content, ...extra }).items.find((i) => i.id === id).children;
+ok(drop(nav, 'courses').length === starter.courses.length + 1 && drop(nav, 'courses')[1].href === `/courses/${starter.courses[0].slug}`, 'Courses lists every published course');
+ok(!drop(nav, 'home').some((c) => c.href === '/#testimonials') && drop(nav, 'home', { testimonials: [{ show_on_homepage: true }] }).some((c) => c.href === '/#testimonials'), 'Home lists a section only while it is on the page');
+const edited = (patch) => ({ ...nav, items: nav.items.map((i) => (i.id === 'courses' ? { ...i, ...patch } : i)) });
+ok(drop(edited({ auto: false }), 'courses').length === 0, 'the automatic dropdown can be switched off');
+ok(drop(edited({ children: [{ id: 'a', label: 'Mine', href: '/x', enabled: true }] }), 'courses').map((c) => c.label).join() === 'All courses,Mine', "the admin's own links are used instead");
+ok(!drop(nav, 'contact').some((c) => /wa\.me/.test(c.href)) && drop(nav, 'contact', { contact: { ...content.contact, whatsapp: '98765 43210' } }).some((c) => /wa\.me\/919876543210/.test(c.href)), 'WhatsApp appears once a number is saved');
+ok(whatsappUrl('+44 7700 900123', 'X').startsWith('https://wa.me/447700900123?') && whatsappUrl('098765 43210', 'X').startsWith('https://wa.me/919876543210?'), 'WhatsApp numbers with and without a country code');
+
 console.log(`\n${n} checks passed`);

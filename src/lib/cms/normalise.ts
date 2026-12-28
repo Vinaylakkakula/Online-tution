@@ -33,6 +33,7 @@ export function normaliseDocument<K extends DocumentKey>(key: K, data: unknown):
     const home = doc as DocumentMap["homepage"];
     home.sections = normaliseHomeSections(home.sections);
   }
+  if (key === "navigation") for (const item of (doc as DocumentMap["navigation"]).items) item.auto ??= true;
   return doc;
 }
 

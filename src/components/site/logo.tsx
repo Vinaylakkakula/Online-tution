@@ -2,12 +2,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /** Site logo: the uploaded logo if set, otherwise a friendly built-in mark. */
-export function Logo({ name, logoUrl, logoAlt, tagline, light, className }: { name: string; logoUrl?: string; logoAlt?: string; tagline?: string; light?: boolean; className?: string }) {
+export function Logo({ name, logoUrl, logoAlt, tagline, light, plate, className }: { name: string; logoUrl?: string; logoAlt?: string; tagline?: string; light?: boolean; plate?: boolean; className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-2.5", className)} aria-label={`${name} home`}>
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt={logoAlt || name} className="h-10 w-auto max-w-[160px] object-contain" />
+        <img src={logoUrl} alt={logoAlt || name} className={cn("h-10 w-auto max-w-[160px] object-contain", plate && "h-12 rounded-xl bg-brand p-1 shadow-md shadow-brown-900/20")} />
       ) : (
         <span className="relative grid h-10 w-10 place-items-center rounded-2xl bg-brand shadow-md shadow-brown-900/20" aria-hidden="true">
           <svg viewBox="0 0 32 32" className="h-6 w-6">

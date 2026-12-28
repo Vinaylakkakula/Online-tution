@@ -11,7 +11,7 @@ If the existing Supabase project already holds real data: Supabase > Database > 
 
 Supabase > SQL Editor > run each file **in filename order** (skip any already applied):
 
-1. `supabase/migrations/20261102000000_deepsiddhi_schema.sql`
+1. `supabase/migrations/20261102000000_lms_schema.sql`
 2. `supabase/migrations/20261218000000_client_readiness_attendance_auth.sql`
 3. `supabase/migrations/20261219000000_website_cms_and_portals.sql`
 4. `supabase/migrations/20261220000000_lms_recorded_live_notes_tests.sql`  ← new (Recorded lectures, Live classes, Notes categories, Bookmarks, CBT tests, Doubts & Calendar)
@@ -46,7 +46,7 @@ Supabase > Authentication:
    Set **Email OTP Expiration** to `600` seconds (10 minutes) and OTP length `6`.
 2. **Emails > Templates**: in both **Magic Link** and **Confirm signup**, include the code, e.g.
    ```html
-   <h2>Your DeepSiddhi Foundation sign-in code</h2>
+   <h2>Your Triples Academy sign-in code</h2>
    <p>Enter this code on the website: <strong style="font-size:24px">{{ .Token }}</strong></p>
    <p>It expires in 10 minutes. If you did not ask for it, ignore this e-mail.</p>
    ```

@@ -34,7 +34,7 @@ Change access from Admin > Subscriptions & payments, not by editing tables: a re
 
 ## Tests
 
-`DB=deepsiddhi_test ./supabase/tests/run_local.sh` builds a throw-away local database, applies every migration (the new ones
+`DB=triples_test ./supabase/tests/run_local.sh` builds a throw-away local database, applies every migration (the new ones
 twice) and runs the checks. Never point it at a real project.
 
 ## Backups

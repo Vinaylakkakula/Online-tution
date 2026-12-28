@@ -32,7 +32,7 @@ export function Section({
 }) {
   const dark = background === "blue";
   return (
-    <section id={id} className={cn("relative py-16 sm:py-20", BG[background] ?? BG.white, className)}>
+    <section id={id} className={cn("relative scroll-mt-16 py-16 sm:scroll-mt-[72px] sm:py-20", BG[background] ?? BG.white, className)}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {(title || subtitle) && (
           <div data-m="" className={cn("mb-10 sm:mb-12 max-w-2xl", align === "center" ? "mx-auto text-center" : "")}>

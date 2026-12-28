@@ -1,4 +1,4 @@
--- DeepSiddhi Foundation seed data
+-- Triples Academy seed data
 --
 -- Starter website content (homepage, navigation, subjects, Class 6-10 courses, FAQs,
 -- about/contact/footer/SEO documents) is created by the migration
