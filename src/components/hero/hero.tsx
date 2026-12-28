@@ -130,7 +130,6 @@ function Background({ banner, mobile, reduced, playing, onVideoState }: { banner
         // Always present underneath: covers loading, slow networks, blocked autoplay, errors and reduced motion.
         <picture>
           {mobile === null && <source media={MOBILE} srcSet={phone} />}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={mobile ? phone : desktop} alt={banner.media.imageAlt} className="hero-media" fetchPriority="high" decoding="async" />
         </picture>
       )}

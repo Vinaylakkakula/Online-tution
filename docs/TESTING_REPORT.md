@@ -1,8 +1,8 @@
 # Testing report
 
-28 December 2026. The build workspace could not download npm packages and had no Supabase, Razorpay or Cloudflare account. So
-**`npm run build`, `npm run lint` and the real type check have not been run**, and nothing was tested against a live service. The GitHub
-check in `.github/workflows/ci.yml` runs all of them on the first push. Do not merge until it is green.
+28 December 2026. The type check, lint, **production build** and every automated test below run on GitHub for each push
+(`.github/workflows/ci.yml`). Lint reports 11 performance warnings about loading data in effects; they do not affect behaviour.
+Nothing has been tested against a live Supabase, Razorpay or Cloudflare account yet.
 
 ## Automated tests: 185 passed, 0 failed
 
@@ -43,7 +43,7 @@ The 39 database and 52 CMS checks from before this release still pass.
 
 ## Acceptance run on a test Supabase project (about an hour)
 
-1. Push the branch and wait for the green check.
+1. Check that the latest commit has a green check on GitHub.
 2. Follow `DEPLOYMENT_GUIDE.md` steps 2 to 4, 8 and 9 with test keys, on a preview address.
 3. Register a student, buy a plan, open a lesson, refund it, confirm the lesson closes.
 4. Upload a 200 MB lecture, turn Wi-Fi off and on during it, wait for "Protected video", play it on a phone.
