@@ -188,6 +188,20 @@ export async function saveCollectionItem(table: string, id: string | null, input
   }
 }
 
+/** Save a new display order (drag and drop). */
+export async function reorderCollection(table: string, ids: string[]): Promise<ActionResult> {
+  try {
+    assertCollection(table);
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.rpc("cms_reorder", { p_entity_type: table, p_ids: ids.slice(0, 200) });
+    if (error) throw error;
+    revalidatePublicSite();
+    return { ok: true };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function discardDraft(type: EntityType, id: string): Promise<ActionResult> {
   try {
     if (type === "document") assertDocument(id);

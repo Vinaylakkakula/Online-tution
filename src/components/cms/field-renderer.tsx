@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CLASS_OPTIONS, SECTION_LABELS, type Field, type Option, type OptionSource } from "@/lib/cms/fields";
 import { inputCls } from "@/components/portal/ui";
 import { ImageField } from "./image-field";
+import { VideoField } from "./video-field";
 
 type Obj = Record<string, unknown>;
 export type OptionSources = Partial<Record<OptionSource, Option[]>>;
@@ -23,6 +24,7 @@ function emptyFor(fields: Field[]): Obj {
     else if (f.type === "group") o[f.name] = emptyFor(f.fields);
     else if (f.type === "select") o[f.name] = f.options?.[0]?.value ?? "";
     else if (f.type === "number") o[f.name] = f.defaultValue ?? null;
+    else if (f.type === "range" || f.type === "color") o[f.name] = f.defaultValue;
     else o[f.name] = "";
   }
   return o;
@@ -46,9 +48,9 @@ function TagsInput({ value, onChange, max }: { value: string[]; onChange: (v: st
     <div>
       <div className="flex flex-wrap gap-1.5">
         {value.map((t, i) => (
-          <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] py-1 pl-3 pr-1.5 text-xs font-semibold text-[#2453d6]">
+          <span key={i} className="inline-flex items-center gap-1 rounded-full bg-accent-soft py-1 pl-3 pr-1.5 text-xs font-semibold text-accent">
             {t}
-            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white" aria-label={`Remove ${t}`}>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-surface" aria-label={`Remove ${t}`}>
               <X className="h-3 w-3" />
             </button>
           </span>
@@ -96,7 +98,7 @@ function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<F
         const isOpen = openIdx === i;
         const hidden = f.fixed && item.enabled === false;
         return (
-          <div key={(item.id as string) || (item.key as string) || i} className={cn("rounded-xl border bg-white", isOpen ? "border-[#2453d6]/30 shadow-sm" : "border-slate-200")}>
+          <div key={(item.id as string) || (item.key as string) || i} className={cn("rounded-xl border bg-surface", isOpen ? "border-accent/30 shadow-sm" : "border-slate-200")}>
             <div className="flex items-center gap-1 px-2 py-1.5">
               <button type="button" onClick={() => setOpenIdx(isOpen ? null : i)} className="flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-ink hover:bg-slate-50" aria-expanded={isOpen}>
                 {isOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
@@ -130,7 +132,7 @@ function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<F
             onChange([...value, emptyFor(f.fields)]);
             setOpenIdx(value.length);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-[#2453d6] hover:bg-[#eef3ff]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-accent hover:bg-accent-soft"
         >
           <Plus className="h-4 w-4" /> {f.addLabel ?? "Add item"}
         </button>
@@ -180,6 +182,40 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
           {help}
         </label>
       );
+    case "range": {
+      const n = typeof value === "number" ? value : f.defaultValue;
+      return (
+        <label htmlFor={id} className="block">
+          <span className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold text-ink">
+            {f.label}
+            <output className="tabular-nums text-ink-soft">{`${Number(n.toFixed(2))}${f.unit ?? ""}`}</output>
+          </span>
+          <input id={id} type="range" min={f.min} max={f.max} step={f.step ?? 1} value={n} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full cursor-pointer accent-accent" />
+          {help}
+        </label>
+      );
+    }
+    case "color": {
+      const c = typeof value === "string" && value ? value : f.defaultValue;
+      return (
+        <div>
+          <label htmlFor={id}>{label}</label>
+          <div className="flex gap-2">
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(c) ? c : f.defaultValue} onChange={(e) => onChange(e.target.value)} aria-label={`${f.label} picker`} className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-surface p-1" />
+            <input id={id} value={c} maxLength={7} onChange={(e) => onChange(e.target.value)} className={cls} spellCheck={false} />
+          </div>
+          {help}
+        </div>
+      );
+    }
+    case "video":
+      return (
+        <div>
+          {label}
+          <VideoField value={(value as string) ?? ""} onChange={onChange} folder={f.folder} />
+          {help}
+        </div>
+      );
     case "date":
       return (
         <label htmlFor={id} className="block">
@@ -193,8 +229,8 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
           <span className="relative mt-0.5 inline-flex shrink-0">
             <input type="checkbox" className="peer sr-only" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-            <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-[#0f9f8f] peer-focus-visible:ring-4 peer-focus-visible:ring-[#2453d6]/20" />
-            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
+            <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-moss-fill peer-focus-visible:ring-4 peer-focus-visible:ring-accent/20" />
+            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface shadow transition peer-checked:translate-x-5" />
           </span>
           <span className="text-sm font-semibold text-ink">
             {f.label}
@@ -238,7 +274,7 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
                     type="button"
                     aria-pressed={on}
                     onClick={() => onChange(on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}
-                    className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", on ? "bg-[#2453d6] text-white" : "bg-slate-100 text-ink-soft hover:bg-slate-200")}
+                    className={cn("rounded-full px-3 py-1.5 text-xs font-semibold transition", on ? "bg-brand text-white" : "bg-slate-100 text-ink-soft hover:bg-slate-200")}
                   >
                     {o.label}
                   </button>

@@ -39,7 +39,7 @@ export default function EnquiriesPage() {
       <PageHeader title="Website enquiries" description="Messages sent through the contact form on the website." />
       <div className="mb-5 flex flex-wrap gap-1.5">
         {[...STATUSES, { v: "all", label: "All", tone: "slate" as const }].map((s) => (
-          <button key={s.v} type="button" aria-pressed={status === s.v} onClick={() => setStatus(s.v)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", status === s.v ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200")}>
+          <button key={s.v} type="button" aria-pressed={status === s.v} onClick={() => setStatus(s.v)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", status === s.v ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200")}>
             {s.label}
           </button>
         ))}
@@ -55,15 +55,15 @@ export default function EnquiriesPage() {
           {data.map((s) => {
             const st = STATUSES.find((x) => x.v === s.status);
             return (
-              <li key={s.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <li key={s.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold text-ink">
                       {s.full_name} {st && <Badge tone={st.tone}>{st.label}</Badge>}
                     </p>
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
-                      <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-[#2453d6]"><Mail className="h-3.5 w-3.5" /> {s.email}</a>
-                      {s.phone && <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-[#2453d6]"><Phone className="h-3.5 w-3.5" /> {s.phone}</a>}
+                      <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1 hover:text-accent"><Mail className="h-3.5 w-3.5" /> {s.email}</a>
+                      {s.phone && <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-accent"><Phone className="h-3.5 w-3.5" /> {s.phone}</a>}
                       {s.class_level && <span>{s.class_level}</span>}
                     </p>
                   </div>

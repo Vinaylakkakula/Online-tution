@@ -88,7 +88,7 @@ export default function FeesPage() {
           </div>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {[["open", "Due"], ["paid", "Paid"], ["waived", "Waived"], ["all", "All"]].map(([k, l]) => (
-              <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", filter === k ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200")}>{l}</button>
+              <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", filter === k ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200")}>{l}</button>
             ))}
           </div>
           {!list.length ? <Empty title="No fee records here" /> : (

@@ -57,4 +57,18 @@ ok(coursePrice({ price: 0, discounted_price: null, fee_period: 'month' }).label 
 // Role routing
 ok(homeForRole('faculty') === '/teacher' && homeForRole('admin') === '/admin' && homeForRole('student') === '/dashboard', 'role home pages');
 ok(safeRedirect('/admin/website', 'student') === '/dashboard' && safeRedirect('https://evil.com', 'admin') === '/admin' && safeRedirect('//evil.com', 'admin') === '/admin', 'redirects cannot escalate or leave the site');
+// Homepage hero banners
+const { normaliseBanner, activeBanners, heroSources, DEFAULT_BANNER } = require('./.build/hero.js');
+const bannerCfg = COLLECTION_CONFIGS.homepage_banners;
+const junk = normaliseBanner({ background_type: 'evil', media: { desktopVideoUrl: 'javascript:alert(1)', desktopImageUrl: 'http://insecure/x.png' }, overlay: { opacity: 900, color: 'red' }, playback: { speed: 'fast' }, content: { primaryCta: { label: 'x', href: 'javascript:1' } } });
+ok(junk.background_type === 'video' && junk.media.desktopVideoUrl === '' && junk.media.desktopImageUrl === '' && junk.overlay.opacity === 95 && junk.overlay.color === '#24150c' && junk.playback.speed === 1 && junk.content.primaryCta.href === '', 'a damaged banner row is made safe instead of breaking the homepage');
+ok(junk.playback.autoplay && junk.playback.loop && junk.playback.muted, 'autoplay, loop and mute are on by default');
+const b = (o) => ({ ...DEFAULT_BANNER, ...o });
+ok(activeBanners([b({ id: '1', sort_order: 2 }), b({ id: '2', sort_order: 1 }), b({ id: '3', is_enabled: false }), b({ id: '4', starts_on: '2099-01-01' }), b({ id: '5', ends_on: '2020-01-01' })], '2026-12-28').map((x) => x.id).join() === '2,1', 'only enabled banners inside their dates show, in order');
+ok(heroSources(DEFAULT_BANNER, true).videos.map((v) => v.src).join() === '/hero/book-mobile.mp4', 'phones are never given the desktop video when a mobile one exists');
+ok(heroSources(normaliseBanner({}), false).image === '/hero/book-desktop.webp', 'there is always a fallback image');
+const clean1 = sanitize(bannerCfg.fields, { ...bannerCfg.defaults, name: 'Test', content: { ...DEFAULT_BANNER.content } });
+ok(findMissing(bannerCfg.fields, clean1).length === 0 && JSON.stringify(sanitize(bannerCfg.fields, clean1)) === JSON.stringify(clean1), 'banner editor round-trip is stable');
+ok(bannerCfg.check({ background_type: 'video', media: {} }).length === 1 && bannerCfg.check({ background_type: 'gradient', media: {}, starts_on: '2027-01-02', ends_on: '2027-01-01' }).length === 1, 'a video banner needs a video, and dates must be in order');
+
 console.log(`\n${n} checks passed`);

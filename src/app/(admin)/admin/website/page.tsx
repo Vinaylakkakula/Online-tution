@@ -20,7 +20,7 @@ export default function WebsiteOverviewPage() {
         title="Website management"
         description="Everything on the public website is edited here. Save drafts, preview them, then publish. Published changes appear on the website immediately."
         actions={
-          <a href="/api/preview?path=/" target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-slate-200 hover:bg-slate-50">
+          <a href="/api/preview?path=/" target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-slate-200 hover:bg-slate-50">
             <Eye className="h-4 w-4" /> Preview whole site with drafts
           </a>
         }
@@ -37,7 +37,7 @@ export default function WebsiteOverviewPage() {
                 const s = data.documents[d.key];
                 return (
                   <li key={d.key}>
-                    <Link href={`/admin/website/${d.key}`} className="flex items-center justify-between gap-3 py-3 hover:text-[#2453d6]">
+                    <Link href={`/admin/website/${d.key}`} className="flex items-center justify-between gap-3 py-3 hover:text-accent">
                       <span>
                         <span className="block font-semibold">{d.title}</span>
                         <span className="text-xs text-ink-soft">{s?.publishedAt ? `Published ${formatDateTime(s.publishedAt)}` : "Not published"}</span>
@@ -59,7 +59,7 @@ export default function WebsiteOverviewPage() {
                   const s = data.collections[c.table];
                   return (
                     <li key={c.table}>
-                      <Link href={`/admin/website/${c.table}`} className="flex items-center justify-between gap-3 py-3 hover:text-[#2453d6]">
+                      <Link href={`/admin/website/${c.table}`} className="flex items-center justify-between gap-3 py-3 hover:text-accent">
                         <span className="font-semibold">{c.title}</span>
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <Badge tone="green">{s?.published ?? 0} live</Badge>
@@ -74,7 +74,7 @@ export default function WebsiteOverviewPage() {
               </ul>
             </Panel>
             <Panel title="Website enquiries">
-              <Link href="/admin/enquiries" className="flex items-center justify-between hover:text-[#2453d6]">
+              <Link href="/admin/enquiries" className="flex items-center justify-between hover:text-accent">
                 <span>
                   <span className="font-display text-3xl font-semibold">{data.newEnquiries}</span> <span className="text-sm text-ink-soft">new contact form message{data.newEnquiries === 1 ? "" : "s"}</span>
                 </span>

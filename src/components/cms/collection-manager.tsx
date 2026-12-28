@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, Eye, EyeOff, History, Pencil, Plus, Save, Search, Send, Trash2, Undo2 } from "lucide-react";
+import { Archive, Copy, Eye, EyeOff, GripVertical, History, Pencil, Plus, Save, Search, Send, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { COLLECTION_CONFIGS } from "@/lib/cms/fields";
 import { findMissing, sanitize } from "@/lib/cms/validate";
@@ -11,6 +11,7 @@ import {
   loadCollection,
   loadPickerOptions,
   publishEntity,
+  reorderCollection,
   saveCollectionItem,
   unpublishEntity,
   type CollectionItem,
@@ -19,6 +20,7 @@ import type { CollectionKey } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 import { Badge, Btn, Empty, ErrorNote, Loading, Modal, PageHeader, inputCls, useConfirm } from "@/components/portal/ui";
 import { FieldGrid, type OptionSources } from "./field-renderer";
+import { HeroLivePreview } from "./hero-live-preview";
 import { PreviewPanel, VersionHistory, useUnsavedWarning } from "./editor-parts";
 
 type Obj = Record<string, unknown>;
@@ -38,6 +40,7 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [nonce, setNonce] = useState(0);
+  const [dragId, setDragId] = useState<string | null>(null);
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
 
@@ -169,6 +172,33 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
     await load();
   }
 
+  async function moveItem(id: string, toIndex: number) {
+    if (!items) return;
+    const from = items.findIndex((x) => x.id === id);
+    if (from < 0 || toIndex < 0 || toIndex >= items.length || from === toIndex) return;
+    const next = [...items];
+    next.splice(toIndex, 0, ...next.splice(from, 1));
+    const previous = items;
+    setItems(next);
+    const r = await reorderCollection(table, next.map((x) => x.id));
+    if (!r.ok) {
+      setItems(previous);
+      toast.error(r.error);
+      return;
+    }
+    toast.success("Order saved.");
+  }
+
+  async function duplicate(item: CollectionItem) {
+    setBusy(`copy-${item.id}`);
+    const value = sanitize(cfg.fields, { ...item, ...(item.draft ?? {}), [cfg.titleField]: `${String(item[cfg.titleField] ?? cfg.singular).slice(0, 100)} (copy)`, sort_order: (items?.length ?? 0) + 1 });
+    const r = await saveCollectionItem(table, null, value);
+    setBusy(null);
+    if (!r.ok) return toast.error(r.error);
+    toast.success("Copied as a draft.");
+    await load();
+  }
+
   async function openPreview() {
     if (editing && (dirty || !editing.id)) {
       const id = await save(true);
@@ -178,6 +208,7 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
     setPreview(true);
   }
 
+  const canSort = !!cfg.sortable && filter === "all" && !query.trim();
   const previewPath = table === "courses" && editing?.value.slug ? `/courses/${editing.value.slug}` : cfg.previewPath;
   const counts = (items ?? []).reduce(
     (acc, it) => ({ ...acc, [it.status]: (acc[it.status] ?? 0) + 1, pending: acc.pending + (it.has_draft ? 1 : 0) }),
@@ -211,7 +242,7 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter">
           {filters.map((f) => (
-            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", filter === f.key ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50")}>
+            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", filter === f.key ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50")}>
               {f.label}
             </button>
           ))}
@@ -230,12 +261,35 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
         <Empty title={items.length ? "Nothing matches this filter" : `No ${cfg.title.toLowerCase()} yet`} action={!items.length && <Btn onClick={() => openEditor()}><Plus className="h-4 w-4" /> Add {cfg.singular}</Btn>} />
       ) : (
         <ul className="space-y-3">
-          {visible.map((it) => {
+          {visible.map((it, idx) => {
             const title = String((it.draft?.[cfg.titleField] as string) ?? it[cfg.titleField] ?? "Untitled");
             const sub = cfg.subtitleField ? String(it[cfg.subtitleField] ?? "") : "";
             const img = cfg.imageField ? (it[cfg.imageField] as string | null) : null;
             return (
-              <li key={it.id} className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+              <li
+                key={it.id}
+                draggable={canSort}
+                onDragStart={canSort ? (e) => { e.dataTransfer.effectAllowed = "move"; setDragId(it.id); } : undefined}
+                onDragOver={canSort ? (e) => e.preventDefault() : undefined}
+                onDrop={canSort ? (e) => { e.preventDefault(); if (dragId) void moveItem(dragId, idx); setDragId(null); } : undefined}
+                onDragEnd={() => setDragId(null)}
+                className={cn("flex flex-col gap-4 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm sm:flex-row sm:items-center", dragId === it.id && "opacity-50")}
+              >
+                {canSort && (
+                  <button
+                    type="button"
+                    className="grid h-10 w-8 shrink-0 cursor-grab place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-ink"
+                    aria-label={`Move ${title}. Position ${idx + 1} of ${visible.length}. Use the up and down arrow keys.`}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                        e.preventDefault();
+                        void moveItem(it.id, idx + (e.key === "ArrowUp" ? -1 : 1));
+                      }
+                    }}
+                  >
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
                 {cfg.imageField && (
                   <div className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -275,6 +329,11 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
                       <Archive className="h-3.5 w-3.5" />
                     </Btn>
                   )}
+                  {cfg.sortable && (
+                    <Btn size="sm" variant="ghost" onClick={() => duplicate(it)} loading={busy === `copy-${it.id}`} title="Duplicate">
+                      <Copy className="h-3.5 w-3.5" />
+                    </Btn>
+                  )}
                   <Btn size="sm" variant="ghost" onClick={() => setHistoryFor(it.id)} title="Version history">
                     <History className="h-3.5 w-3.5" />
                   </Btn>
@@ -292,6 +351,7 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
         open={!!editing}
         onClose={closeEditor}
         wide
+        full={table === "homepage_banners"}
         title={editing?.id ? `Edit ${cfg.singular}` : `New ${cfg.singular}`}
         footer={
           <>
@@ -309,7 +369,7 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
         }
       >
         {editing?.item?.status === "published" && (
-          <p className="mb-4 rounded-xl bg-[#eef3ff] px-4 py-3 text-sm text-[#1a3da3]">This item is live. Saved changes stay as a draft until you publish them.</p>
+          <p className="mb-4 rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">This item is live. Saved changes stay as a draft until you publish them.</p>
         )}
         {problems.length > 0 && (
           <div className="mb-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-800" role="alert">
@@ -320,7 +380,18 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
             </ul>
           </div>
         )}
-        {editing && <FieldGrid fields={cfg.fields} value={editing.value} onChange={(v) => setEditing((e) => (e ? { ...e, value: v } : e))} sources={sources} />}
+        {editing && (
+          <div className={table === "homepage_banners" ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]" : undefined}>
+            <FieldGrid fields={cfg.fields} value={editing.value} onChange={(v) => setEditing((e) => (e ? { ...e, value: v } : e))} sources={sources} />
+            {table === "homepage_banners" && (
+              <div className="order-first lg:order-none">
+                <div className="lg:sticky lg:top-0">
+                  <HeroLivePreview value={editing.value} />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
 
       <PreviewPanel path={previewPath} open={preview} onClose={() => setPreview(false)} nonce={nonce} />

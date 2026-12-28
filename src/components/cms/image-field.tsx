@@ -16,6 +16,20 @@ type Media = { id: string; public_url: string; path: string; alt_text: string | 
 export async function uploadSiteImage(file: File, folder: string): Promise<string> {
   if (!TYPES.includes(file.type)) throw new Error("Please choose a PNG, JPG, WebP, GIF or AVIF image.");
   if (file.size > MAX_BYTES) throw new Error("Images must be 5 MB or smaller. Please resize the image and try again.");
+  return uploadSiteFile(file, folder);
+}
+
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+export const VIDEO_TYPES = ["video/mp4", "video/webm"];
+
+/** Upload a website background video (hero banners). */
+export async function uploadSiteVideo(file: File, folder: string): Promise<string> {
+  if (!VIDEO_TYPES.includes(file.type)) throw new Error("Please choose an MP4 or WebM video.");
+  if (file.size > MAX_VIDEO_BYTES) throw new Error(`This video is ${Math.round(file.size / 1048576)} MB. Background videos must be 20 MB or smaller, and under 5 MB loads best.`);
+  return uploadSiteFile(file, folder);
+}
+
+async function uploadSiteFile(file: File, folder: string): Promise<string> {
   const supabase = createClient();
   const ext = (file.name.split(".").pop() || "img").toLowerCase().replace(/[^a-z0-9]/g, "");
   const base = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "image";
@@ -25,22 +39,26 @@ export async function uploadSiteImage(file: File, folder: string): Promise<strin
   const { data } = supabase.storage.from("site-media").getPublicUrl(path);
   const { data: auth } = await supabase.auth.getUser();
   const { error: dbErr } = await supabase.from("media_assets").insert({ bucket: "site-media", path, public_url: data.publicUrl, mime_type: file.type, size_bytes: file.size, uploaded_by: auth.user?.id });
-  if (dbErr) throw new Error(`The image was uploaded but could not be added to the media library: ${dbErr.message}`);
+  if (dbErr) throw new Error(`The file was uploaded but could not be added to the media library: ${dbErr.message}`);
   return data.publicUrl;
 }
 
-export function MediaLibrary({ onPick }: { onPick?: (url: string) => void }) {
-  const { data, error, loading, reload } = useData<Media[]>(async () => must(await createClient().from("media_assets").select("id,public_url,path,alt_text,created_at,size_bytes").order("created_at", { ascending: false }).limit(120)), []);
+export function MediaLibrary({ onPick, kind = "image" }: { onPick?: (url: string) => void; kind?: "image" | "video" }) {
+  const { data, error, loading, reload } = useData<Media[]>(async () => must(await createClient().from("media_assets").select("id,public_url,path,alt_text,created_at,size_bytes,mime_type").ilike("mime_type", `${kind}/%`).order("created_at", { ascending: false }).limit(120)), [kind]);
   if (loading) return <Loading />;
   if (error) return <ErrorNote message={error} onRetry={reload} />;
-  if (!data?.length) return <Empty title="No images uploaded yet" text="Upload an image from any image field." />;
+  if (!data?.length) return <Empty title={`No ${kind}s uploaded yet`} text={`Upload from any ${kind} field.`} />;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {data.map((m) => (
         <li key={m.id}>
-          <button type="button" onClick={() => onPick?.(m.public_url)} disabled={!onPick} className="group block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left hover:border-[#2453d6] disabled:cursor-default">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.public_url} alt={m.alt_text ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          <button type="button" onClick={() => onPick?.(m.public_url)} disabled={!onPick} className="group block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left hover:border-accent disabled:cursor-default">
+            {kind === "video" ? (
+              <video src={m.public_url} muted playsInline preload="metadata" className="aspect-[4/3] w-full bg-slate-950 object-cover" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={m.public_url} alt={m.alt_text ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+            )}
             <span className="block truncate px-2 py-1.5 text-[11px] text-ink-soft">{m.path.split("/").pop()}</span>
           </button>
         </li>

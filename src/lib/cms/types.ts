@@ -1,6 +1,8 @@
 // Shared types for the website CMS. Documents are stored as JSON in
 // public.site_content (published) and public.cms_drafts (unpublished).
 
+import type { HeroBanner } from "@/lib/hero/types";
+
 export type CmsLink = { label: string; href: string };
 export type IconCard = { icon: string; title: string; description: string };
 export type Step = { title: string; description: string };
@@ -10,6 +12,8 @@ export type WebsiteSettings = {
   tagline: string;
   logoUrl: string;
   logoAlt: string;
+  faviconUrl: string;
+  theme: { mode: "light" | "dark" | "system"; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
 };
 
 export type NavChild = { id: string; label: string; href: string; enabled: boolean };
@@ -80,6 +84,7 @@ export type Homepage = {
   featuredSubjectIds: string[];
   enroll: { heading: string; text: string; primaryCta: CmsLink; secondaryCta: CmsLink };
   sections: HomeSection[];
+  slideshow: { intervalSeconds: number; transition: "fade" | "slide" | "zoom" };
 };
 
 export type About = {
@@ -249,6 +254,8 @@ export type TeamMember = CollectionBase & {
   show_on_homepage: boolean;
 };
 
+export type HomepageBanner = CollectionBase & Omit<HeroBanner, "id" | "sort_order">;
+
 export type CollectionMap = {
   courses: Course;
   subjects: Subject;
@@ -257,6 +264,7 @@ export type CollectionMap = {
   achievements: Achievement;
   faqs: Faq;
   team_members: TeamMember;
+  homepage_banners: HomepageBanner;
 };
 export type CollectionKey = keyof CollectionMap;
 export const COLLECTION_KEYS: CollectionKey[] = [
@@ -267,6 +275,7 @@ export const COLLECTION_KEYS: CollectionKey[] = [
   "achievements",
   "faqs",
   "team_members",
+  "homepage_banners",
 ];
 
 export type EntityType = "document" | CollectionKey;

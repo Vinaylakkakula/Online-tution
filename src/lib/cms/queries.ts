@@ -7,7 +7,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isAdminRole } from "@/lib/auth/roles";
 import starter from "./starter-content.json";
 import { normaliseDocument, STARTER_DOCS } from "./normalise";
-import type { CollectionKey, CollectionMap, DocumentKey, DocumentMap } from "./types";
+import { activeBanners, DEFAULT_BANNER, type HeroBanner } from "@/lib/hero/types";
+import type { CollectionKey, CollectionMap, DocumentKey, DocumentMap, Homepage } from "./types";
 
 /**
  * Where published content comes from:
@@ -110,6 +111,21 @@ export const getCollection = cache(async <K extends CollectionKey>(table: K): Pr
     if (table === "testimonials") rows = rows.filter((r) => (r as unknown as { is_approved: boolean }).is_approved);
   }
   return rows;
+});
+
+/** Live homepage banners. Falls back to the homepage's own hero text over the built-in film. */
+export const getHeroBanners = cache(async (home: Homepage): Promise<HeroBanner[]> => {
+  const live = activeBanners(await getCollection("homepage_banners"));
+  if (live.length) return live;
+  const h = home.hero;
+  return [
+    {
+      ...DEFAULT_BANNER,
+      background_type: h.imageUrl ? "image" : "video",
+      media: h.imageUrl ? { ...DEFAULT_BANNER.media, desktopImageUrl: h.imageUrl, mobileImageUrl: h.imageUrl, imageAlt: h.imageAlt } : DEFAULT_BANNER.media,
+      content: { eyebrow: h.eyebrow, heading: h.heading, highlight: h.highlight, subtitle: h.subtitle, description: h.description, primaryCta: h.primaryCta, secondaryCta: h.secondaryCta },
+    },
+  ];
 });
 
 /** Everything the public layout and homepage need, loaded in parallel. */

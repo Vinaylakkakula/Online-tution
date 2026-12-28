@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BarChart3, Bell, BookOpen, Calendar, CalendarDays, ClipboardList, CreditCard, FileCheck2, FileText, FolderOpen, Globe, Home,
+  BarChart3, Bell, Clapperboard, BookOpen, Calendar, CalendarDays, ClipboardList, CreditCard, FileCheck2, FileText, FolderOpen, Globe, Home,
   Image as ImageIcon, Inbox, Layers, LayoutDashboard, Menu as MenuIcon, MessageSquare, Radio, Search, Settings, Tag, Trophy,
   UserCheck, Users, HelpCircle, PanelBottom, Phone, Video,
 } from "lucide-react";
@@ -11,6 +11,7 @@ const NAV: PortalNavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/website", label: "Website overview", icon: Globe, group: "Website management" },
   { href: "/admin/website/homepage", label: "Homepage", icon: Home, group: "Website management" },
+  { href: "/admin/website/homepage_banners", label: "Homepage hero / video", icon: Clapperboard, group: "Website management" },
   { href: "/admin/website/navigation", label: "Navigation", icon: MenuIcon, group: "Website management" },
   { href: "/admin/website/courses", label: "Courses", icon: BookOpen, group: "Website management" },
   { href: "/admin/website/subjects", label: "Subjects", icon: Layers, group: "Website management" },
@@ -23,7 +24,7 @@ const NAV: PortalNavItem[] = [
   { href: "/admin/website/team_members", label: "Team & faculty", icon: Users, group: "Website management" },
   { href: "/admin/website/footer", label: "Footer", icon: PanelBottom, group: "Website management" },
   { href: "/admin/website/seo", label: "SEO & sharing", icon: Search, group: "Website management" },
-  { href: "/admin/website/website_settings", label: "Logo & site name", icon: Settings, group: "Website management" },
+  { href: "/admin/website/website_settings", label: "Logo, colours & theme", icon: Settings, group: "Website management" },
   { href: "/admin/website/media", label: "Media library", icon: ImageIcon, group: "Website management" },
   { href: "/admin/enquiries", label: "Website enquiries", icon: Inbox, group: "Website management" },
   { href: "/admin/live-classes", label: "Live classes", icon: Radio, group: "Learning & Classes" },
@@ -44,7 +45,7 @@ const NAV: PortalNavItem[] = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   // Access is enforced by middleware (admins only) and by database security rules.
   return (
-    <PortalShell title="Admin Panel" accent="bg-[#2453d6]" nav={NAV}>
+    <PortalShell title="Admin Panel" accent="bg-brand" nav={NAV}>
       {children}
     </PortalShell>
   );

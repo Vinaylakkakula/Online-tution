@@ -50,7 +50,7 @@ export default function AdminOverview() {
             <Stat label="Fees outstanding" value={formatCurrency(data.outstanding)} hint={`${data.overdue} overdue record${data.overdue === 1 ? "" : "s"}`} tone="yellow" />
             <Stat label="Attendance today" value={data.marked ? `${Math.round((data.present / data.marked) * 100)}%` : "–"} hint={`${data.marked} student${data.marked === 1 ? "" : "s"} marked`} tone="teal" />
           </div>
-          <Panel title="Latest enquiries" actions={<Link href="/admin/enquiries" className="inline-flex items-center gap-1 text-sm font-semibold text-[#2453d6]">View all <ArrowRight className="h-4 w-4" /></Link>}>
+          <Panel title="Latest enquiries" actions={<Link href="/admin/enquiries" className="inline-flex items-center gap-1 text-sm font-semibold text-accent">View all <ArrowRight className="h-4 w-4" /></Link>}>
             {data.recent.length ? (
               <ul className="divide-y divide-slate-100">
                 {data.recent.map((r) => (

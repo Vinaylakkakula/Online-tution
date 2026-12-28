@@ -136,7 +136,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
     <div>
       {dialog}
       <PageHeader title={cfg.title} description={cfg.description} />
-      <div className="sticky top-16 z-10 -mx-4 mb-6 border-b border-slate-100 bg-[#f6f8fc]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-16 z-10 -mx-4 mb-6 border-b border-slate-100 bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <StatusLine publishedAt={state.publishedAt} draftAt={state.draftUpdatedAt} dirty={dirty} isPublished={!!state.published} />
           <div className="flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm sm:p-6">
         <FieldGrid fields={cfg.fields} value={value} onChange={setValue} sources={sources} />
       </div>
 

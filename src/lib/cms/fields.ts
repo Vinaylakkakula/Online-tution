@@ -2,6 +2,8 @@
 // and the server actions (to sanitise and validate before saving/publishing).
 // Keep this file free of React/JSX so it can be imported anywhere.
 
+import { DEFAULT_BANNER } from "@/lib/hero/types";
+
 export type Option = { value: string; label: string };
 export type OptionSource = "classes" | "courses" | "subjects";
 
@@ -20,6 +22,9 @@ export type Field =
   | (Base & { type: "textarea"; maxLength?: number; rows?: number })
   | (Base & { type: "url" | "email" | "tel" })
   | (Base & { type: "number"; min?: number; max?: number; step?: number; defaultValue?: number | null })
+  | (Base & { type: "range"; min: number; max: number; step?: number; unit?: string; defaultValue: number })
+  | (Base & { type: "color"; defaultValue: string })
+  | (Base & { type: "video"; folder: string })
   | (Base & { type: "date" })
   | (Base & { type: "toggle" })
   | (Base & { type: "image"; folder: string })
@@ -50,12 +55,12 @@ export const COLOUR_OPTIONS: Option[] = ["blue", "teal", "purple", "yellow", "gr
 
 export const BACKGROUND_OPTIONS: Option[] = [
   { value: "white", label: "White" },
-  { value: "sky", label: "Sky blue (pastel)" },
-  { value: "mint", label: "Mint (pastel)" },
-  { value: "lavender", label: "Lavender (pastel)" },
-  { value: "sun", label: "Soft yellow (pastel)" },
-  { value: "peach", label: "Peach (pastel)" },
-  { value: "blue", label: "Deep blue" },
+  { value: "sky", label: "Cream" },
+  { value: "mint", label: "Parchment" },
+  { value: "lavender", label: "Linen" },
+  { value: "sun", label: "Soft gold" },
+  { value: "peach", label: "Soft clay" },
+  { value: "blue", label: "Deep chocolate" },
 ];
 
 export const SECTION_LABELS: Record<string, string> = {
@@ -75,6 +80,8 @@ export const SECTION_LABELS: Record<string, string> = {
   faq: "Frequently asked questions",
   contact: "Contact / enroll call to action",
 };
+
+const opts = (o: Record<string, string>): Option[] => Object.entries(o).map(([value, label]) => ({ value, label }));
 
 const iconCard: Field[] = [
   { type: "select", name: "icon", label: "Icon", options: ICON_OPTIONS, half: true },
@@ -100,14 +107,26 @@ export type DocumentEditorConfig = {
 export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
   website_settings: {
     key: "website_settings",
-    title: "Logo & site name",
-    description: "Website name, tagline and logo shown in the header, footer and browser tab.",
+    title: "Logo, colours & theme",
+    description: "Website name, logo, browser icon, colours, fonts and the light or dark theme.",
     previewPath: "/",
     fields: [
       { type: "text", name: "siteName", label: "Website name", required: true, maxLength: 80 },
       { type: "text", name: "tagline", label: "Tagline", maxLength: 120 },
       { type: "image", name: "logoUrl", label: "Logo", folder: "branding", help: "Square or wide PNG/WebP with a transparent background works best. Leave empty to use the built-in mark." },
       { type: "text", name: "logoAlt", label: "Logo description (for screen readers)", maxLength: 120 },
+      { type: "image", name: "faviconUrl", label: "Browser tab icon (favicon, square)", folder: "branding" },
+      {
+        type: "group",
+        name: "theme",
+        label: "Colours, fonts and theme",
+        fields: [
+          { type: "select", name: "mode", label: "Theme for new visitors", half: true, help: "Visitors can switch with the sun and moon button.", options: opts({ light: "Light", dark: "Dark", system: "Follow their device" }) },
+          { type: "select", name: "headingFont", label: "Heading font", half: true, options: opts({ lora: "Lora (bookish serif)", playfair: "Playfair Display (high contrast serif)", jakarta: "Plus Jakarta Sans (modern)" }) },
+          { type: "color", name: "brandColor", label: "Button colour (white text sits on it, so keep it dark)", defaultValue: "#5b3418", half: true },
+          { type: "color", name: "goldColor", label: "Highlight colour (dark text sits on it, so keep it light)", defaultValue: "#e3b35a", half: true },
+        ],
+      },
     ],
   },
   homepage: {
@@ -119,7 +138,8 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
       {
         type: "group",
         name: "hero",
-        label: "Hero banner",
+        label: "Hero text (used only when no homepage banner is live)",
+        help: "The hero itself is edited under Homepage hero / video. This text is the safety net if every banner is off.",
         fields: [
           { type: "text", name: "eyebrow", label: "Small label above the heading", maxLength: 80 },
           { type: "text", name: "heading", label: "Heading", required: true, maxLength: 90, half: true },
@@ -142,6 +162,15 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
               { type: "text", name: "label", label: "Text", required: true, maxLength: 60, half: true },
             ],
           },
+        ],
+      },
+      {
+        type: "group",
+        name: "slideshow",
+        label: "Hero slideshow (when more than one banner is live)",
+        fields: [
+          { type: "range", name: "intervalSeconds", label: "Time per banner", min: 3, max: 30, step: 1, unit: "s", defaultValue: 9, half: true },
+          { type: "select", name: "transition", label: "Transition", half: true, options: [{ value: "fade", label: "Fade" }, { value: "slide", label: "Slide" }, { value: "zoom", label: "Zoom" }] },
         ],
       },
       {
@@ -424,13 +453,141 @@ export type CollectionEditorConfig = {
   imageField?: string;
   fields: Field[];
   defaults: Record<string, unknown>;
+  /** Items can be dragged into order, and copied. */
+  sortable?: boolean;
   /** Extra rules checked before saving/publishing. Return messages for problems. */
   check?: (row: Record<string, unknown>) => string[];
 };
 
+const BANNER_FIELDS: Field[] = [
+  { type: "text", name: "name", label: "Banner name (only shown here)", required: true, maxLength: 120, half: true },
+  { type: "select", name: "background_type", label: "Background", half: true, options: opts({ video: "Video", image: "Image", scene3d: "3D animated book", gradient: "Colour gradient" }) },
+  { type: "toggle", name: "is_enabled", label: "Show this banner" },
+  { type: "date", name: "starts_on", label: "Show from (optional)", half: true },
+  { type: "date", name: "ends_on", label: "Show until (optional)", half: true },
+  {
+    type: "group",
+    name: "content",
+    label: "Text and buttons",
+    fields: [
+      { type: "text", name: "heading", label: "Heading (white)", required: true, maxLength: 90, half: true },
+      { type: "text", name: "highlight", label: "Highlighted words (gold, after the heading)", maxLength: 60, half: true },
+      { type: "text", name: "subtitle", label: "Subtitle", maxLength: 160 },
+      { type: "textarea", name: "description", label: "Description", rows: 2, maxLength: 400 },
+      { type: "text", name: "eyebrow", label: "Small line above the heading (optional)", maxLength: 80 },
+      { type: "link", name: "primaryCta", label: "Main button (gold)" },
+      { type: "link", name: "secondaryCta", label: "Second button (outline)" },
+    ],
+  },
+  {
+    type: "group",
+    name: "media",
+    label: "Video and images",
+    fields: [
+      { type: "video", name: "desktopVideoUrl", label: "Desktop video (MP4)", folder: "hero", help: "Wide, about 1920 x 1080. Aim for under 5 MB: visitors download it every time." },
+      { type: "video", name: "desktopVideoWebmUrl", label: "Desktop video (WebM, optional and usually smaller)", folder: "hero" },
+      { type: "video", name: "mobileVideoUrl", label: "Mobile video", folder: "hero", help: "Upright, about 720 x 960 or 720 x 1280, under 2 MB. Phones only ever download this one." },
+      { type: "image", name: "desktopImageUrl", label: "Desktop fallback image", folder: "hero", help: "Shown while the video loads, on slow networks, when it cannot play, and to visitors who prefer less motion. If empty, a built-in picture is used." },
+      { type: "image", name: "mobileImageUrl", label: "Mobile fallback image", folder: "hero" },
+      { type: "image", name: "posterUrl", label: "Video poster (optional, otherwise the fallback image)", folder: "hero" },
+      { type: "text", name: "imageAlt", label: "Picture description for screen readers (leave empty if decorative)", maxLength: 140 },
+    ],
+  },
+  {
+    type: "group",
+    name: "playback",
+    label: "Playback",
+    fields: [
+      { type: "toggle", name: "autoplay", label: "Autoplay", half: true },
+      { type: "toggle", name: "loop", label: "Loop", half: true },
+      { type: "toggle", name: "muted", label: "Muted", half: true, help: "Browsers block autoplay with sound." },
+      { type: "toggle", name: "showControls", label: "Show video controls", half: true },
+      { type: "range", name: "speed", label: "Playback speed", min: 0.25, max: 2, step: 0.05, unit: "x", defaultValue: 1 },
+    ],
+  },
+  {
+    type: "group",
+    name: "layout",
+    label: "Size and position",
+    fields: [
+      { type: "select", name: "width", label: "Width", half: true, options: opts({ screen: "Full screen, edge to edge", wide: "Wide, with rounded frame" }) },
+      { type: "select", name: "height", label: "Height", half: true, options: opts({ full: "Whole screen", tall: "Tall (80%)", medium: "Medium (62%)" }) },
+      { type: "range", name: "focalX", label: "Desktop focus: left to right", min: 0, max: 100, unit: "%", defaultValue: 60, half: true },
+      { type: "range", name: "focalY", label: "Desktop focus: top to bottom", min: 0, max: 100, unit: "%", defaultValue: 60, half: true },
+      { type: "range", name: "mobileFocalX", label: "Mobile focus: left to right", min: 0, max: 100, unit: "%", defaultValue: 50, half: true },
+      { type: "range", name: "mobileFocalY", label: "Mobile focus: top to bottom", min: 0, max: 100, unit: "%", defaultValue: 100, half: true },
+      { type: "range", name: "zoom", label: "Crop closer", min: 1, max: 2, step: 0.05, unit: "x", defaultValue: 1 },
+    ],
+  },
+  {
+    type: "group",
+    name: "overlay",
+    label: "Dark overlay",
+    fields: [
+      { type: "color", name: "color", label: "Overlay colour", defaultValue: "#24150c", half: true },
+      { type: "range", name: "opacity", label: "Overlay strength", min: 0, max: 95, unit: "%", defaultValue: 38, half: true },
+      { type: "select", name: "gradientDirection", label: "Gradient, dark side first", half: true, options: opts({ right: "Left to right", left: "Right to left", bottom: "Top to bottom", top: "Bottom to top", none: "No gradient" }) },
+      { type: "range", name: "gradientIntensity", label: "Gradient strength", min: 0, max: 100, unit: "%", defaultValue: 78, half: true },
+      { type: "toggle", name: "vignette", label: "Darken the edges", half: true },
+      { type: "toggle", name: "textShadow", label: "Soft shadow behind text", half: true, help: "Improves contrast on bright footage." },
+    ],
+  },
+  {
+    type: "group",
+    name: "text_style",
+    label: "Text style",
+    fields: [
+      { type: "select", name: "align", label: "Alignment", half: true, options: opts({ left: "Left", center: "Centre", right: "Right" }) },
+      { type: "select", name: "animation", label: "Text animation", half: true, options: opts({ rise: "Rise in", fade: "Fade in", words: "Word by word", none: "None" }) },
+      { type: "select", name: "headingSize", label: "Heading size", half: true, options: opts({ large: "Large", medium: "Medium", small: "Small" }) },
+      { type: "select", name: "headingWeight", label: "Heading weight", half: true, options: opts({ "600": "Semi-bold", "500": "Medium", "700": "Bold" }) },
+      { type: "range", name: "lineHeight", label: "Heading line height", min: 0.9, max: 1.5, step: 0.02, defaultValue: 1.06, half: true },
+      { type: "select", name: "subtitleSize", label: "Subtitle size", half: true, options: opts({ medium: "Medium", small: "Small", large: "Large" }) },
+      { type: "select", name: "buttonStyle", label: "Button shape", half: true, options: opts({ rounded: "Rounded", pill: "Pill", square: "Square" }) },
+      { type: "range", name: "buttonSpacing", label: "Space between buttons", min: 4, max: 40, unit: "px", defaultValue: 14, half: true },
+    ],
+  },
+  {
+    type: "group",
+    name: "scene",
+    label: "3D book and gradient",
+    fields: [
+      { type: "toggle", name: "bookEnabled", label: "Show the 3D book over this background", half: true, help: "Best on images and gradients. The '3D animated book' background already includes it." },
+      { type: "toggle", name: "floatingObjects", label: "Floating study symbols", half: true },
+      { type: "toggle", name: "particles", label: "Dust in the light", half: true },
+      { type: "select", name: "quality", label: "3D quality", half: true, options: opts({ auto: "Automatic", low: "Light (older devices)", high: "High" }) },
+      { type: "color", name: "gradientFrom", label: "Gradient start", defaultValue: "#1a0f08", half: true },
+      { type: "color", name: "gradientVia", label: "Gradient middle", defaultValue: "#4a2c17", half: true },
+      { type: "color", name: "gradientTo", label: "Gradient end", defaultValue: "#8a5a24", half: true },
+      { type: "range", name: "gradientAngle", label: "Gradient angle", min: 0, max: 360, step: 5, unit: "°", defaultValue: 125, half: true },
+    ],
+  },
+  { type: "number", name: "sort_order", label: "Display order", step: 1, defaultValue: 0, half: true },
+];
+
 const classOpts = { source: "classes" as const };
 
 export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
+  homepage_banners: {
+    table: "homepage_banners",
+    title: "Homepage hero / video",
+    singular: "banner",
+    description: "The full-screen opening of the homepage: video, image, 3D book or gradient. Drag to reorder. With more than one live banner they play as a slideshow.",
+    previewPath: "/",
+    titleField: "name",
+    subtitleField: "background_type",
+    sortable: true,
+    defaults: { ...DEFAULT_BANNER, name: "", content: { ...DEFAULT_BANNER.content, heading: "", highlight: "" } },
+    fields: BANNER_FIELDS,
+    check: (r) => {
+      const out: string[] = [];
+      const media = (r.media ?? {}) as Record<string, unknown>;
+      if (r.background_type === "video" && !media.desktopVideoUrl && !media.desktopVideoWebmUrl && !media.mobileVideoUrl) out.push("Upload a video, or choose another background.");
+      if (r.background_type === "image" && !media.desktopImageUrl && !media.mobileImageUrl) out.push("Upload an image, or choose another background.");
+      if (r.starts_on && r.ends_on && String(r.ends_on) < String(r.starts_on)) out.push("'Show until' must be after 'Show from'.");
+      return out;
+    },
+  },
   courses: {
     table: "courses",
     title: "Courses",

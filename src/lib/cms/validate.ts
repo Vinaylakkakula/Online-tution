@@ -64,9 +64,10 @@ export function sanitize(fields: Field[], input: unknown, problems: string[] = [
         out[f.name] = s;
         break;
       }
+      case "video":
       case "image": {
         const s = str(v, 2000);
-        if (!isSafeImageUrl(s)) problems.push(`${label}: images must be uploaded or use an https:// address.`);
+        if (!isSafeImageUrl(s)) problems.push(`${label}: files must be uploaded or use an https:// address.`);
         out[f.name] = isSafeImageUrl(s) ? s : "";
         break;
       }
@@ -84,6 +85,17 @@ export function sanitize(fields: Field[], input: unknown, problems: string[] = [
             out[f.name] = n;
           }
         }
+        break;
+      }
+      case "range": {
+        const n = v === "" || v == null ? f.defaultValue : Number(v);
+        out[f.name] = Number.isFinite(n) ? Math.min(f.max, Math.max(f.min, n)) : f.defaultValue;
+        break;
+      }
+      case "color": {
+        const s = str(v, 7);
+        if (s && !/^#[0-9a-f]{6}$/i.test(s)) problems.push(`${label}: choose a colour.`);
+        out[f.name] = /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : f.defaultValue;
         break;
       }
       case "date": {

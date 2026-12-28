@@ -42,14 +42,14 @@ export function PreviewPanel({ path, open, onClose, nonce }: { path: string; ope
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Website preview">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-3">
         <div>
           <p className="font-display font-semibold text-ink">Preview (unpublished drafts)</p>
           <p className="text-xs text-ink-soft">Visitors cannot see these changes until you publish them.</p>
         </div>
         <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Device size">
           {DEVICES.map((d) => (
-            <button key={d.key} type="button" aria-pressed={device === d.key} onClick={() => setDevice(d.key)} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold", device === d.key ? "bg-white text-[#2453d6] shadow-sm" : "text-ink-soft")}>
+            <button key={d.key} type="button" aria-pressed={device === d.key} onClick={() => setDevice(d.key)} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold", device === d.key ? "bg-surface text-accent shadow-sm" : "text-ink-soft")}>
               <d.icon className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">{d.label}</span>
             </button>
           ))}
@@ -70,7 +70,7 @@ export function PreviewPanel({ path, open, onClose, nonce }: { path: string; ope
             src={src}
             title="Website preview"
             style={{ width, height: Math.max(300, boxHeight - 32) / scale, transform: `scale(${scale})`, transformOrigin: "top left" }}
-            className="absolute left-0 top-0 rounded-xl border-0 bg-white shadow-2xl"
+            className="absolute left-0 top-0 rounded-xl border-0 bg-surface shadow-2xl"
           />
         </div>
       </div>
