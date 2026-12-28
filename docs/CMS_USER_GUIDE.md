@@ -83,3 +83,24 @@ keep internal notes.
 
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
+
+## Homepage hero / video
+
+Admin > Website management > **Homepage hero / video**. Each entry is one banner.
+
+1. **Add banner** (or **Edit**). The preview on the right changes as you type; switch it between desktop, tablet and mobile.
+2. Choose the background: video, image, 3D animated book or gradient. The 3D book can also sit on top of an image or gradient.
+3. **Heading** is white and the **Highlighted words** follow it in gold.
+4. Upload a wide video for desktop and an upright one for phones. Always add fallback images: visitors see them while the
+   video loads, if it cannot play, and if they have asked their device for less motion.
+5. **Save draft** keeps your work private. **Publish** updates the website at once, with no deployment. If publishing fails, the
+   old banner stays.
+6. Drag banners by the handle to reorder them, or focus the handle and use the arrow keys. With two or more live banners they
+   rotate; set the timing under Homepage > Hero slideshow.
+
+Good files: desktop 1920 x 1080 and under 5 MB; mobile 720 x 960 or taller and under 2 MB; 8 to 15 seconds; no sound.
+
+## Selling a course online
+
+Admin > Pricing & discounts > plan > choose the **Course**, set the fee and billing period, switch on **Sell online**, publish.
+Watch payments, give or extend access and change the grace period under **Subscriptions & payments**.

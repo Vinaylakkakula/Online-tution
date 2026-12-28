@@ -1,56 +1,51 @@
 # Testing report
 
-Date: 18 December 2026. Environment: an isolated build workspace **without internet access**,
-so `npm install` (and therefore `next build`, `next dev`, ESLint and browser tests) could not
-be run there. What was and was not executed is listed honestly below.
+28 December 2026. The build workspace could not download npm packages and had no Supabase, Razorpay or Cloudflare account. So
+**`npm run build`, `npm run lint` and the real type check have not been run**, and nothing was tested against a live service. The GitHub
+check in `.github/workflows/ci.yml` runs all of them on the first push. Do not merge until it is green.
 
-## What was executed
+## Automated tests: 185 passed, 0 failed
 
-| Check | Result | How |
+| Suite | Result | What it covers |
 |---|---|---|
-| All 3 migrations apply on a clean PostgreSQL 16 database | **Passed** | Local Postgres with a small stand-in for Supabase's `auth`, `storage` and realtime schemas (`supabase/tests/00_supabase_stub.sql`) |
-| New migration is safe to run twice | **Passed** | Applied twice, no errors |
-| Every public table has RLS enabled | **Passed** | `pg_tables.rowsecurity` query |
-| Database permission and publishing tests | **39 / 39 passed** | `supabase/tests/10_rls_tests.sql` (impersonates anon, student, teacher and admin) |
-| CMS validation, pricing and role-routing logic | **52 / 52 passed** | `npm run test:cms` |
-| TypeScript check of the whole `src/` folder | **Passed (0 errors)** | `tsc --strict` with stand-in type declarations for third-party packages (React, Next.js, Supabase types were not installable) |
-| No trial / demo code left | **Passed** | Case-insensitive search for "trial" and "demo" in `src/`: 0 matches |
+| Database (`supabase/tests/run_local.sh`) | 93 / 93 | Real PostgreSQL 16, all migrations, new ones applied twice. Roles, CMS, subscriptions, renewal, expiry, grace, refunds, admin grants, audit, video queue, device limit |
+| Server (`npm run test:server`) | 33 / 33 | The real payment, webhook, upload, playback and job code against that database, with a stand-in for Razorpay and R2, and a real FFmpeg conversion |
+| CMS and hero logic (`npm run test:cms`) | 59 / 59 | Validation, pricing, redirects, banner safety, schedules, choice of video per device |
 
-Bugs found and fixed by these tests: the grading-protection and profile-protection triggers
-could not identify the caller (a student could have saved their own marks); a `Map` typing
-error in two CMS list views.
+The 39 database and 52 CMS checks from before this release still pass.
 
-## The 14 requested tests
+## Browser tests (Chrome, real page code; Next.js and Supabase replaced by stand-ins)
 
-| # | Test | Status |
-|---|---|---|
-| 1 | Change homepage heading → public homepage shows it | **Database level passed** (draft hidden from visitors, visible after publish). Page render not run. |
-| 2 | Upload homepage image → appears on site | **Storage permissions passed** (admin can upload; students cannot). Real upload/display **not run**. |
-| 3 | Change navigation labels → desktop and mobile update | Save/validation logic passed; **browser not run**. |
-| 4 | Add a course → appears on Courses page | **Database level passed** (new course hidden as draft, public after publish). |
-| 5 | Update course price → correct price shown | **Database level passed** (price change stays draft until publish, then public). Price display rules passed (`test:cms`). |
-| 6 | Disable a subject → disappears | **Passed** at database level, for visitors and signed-in students. |
-| 7 | Update About Us | Same publishing mechanism as test 1 (passed); unpublish-to-draft passed. Page render not run. |
-| 8 | Update contact information | Same mechanism as test 1; page render not run. |
-| 9 | Save as draft → not public | **Passed** (database). |
-| 10 | Publish → public | **Passed** (database), version history entry created. |
-| 11 | Refresh browser → still correct | Content is stored in Supabase, not in the browser. **Browser not run.** |
-| 12 | Another device/browser | As 11. **Not run.** |
-| 13 | Student/teacher cannot edit CMS | **Passed** (database refuses drafts, publishing and course edits; middleware also blocks `/admin`). |
-| 14 | All trial/demo promotions removed | **Passed** (code search, deleted `/demo`, admin Trials module, JSON demo store). |
+| Homepage hero | Result |
+|---|---|
+| Desktop downloads only the desktop video; phone only the mobile one; changes when the window crosses the breakpoint | Passed |
+| Autoplay, loop, muted, inline, playback speed, pause button | Passed |
+| Broken video, blocked autoplay, reduced motion, no WebGL: fallback image shown, never blank | Passed |
+| Autoplay off: visitor can start it | Passed |
+| Slideshow advances; 3D book opens, turns pages and freezes on pause | Passed |
+| Admin: edit with live preview, desktop and mobile, reorder, duplicate, publish | Passed |
 
-## Not run (needs your environment)
+| Payments and video screens | Result |
+|---|---|
+| Buy, cancel, renewal reminders off; invoice page; admin extend with reason; payments, log and settings tabs | Passed |
+| Player falls back from HLS to MP4, and stops with a message when access ends | Passed |
+| All 58 public, student, teacher and admin pages open without errors, and fit a 390 px phone without sideways scrolling | Passed (sample or empty data) |
+| Light and dark theme on homepage, student and admin billing pages | Checked by eye |
 
-- `npm install`, `npm run build`, `npm run lint`, real `npm run typecheck`
-- Opening the site in a browser: layout on mobile/tablet/desktop, images, console errors, broken links
-- Email OTP delivery (needs your SMTP settings) and sign-in for each role
-- Supabase Realtime refresh, cache revalidation on Vercel, Storage upload in a real project
+## Not tested
 
-### Suggested acceptance run (about 30 minutes, on a test Supabase project)
+- Real sign-in codes, real Razorpay test payment, real R2 upload from a browser, e-mail delivery, Supabase Realtime
+- Publishing on a deployed site (page cache refresh)
+- Cloudflare Workers hosting
+- Safari and Firefox, real phones, slow mobile networks, screen readers
+- Teacher, live class, test and assignment screens with real data: they open without errors, but were only seen empty
+- Load with many students
 
-1. `npm install && npm run typecheck && npm run build` – send me any errors.
-2. `DB=deepsiddhi_test ./supabase/tests/run_local.sh` on a computer with PostgreSQL.
-3. Register three accounts; make one admin, one teacher (see `supabase/docs/STAFF_ROLE_SETUP.md`).
-4. As admin, walk tests 1–10 in the Website management screens, checking the public site in a
-   private browser window after each publish, and on a phone (tests 3, 11, 12).
-5. Sign in as the student and the teacher and confirm `/admin` redirects them away (test 13).
+## Acceptance run on a test Supabase project (about an hour)
+
+1. Push the branch and wait for the green check.
+2. Follow `DEPLOYMENT_GUIDE.md` steps 2 to 4, 8 and 9 with test keys, on a preview address.
+3. Register a student, buy a plan, open a lesson, refund it, confirm the lesson closes.
+4. Upload a 200 MB lecture, turn Wi-Fi off and on during it, wait for "Protected video", play it on a phone.
+5. Edit and publish the hero; check it on a phone in a private window.
+6. Open every dashboard page once in light and dark.

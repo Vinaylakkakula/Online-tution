@@ -1,0 +1,27 @@
+name: Checks
+on:
+  push:
+    branches: ["feature/**"]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: ci, DB: deepsiddhi_test }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:cms
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: ./supabase/tests/run_local.sh | tee db.txt && ! grep -E "FAIL|ERROR" db.txt
+      - run: npm install --no-save esbuild && npm run test:server

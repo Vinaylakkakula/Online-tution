@@ -23,7 +23,7 @@ Update of 18 December 2026. Replaces the previous status note.
 
 ## Before going live (your actions)
 
-1. Apply the migration and configure Email OTP + SMTP (`docs/DEPLOYMENT.md` steps 2–3).
+1. Apply the migration and configure Email OTP + SMTP (`docs/DEPLOYMENT_GUIDE.md` steps 2–3).
 2. Set the Vercel environment variables and deploy.
 3. Run the build and the acceptance checks in `docs/TESTING_REPORT.md`.
 4. Replace starter content: contact details, fees, team, About text, logo.

@@ -16,6 +16,13 @@ Supabase > SQL Editor > run each file **in filename order** (skip any already ap
 3. `supabase/migrations/20261219000000_website_cms_and_portals.sql`
 4. `supabase/migrations/20261220000000_lms_recorded_live_notes_tests.sql`  ← new (Recorded lectures, Live classes, Notes categories, Bookmarks, CBT tests, Doubts & Calendar)
 
+5. `supabase/migrations/20261228000000_homepage_banners.sql`  ← new (homepage hero)
+6. `supabase/migrations/20261228010000_subscriptions_and_payments.sql`  ← new
+7. `supabase/migrations/20261228020000_video_pipeline_and_limits.sql`  ← new
+
+Apply 5 to 7 **before** deploying the new code. They only add things: the old site keeps working on the
+new database. What each table does is in `DATABASE_SETUP.md`.
+
 Or with the Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`.
 
 Migration 3 is safe to re-run. It:
@@ -48,18 +55,31 @@ Supabase > Authentication:
    Workspace SMTP with an app password, Brevo, Resend, Amazon SES, ...). Use a sender address
    on your own domain if possible so codes don't land in spam.
 4. **Rate Limits**: keep the defaults or raise "emails per hour" to suit the number of students.
-5. **URL Configuration**: Site URL = your live address (e.g. `https://deepsiddhi.vercel.app`).
+5. **URL Configuration**: Site URL = your live address (e.g. `https://www.your-domain.in`).
 6. Phone (SMS) sign-in is no longer used; you can disable the Phone provider.
 
-## 4. Vercel environment variables
+## 4. Hosting and environment variables
 
-Vercel > Project > Settings > Environment Variables (Production and Preview):
+The project is a standard Next.js 16 server application. Vercel's free Hobby plan is for
+non-commercial use, so do not run the business on it. Two sensible choices:
+
+- **Cloudflare Workers** (lowest cost). Cloudflare recommends its `vinext` tool for Next.js 16: run
+  `npx vinext check`, then `npx vinext init` on a branch. Cloudflare *Pages* suits static sites; this
+  one needs a server. **This has not been tried with this project yet**, so test sign-in, publishing and
+  checkout on the preview address first.
+- **Vercel Pro**, or any Node.js 22 server (`npm run build && npm start`). Runs without changes.
+
+Set the variables from `.env.example`. The first two are required; the rest switch features on:
 
 | Name | Required | Notes |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase > Project Settings > API |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | the anon / publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | optional | enables "Add teacher/student" in the Admin Panel. Server only. |
+| `SUPABASE_SERVICE_ROLE_KEY` | for payments, video, jobs | also enables "Add teacher/student". Server only. |
+| `SITE_URL`, `CRON_SECRET` | for jobs | see step 8 |
+| `RAZORPAY_*` | for online payment | see step 9 |
+| `R2_*` | for large private videos | see `VIDEO_PROCESSING_GUIDE.md` |
+| `BREVO_API_KEY`, `EMAIL_FROM` | optional | e-mails payment and expiry notices |
 | `REVALIDATE_SECRET` | optional | only for the `/api/revalidate` webhook |
 
 Remove variables the new code no longer uses (e.g. `VIDEO_PROVIDER`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME`).
@@ -67,8 +87,8 @@ Remove variables the new code no longer uses (e.g. `VIDEO_PROVIDER`, `NEXT_PUBLI
 ## 5. Deploy
 
 Push the code to the Git repository connected to Vercel (or `vercel --prod`). Vercel runs
-`npm install` and `npm run build`. Dependencies were reduced from 35 to 9, so the lock file
-will be refreshed on the first install; commit the updated `package-lock.json` afterwards.
+`npm install` and `npm run build`. This release adds no npm packages. The GitHub check
+"Checks" (`.github/workflows/ci.yml`) runs the type check, lint, build and every test; merge only when it is green.
 
 ## 6. First administrator and content
 
@@ -83,6 +103,35 @@ will be refreshed on the first install; commit the updated `package-lock.json` a
 Publishing from the Admin Panel already refreshes the site. Only if content is changed
 directly in the database: create a Supabase Database Webhook on `site_content` (and other CMS
 tables) that POSTs to `https://<site>/api/revalidate` with header `x-revalidate-secret`.
+
+## 8. Scheduled jobs (free, inside Supabase)
+
+Database > Extensions: enable `pg_cron` and `pg_net`. Then in the SQL Editor, with your address and `CRON_SECRET`:
+
+```sql
+select cron.schedule('lms-hourly', '7 * * * *', $$ select net.http_post(
+  url := 'https://YOUR-SITE/api/cron/hourly', headers := '{"Authorization":"Bearer YOUR_CRON_SECRET"}'::jsonb) $$);
+select cron.schedule('lms-daily', '30 3 * * *', $$ select net.http_post(
+  url := 'https://YOUR-SITE/api/cron/daily', headers := '{"Authorization":"Bearer YOUR_CRON_SECRET"}'::jsonb) $$);
+```
+
+Hourly: recovers payments whose webhook was lost, sends queued e-mail, clears abandoned uploads.
+Daily (9:00 AM India time): renewal reminders 7, 3 and 1 day before the end. If a job is late or fails, access
+still ends on time, because the database checks the end date on every read.
+
+## 9. Razorpay, in test mode first
+
+1. Razorpay Dashboard, **Test Mode** > API Keys: copy the `rzp_test_` key and secret into the variables.
+2. Webhooks > Add: `https://YOUR-SITE/api/webhooks/razorpay`, choose a secret (also `RAZORPAY_WEBHOOK_SECRET`), and
+   tick `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`.
+3. Payments must be captured automatically: check Settings > Payment capture.
+4. Admin > Pricing & discounts: open a plan, choose its course, switch on **Sell online**, publish.
+5. As a student, buy it with a Razorpay test card. Check: course active, invoice present, Admin > Subscriptions
+   & payments shows it. Then refund it in Razorpay and check that access ends.
+6. Going live charges real money: put in the `rzp_live_` keys **and** set `RAZORPAY_ALLOW_LIVE=true`.
+
+Refunds are made in Razorpay and appear in the LMS by themselves. Automatic card charging (Razorpay
+Subscriptions / e-mandates) is not used: students get reminders and pay each renewal.
 
 ## Rolling back
 

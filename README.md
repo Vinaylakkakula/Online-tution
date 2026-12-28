@@ -13,9 +13,27 @@ Public website for Classes 6–10, a complete **Website CMS** in the Admin Panel
 
 The free trial / free demo model has been removed completely (pages, buttons, admin module, data store and wording).
 
+## New in this release
+
+- **Cinematic homepage hero**, run entirely from Admin > Homepage hero / video: video, image, 3D book or gradient; separate
+  desktop and mobile files; fallback images; overlay, text, buttons, scheduling, slideshow, drafts and live preview.
+- **Chocolate, gold and cream design** with light and dark themes; brand colours and heading font editable in Admin.
+- **Course-wise subscriptions** with Razorpay (test mode first), invoices, refunds, admin grants with reasons, and a change log.
+- **Private course video**: resumable uploads up to 5 GB to Cloudflare R2, a self-hosted FFmpeg worker, HLS in up to four
+  qualities, access checked for every playback, device limit and watermark.
+
+| Read this | For |
+|---|---|
+| `docs/DEPLOYMENT_GUIDE.md` | Going live, step by step |
+| `docs/DATABASE_SETUP.md` | Migrations, tables and access rules |
+| `docs/VIDEO_PROCESSING_GUIDE.md` | R2 bucket and the video worker |
+| `docs/FREE_SERVICES.md`, `docs/COST_ESTIMATE.md` | Free limits and monthly cost |
+| `docs/SECURITY_CHECKLIST.md`, `docs/TESTING_REPORT.md` | What is protected, and what was and was not tested |
+| `docs/CMS_USER_GUIDE.md` | Everyday website editing |
+
 ## Technology
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, Realtime) · Lucide icons · Sonner toasts.
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, Realtime) · Lucide icons · Sonner toasts · WebGL2 for the 3D book (own code, no library) · Razorpay REST · Cloudflare R2 · FFmpeg.
 
 ## How content flows
 
@@ -33,7 +51,7 @@ Admin edits ──► cms_drafts (private) ──Preview──► /api/preview (
 - Pages are cached (ISR, 5-minute safety refresh) and rebuilt **immediately** on publish by a server-side `revalidatePath`. Visitors who already have a page open get it refreshed through Supabase Realtime.
 - If an operation fails, the admin sees the real error; success messages are shown only after the database confirms.
 
-See `docs/CMS_USER_GUIDE.md` for the admin guide and `docs/DEPLOYMENT.md` for setup.
+See `docs/CMS_USER_GUIDE.md` for the admin guide and `docs/DEPLOYMENT_GUIDE.md` for setup.
 
 ## Project structure
 
@@ -72,8 +90,9 @@ sign-in areas are closed. Use a separate Supabase project for development and te
 npm run typecheck     # TypeScript
 npm run lint          # ESLint
 npm run build         # production build
-npm run test:cms      # 52 CMS logic checks
-DB=deepsiddhi_test ./supabase/tests/run_local.sh   # 39 database permission checks (local Postgres only)
+npm run test:cms      # 59 CMS and hero checks
+DB=deepsiddhi_test ./supabase/tests/run_local.sh   # 93 database checks (local Postgres only)
+npm install --no-save esbuild && DB=deepsiddhi_test npm run test:server   # 33 payment, upload and playback checks (after the line above; needs FFmpeg)
 ```
 
 `next.config.ts` keeps `typescript.ignoreBuildErrors: true` from the original project so a
@@ -90,6 +109,7 @@ type-only issue cannot block a deployment; run `npm run typecheck` before each r
 
 ## Known limits
 
-- Fees are recorded manually; no online payment gateway is connected.
+- Cash and transfer fees are still recorded by hand under Fees; online payments are separate and automatic.
+- Subscriptions renew when the student pays again. Cards are not charged automatically.
 - Live classes use the meeting link stored in the timetable (Google Meet, Zoom, etc.).
-- Legacy tables from the original schema (lessons, tests, live_classes, community_posts, payments) are kept and secured but have no screens in this version.
+- Not built yet: certificates with QR check, coupons, bundles, referrals, parent portal, support tickets, forums beyond doubts, streaks and goals, WhatsApp.
