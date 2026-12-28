@@ -12,7 +12,7 @@ const AREAS: { prefix: string; allowed: (role: string) => boolean }[] = [
 
 function toLogin(request: NextRequest, reason?: string) {
   const url = new URL("/login", request.url);
-  url.searchParams.set("redirect", request.nextUrl.pathname);
+  url.searchParams.set("redirect", request.nextUrl.pathname + request.nextUrl.search);
   if (reason) url.searchParams.set("reason", reason);
   return NextResponse.redirect(url);
 }

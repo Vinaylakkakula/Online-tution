@@ -13,7 +13,7 @@ export function homeForRole(role?: string | null): string {
 /** Only allow same-site relative redirects that the role may open. */
 export function safeRedirect(target: string | null | undefined, role?: string | null): string {
   const home = homeForRole(role);
-  if (!target || !target.startsWith("/") || target.startsWith("//")) return home;
+  if (!target || !/^\/(?![\\/])/.test(target)) return home; // also refuses "/\\host", which browsers read as "//host"
   if (target.startsWith("/admin") && !isAdminRole(role)) return home;
   if (target.startsWith("/teacher") && !isTeacherRole(role)) return home;
   if (target.startsWith("/dashboard") && role !== "student") return home;
