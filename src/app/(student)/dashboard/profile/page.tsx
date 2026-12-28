@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { isMobileNumber } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/context/auth-context";
 import { Btn, Field, Loading, PageHeader, Panel, inputCls } from "@/components/portal/ui";
@@ -17,10 +18,10 @@ export default function StudentProfile() {
 
   async function save() {
     if (form.full_name.trim().length < 2) return toast.error("Enter your name.");
-    const phoneOk = (v: string) => !v || /^\+?[0-9 ()-]{6,20}$/.test(v);
-    if (!phoneOk(form.phone) || !phoneOk(form.guardian_phone)) return toast.error("Check the phone numbers.");
+    if (!isMobileNumber(form.phone)) return toast.error("Enter your 10-digit phone number.");
+    if (form.guardian_phone && !isMobileNumber(form.guardian_phone)) return toast.error("Check the parent or guardian's phone number.");
     setBusy(true);
-    const { error } = await createClient().from("profiles").update({ full_name: form.full_name.trim(), phone: form.phone.trim() || null, guardian_name: form.guardian_name.trim() || null, guardian_phone: form.guardian_phone.trim() || null }).eq("id", user!.id);
+    const { error } = await createClient().from("profiles").update({ full_name: form.full_name.trim(), phone: form.phone.trim(), guardian_name: form.guardian_name.trim() || null, guardian_phone: form.guardian_phone.trim() || null }).eq("id", user!.id);
     setBusy(false);
     if (error) return toast.error(error.message);
     await refreshProfile();
@@ -35,7 +36,7 @@ export default function StudentProfile() {
           <Field label="Full name"><input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className={inputCls} /></Field>
           <Field label="E-mail (login)" help="Contact the school office to change your login e-mail."><input value={user.email ?? ""} disabled className={inputCls} /></Field>
           <Field label="Class" help="Your class is updated by the school office."><input value={user.class_level ?? "Not set"} disabled className={inputCls} /></Field>
-          <Field label="Phone"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
+          <Field label="Phone number"><input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
           <Field label="Parent / guardian name"><input value={form.guardian_name} onChange={(e) => setForm({ ...form, guardian_name: e.target.value })} className={inputCls} /></Field>
           <Field label="Parent / guardian phone"><input value={form.guardian_phone} onChange={(e) => setForm({ ...form, guardian_phone: e.target.value })} className={inputCls} /></Field>
         </div>

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/hero/hero.css";
+@import "../components/motion/motion.css";
 
 @theme {
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -113,6 +114,7 @@ details[open] .faq-chevron { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;

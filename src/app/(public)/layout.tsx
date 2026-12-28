@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { PreviewBanner } from "@/components/site/preview-banner";
 import { RealtimeRefresh } from "@/components/site/realtime-refresh";
+import { MotionLayer } from "@/components/motion/motion-layer";
 import { getSiteChrome, isPreview } from "@/lib/cms/queries";
 
 // Public pages are cached and rebuilt when content is published (see lib/cms/actions.ts).
@@ -19,6 +20,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </main>
       <SiteFooter footer={footer} settings={settings} contact={contact} />
       {!preview && <RealtimeRefresh />}
+      <MotionLayer />
     </>
   );
 }

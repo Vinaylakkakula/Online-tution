@@ -14,14 +14,14 @@ const TONE_HEX: Record<string, string> = {
 export function SubjectCard({ subject, courseCount }: { subject: Subject; courseCount?: number }) {
   const tone = toneFor(subject.colour);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-surface p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <article data-glow="" className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-surface p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <SubjectBlob tone={TONE_HEX[subject.colour] ?? TONE_HEX.blue} className="pointer-events-none absolute -right-6 -top-6 h-32 w-32" />
       {subject.image_url ? (
         <div className="relative h-16 w-16 overflow-hidden rounded-2xl">
           <CmsImage src={subject.image_url} alt="" sizes="64px" className="object-cover" />
         </div>
       ) : (
-        <span className={cn("grid h-14 w-14 place-items-center rounded-2xl text-white shadow-md", tone.bg)}>
+        <span className={cn("m-icon grid h-14 w-14 place-items-center rounded-2xl text-white shadow-md", tone.bg)}>
           <CmsIcon name={subject.icon} className="h-7 w-7" />
         </span>
       )}
@@ -50,10 +50,10 @@ export function CourseCard({ course, subjects, index = 0 }: { course: Course; su
     .map((id) => subjects?.find((s) => s.id === id)?.title)
     .filter(Boolean) as string[];
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-surface shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <article data-glow="" className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-surface shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <div className={cn("relative h-40 overflow-hidden", tone.soft)}>
         {course.thumbnail_url ? (
-          <CmsImage src={course.thumbnail_url} alt={course.image_alt || course.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+          <CmsImage src={course.thumbnail_url} alt={course.image_alt || course.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
         ) : (
           <div className="absolute inset-0 grid place-items-center">
             <div className="absolute inset-0 bg-dots opacity-70" aria-hidden="true" />
@@ -104,8 +104,9 @@ export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTi
   const p = planPrice(plan);
   return (
     <article
+      data-glow=""
       className={cn(
-        "relative flex h-full flex-col rounded-2xl border bg-surface p-7 shadow-sm",
+        "relative flex h-full flex-col rounded-2xl border bg-surface p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-lg",
         plan.is_featured ? "border-accent shadow-xl shadow-brown-900/10 ring-4 ring-accent/10" : "border-slate-100"
       )}
     >
@@ -154,7 +155,7 @@ export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTi
 
 export function TestimonialCard({ t }: { t: Testimonial }) {
   return (
-    <figure className="flex h-full flex-col rounded-2xl border border-slate-100 bg-surface p-7 shadow-sm">
+    <figure data-glow="" className="flex h-full flex-col rounded-2xl border border-slate-100 bg-surface p-7 shadow-sm">
       <Quote className="h-8 w-8 text-plum/40" aria-hidden="true" />
       {t.rating ? (
         <div className="mt-3 flex gap-0.5" aria-label={`${t.rating} out of 5 stars`}>
@@ -184,7 +185,7 @@ export function TestimonialCard({ t }: { t: Testimonial }) {
 export function TeamCard({ m, index = 0 }: { m: TeamMember; index?: number }) {
   const tone = toneAt(index);
   return (
-    <article className="flex h-full flex-col items-center rounded-2xl border border-slate-100 bg-surface p-6 text-center shadow-sm">
+    <article data-glow="" className="flex h-full flex-col items-center rounded-2xl border border-slate-100 bg-surface p-6 text-center shadow-sm">
       <div className={cn("relative h-28 w-28 overflow-hidden rounded-full ring-8", tone.ring, tone.soft)}>
         {m.photo_url ? (
           <CmsImage src={m.photo_url} alt={m.full_name} sizes="112px" className="object-cover" />

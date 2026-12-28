@@ -69,6 +69,26 @@ export async function fileUrl(path: string): Promise<string> {
   return data.signedUrl;
 }
 
+/** Opens a private file in a new tab. The tab opens at once: phones block tabs that open after a wait. */
+export async function openLearningFile(path: string): Promise<void> {
+  const tab = window.open("", "_blank");
+  try {
+    const url = await fileUrl(path);
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(url);
+    } else window.location.assign(url);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
+/** Clears out a file that nothing points to any more. Never worth stopping anyone for. */
+export async function removeLearningFile(path: string): Promise<void> {
+  await createClient().storage.from("learning-materials").remove([path]);
+}
+
 const FILE_TYPES = [
   "application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain",
   "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

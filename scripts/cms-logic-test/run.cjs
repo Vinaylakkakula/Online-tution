@@ -57,6 +57,20 @@ ok(coursePrice({ price: 0, discounted_price: null, fee_period: 'month' }).label 
 // Role routing
 ok(homeForRole('faculty') === '/teacher' && homeForRole('admin') === '/admin' && homeForRole('student') === '/dashboard', 'role home pages');
 ok(safeRedirect('/admin/website', 'student') === '/dashboard' && safeRedirect('https://evil.com', 'admin') === '/admin' && safeRedirect('//evil.com', 'admin') === '/admin', 'redirects cannot escalate or leave the site');
+// Pasted question papers and phone numbers
+const { parseQuestions, questionProblem } = require('./.build/parse-questions.js');
+const { isMobileNumber } = require('./.build/phone.js');
+{
+  const q = parseQuestions('Unit test, Class 7\n1. What is 7 x 8?\nA) 54\nB) 56\nC) 63\nD) 48\nAnswer: B\nExplanation: 7 eights are 56\n\nQ2) Capital of India (a) Mumbai\n(a) Mumbai (b) New Delhi (c) Chennai (d) Pune\nAns. (b)\n3. Which are true?\n1. The sun is a star\n2. The moon is a star\na. Only 1\n*b. Only 2\nc. Both\nd. None of\n   these');
+  ok(q.length === 3 && q[0].text === 'What is 7 x 8?' && q[0].correct === 1 && q[0].explanation === '7 eights are 56', 'pasted question, options, answer and explanation are read');
+  ok(q[1].options.join('|') === 'Mumbai|New Delhi|Chennai|Pune' && q[1].correct === 1, 'options on one line are separated');
+  ok(q[2].text.includes('2. The moon is a star') && q[2].options.length === 4 && q[2].correct === 1 && q[2].options[3] === 'None of these', 'numbered statements inside a question do not start a new one');
+  const k = parseQuestions('1. One?\nA. x\nB. y\n2. Two?\nA. x\nB. y\nAnswer key\n1-B, 2-A');
+  ok(k[0].correct === 1 && k[1].correct === 0, 'an answer key at the end is used');
+  ok(questionProblem(parseQuestions('1. One?\nA. x\nB. y')[0]) === 'Choose the right answer' && /option/.test(questionProblem(parseQuestions('1. Explain gravity')[0])), 'a question with no answer or options is held back');
+  ok(parseQuestions('hello\nthere').length === 0 && parseQuestions('').length === 0, 'text without questions gives none');
+  ok(isMobileNumber('98765 43210') && isMobileNumber('+91 98765-43210') && !isMobileNumber('') && !isMobileNumber('12345') && !isMobileNumber('98765abcde'), 'phone numbers need 10 digits');
+}
 // Homepage hero banners
 const { normaliseBanner, activeBanners, heroSources, DEFAULT_BANNER } = require('./.build/hero.js');
 const bannerCfg = COLLECTION_CONFIGS.homepage_banners;

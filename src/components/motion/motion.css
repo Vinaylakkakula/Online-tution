@@ -1,0 +1,80 @@
+/* Movement for the website and dashboards, imported by app/globals.css.
+   Names start with m-. The reduced-motion rule in globals.css switches all of it off. */
+:root { --m-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* Sections and cards arrive as you scroll (see motion-layer.tsx) */
+[data-reveal="wait"] { opacity: 0; }
+[data-reveal="in"] { animation: m-rise 0.75s var(--m-ease) var(--m-delay, 0ms) backwards; }
+@keyframes m-rise { from { opacity: 0; transform: translateY(30px) scale(0.985); } }
+
+/* Step 1 to 2 to 3: the line draws itself */
+.m-line { height: 2px; flex: 1; border-radius: 2px; transform-origin: left; background: linear-gradient(90deg, var(--color-gold-deep), color-mix(in srgb, var(--color-gold) 25%, transparent)); }
+[data-reveal="wait"] .m-line { transform: scaleX(0); }
+[data-reveal="in"] .m-line { animation: m-draw 0.9s ease-out calc(var(--m-delay, 0ms) + 0.35s) backwards; }
+@keyframes m-draw { from { transform: scaleX(0); } }
+
+/* Icons and step numbers settle just after their card */
+[data-reveal="in"] .m-pop { animation: m-pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--m-delay, 0ms) + 0.2s) backwards; }
+@keyframes m-pop { from { opacity: 0; transform: scale(0.6); } }
+
+/* A soft gold light follows the pointer over cards */
+[data-glow] { position: relative; }
+@media (hover: hover) {
+  [data-glow]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.35s; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--color-gold) 20%, transparent), transparent 70%); }
+  [data-glow]:hover::after { opacity: 1; }
+  [data-glow]:hover .m-icon { transform: rotate(-6deg) scale(1.08); }
+}
+.m-icon { transition: transform 0.35s var(--m-ease); }
+
+/* A glint crosses gold buttons on hover */
+.m-sheen, .hero-primary { position: relative; overflow: hidden; }
+.m-sheen::before, .hero-primary::before { content: ""; position: absolute; inset: 0; transform: translateX(-110%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent); pointer-events: none; }
+.m-sheen:hover::before, .hero-primary:hover::before { transform: translateX(110%) skewX(-18deg); transition: transform 0.7s ease; }
+
+/* Reading progress, and the hero easing away, driven by the scrollbar itself where supported */
+.m-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .m-progress { display: block; position: fixed; inset: 0 0 auto; z-index: 50; height: 3px; transform-origin: left; background: linear-gradient(90deg, var(--color-gold-deep), var(--color-gold)); animation: m-progress linear both; animation-timeline: scroll(root); pointer-events: none; }
+    .hero-banner:not([data-device]) .hero-inner { animation: m-hero-leave linear both; animation-timeline: scroll(root); animation-range: 15svh 95svh; }
+  }
+}
+@keyframes m-progress { from { transform: scaleX(0); } }
+@keyframes m-hero-leave { to { opacity: 0.15; transform: translateY(70px); } }
+
+/* Page titles, the phone menu, FAQ answers, the sign-in card */
+.m-title > * { animation: m-lift 0.7s var(--m-ease) backwards; }
+.m-title > :nth-child(2) { animation-delay: 70ms; }
+.m-title > :nth-child(n + 3) { animation-delay: 140ms; }
+@keyframes m-lift { from { transform: translateY(18px); } }
+#mobile-menu { animation: m-menu 0.28s var(--m-ease); }
+@keyframes m-menu { from { opacity: 0; transform: translateY(-10px); } }
+#mobile-menu nav > * { animation: m-rise 0.4s var(--m-ease) backwards; }
+#mobile-menu nav > :nth-child(2) { animation-delay: 35ms; }
+#mobile-menu nav > :nth-child(3) { animation-delay: 70ms; }
+#mobile-menu nav > :nth-child(4) { animation-delay: 105ms; }
+#mobile-menu nav > :nth-child(5) { animation-delay: 140ms; }
+#mobile-menu nav > :nth-child(n + 6) { animation-delay: 175ms; }
+.faq-chevron { transition-duration: 0.3s; }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.32s var(--m-ease), opacity 0.25s, content-visibility 0.32s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+}
+.m-card-in { animation: m-rise 0.6s var(--m-ease) backwards; }
+
+/* Dashboards: quick and quiet */
+.m-page { animation: m-page 0.32s ease-out backwards; }
+@keyframes m-page { from { opacity: 0; transform: translateY(8px); } }
+.m-fade { animation: m-fade 0.2s ease-out; }
+@keyframes m-fade { from { opacity: 0; } }
+.m-dialog { animation: m-dialog 0.28s var(--m-ease); }
+@keyframes m-dialog { from { opacity: 0; transform: translateY(24px) scale(0.98); } }
+.m-drop { animation: m-drop 0.2s var(--m-ease); transform-origin: top right; }
+@keyframes m-drop { from { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+.m-popup { animation: m-popup 0.5s cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes m-popup { from { opacity: 0; transform: translateX(60px) scale(0.96); } }
+@media (max-width: 639px) { @keyframes m-popup { from { opacity: 0; transform: translateY(-40px) scale(0.96); } } }
+.m-ring { animation: m-ring 1s ease-in-out 0.2s 2; transform-origin: 50% 10%; }
+@keyframes m-ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 35% { transform: rotate(-13deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-5deg); } }
+.m-badge { animation: m-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }

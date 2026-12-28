@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/utils";
 import { Badge, Btn, Empty, ErrorNote, Loading, inputCls } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
+import { useNoticeReload } from "@/components/portal/notification-center";
 import { currentUserId, fetchBatches, fetchSubjectsOptions } from "./data";
 
 type ReplyRow = {
@@ -49,6 +50,8 @@ export function CommunityManager() {
       : [];
     return { posts, replies, batches, subjects, authors };
   });
+
+  useNoticeReload(["doubt"], data.reload, Object.values(replyDrafts).some(Boolean));
 
   async function sendReply(postId: string) {
     const text = (replyDrafts[postId] ?? "").trim();

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/utils";
 import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, PageHeader, inputCls } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
+import { useNoticeReload } from "@/components/portal/notification-center";
 import { fetchSubjectsOptions } from "@/components/academics/data";
 import { loadStudentBase } from "../shared";
 
@@ -48,6 +49,8 @@ export default function StudentCommunityPage() {
     return { ...base, posts, replies, subjects };
   });
 
+  useNoticeReload(["doubt"], reload, !!form || Object.values(replyDrafts).some(Boolean));
+
   async function createPost() {
     if (!form || !data) return;
     if (form.title.trim().length < 4 || form.content.trim().length < 5) {
@@ -66,7 +69,7 @@ export default function StudentCommunityPage() {
         post_type: "doubt",
       });
       if (err) throw err;
-      toast.success("Doubt posted! Your teachers will reply soon.");
+      toast.success("Doubt posted. Your teacher has been notified.");
       setForm(null);
       void reload();
     } catch (e) {

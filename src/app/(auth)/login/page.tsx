@@ -37,7 +37,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
+    <div className="m-card-in rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
       <h1 className="font-display text-3xl font-semibold text-ink">Sign in</h1>
       <p className="mt-2 text-ink-soft">Students, teachers and staff sign in with their e-mail address. No password needed.</p>
       <div className="mt-7">

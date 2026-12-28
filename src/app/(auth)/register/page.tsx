@@ -7,10 +7,10 @@ import { LoaderCircle } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { homeForRole } from "@/lib/auth/roles";
 import { CLASS_LEVELS } from "@/lib/cms/types";
+import { isMobileNumber } from "@/lib/phone";
 import { OtpStep, authButton, authInput } from "@/components/auth/otp-step";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\+?[0-9 ()-]{6,20}$/;
 
 export default function RegisterPage() {
   const { requestOtp, verifyOtp, configured } = useAuth();
@@ -25,7 +25,7 @@ export default function RegisterPage() {
   const metadata = () => ({
     full_name: form.full_name.trim(),
     class_level: form.class_level,
-    phone: form.phone.trim() || undefined,
+    phone: form.phone.trim(),
     guardian_name: form.guardian_name.trim() || undefined,
     guardian_phone: form.guardian_phone.trim() || undefined,
   });
@@ -37,8 +37,9 @@ export default function RegisterPage() {
     if (form.full_name.trim().length < 2) errs.full_name = "Enter the student's full name.";
     if (!EMAIL_RE.test(form.email.trim())) errs.email = "Enter a valid e-mail address.";
     if (!form.class_level) errs.class_level = "Choose the student's class.";
-    if (form.phone && !PHONE_RE.test(form.phone)) errs.phone = "Enter a valid phone number.";
-    if (form.guardian_phone && !PHONE_RE.test(form.guardian_phone)) errs.guardian_phone = "Enter a valid phone number.";
+    if (!form.phone.trim()) errs.phone = "Enter a phone number.";
+    else if (!isMobileNumber(form.phone)) errs.phone = "Enter a valid 10-digit phone number.";
+    if (form.guardian_phone && !isMobileNumber(form.guardian_phone)) errs.guardian_phone = "Enter a valid 10-digit phone number.";
     if (!form.consent) errs.consent = "A parent or guardian must agree before registering.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -52,7 +53,7 @@ export default function RegisterPage() {
   const fieldError = (k: string) => errors[k] && <span className="mt-1 block text-xs font-medium text-red-600">{errors[k]}</span>;
 
   return (
-    <div className="rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
+    <div className="m-card-in rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
       <h1 className="font-display text-3xl font-semibold text-ink">Student registration</h1>
       <p className="mt-2 text-ink-soft">Create a student account for Classes 6 to 10. We will verify the e-mail address with a one-time code.</p>
       <div className="mt-7">
@@ -82,8 +83,8 @@ export default function RegisterPage() {
                 {fieldError("class_level")}
               </label>
               <label className="block text-sm font-semibold text-ink">
-                Phone (optional)
-                <input type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" className={authInput} aria-invalid={!!errors.phone} />
+                Phone number
+                <input type="tel" required inputMode="tel" placeholder="98765 43210" value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" className={authInput} aria-invalid={!!errors.phone} />
                 {fieldError("phone")}
               </label>
             </div>

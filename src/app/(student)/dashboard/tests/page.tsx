@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, FileCheck2, Flag, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, FileCheck2, FileText, Flag, Trophy, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/utils";
 import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
+import { openLearningFile } from "@/components/academics/data";
+import { useNoticeReload } from "@/components/portal/notification-center";
 import { loadStudentBase } from "../shared";
 
 type TestRow = {
@@ -21,6 +23,9 @@ type TestRow = {
   passing_marks: number;
   status: string;
   show_results_immediately: boolean;
+  question_paper_path: string | null;
+  question_paper_name: string | null;
+  question_count: number;
   created_at: string;
 };
 
@@ -84,11 +89,14 @@ export default function StudentTestsPage() {
     const base = await loadStudentBase();
     const s = createClient();
     const [tests, attempts] = await Promise.all([
-      s.from("tests").select("id,batch_id,subject_id,title,description,category,total_marks,duration_minutes,passing_marks,status,show_results_immediately,created_at").neq("status", "draft").order("created_at", { ascending: false }).then((r) => must(r) as TestRow[]),
+      s.from("tests").select("id,batch_id,subject_id,title,description,category,total_marks,duration_minutes,passing_marks,status,show_results_immediately,question_paper_path,question_paper_name,question_count,created_at").neq("status", "draft").order("created_at", { ascending: false }).then((r) => must(r) as TestRow[]),
       s.from("test_attempts").select("id,test_id,score,total_marks,percentage,submitted_at").eq("student_id", base.me).order("submitted_at", { ascending: false }).then((r) => must(r) as AttemptRow[]),
     ]);
     return { ...base, tests, attempts };
   });
+  useNoticeReload(["test"], reload);
+
+  const openPaper = (path: string) => openLearningFile(path).catch((e) => toast.error(e instanceof Error ? e.message : "Could not open the question paper."));
 
   const [runner, setRunner] = useState<RunnerPayload | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
@@ -220,6 +228,7 @@ export default function StudentTestsPage() {
 
   if (runner) {
     const q = runner.questions[idx];
+    const paper = data?.tests.find((t) => t.id === runner.test.id)?.question_paper_path;
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
@@ -227,7 +236,8 @@ export default function StudentTestsPage() {
             <p className="text-xs font-semibold text-ink-soft">{runner.test.category || "CBT Exam"}</p>
             <h1 className="font-display text-lg font-semibold text-ink">{runner.test.title}</h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {paper && <Btn variant="secondary" onClick={() => openPaper(paper)}><FileText className="h-4 w-4" /> Question paper</Btn>}
             <span className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold ${timeLeft < 60 ? "bg-red-50 text-red-600" : "bg-accent-soft text-accent"}`}>
               <Clock className="h-4 w-4" /> {fmtCountdown(timeLeft)}
             </span>
@@ -327,7 +337,7 @@ export default function StudentTestsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Tests & CBT exams" description="Attempt timed chapter quizzes and mock tests, and view your graded scorecards." />
+      <PageHeader title="Tests & quizzes" description="Open question papers, take timed tests, and see your scores." />
 
       {error ? (
         <ErrorNote message={error} onRetry={reload} />
@@ -352,9 +362,19 @@ export default function StudentTestsPage() {
                     <p className="text-xs text-ink-soft">{t.duration_minutes} mins · {t.total_marks} marks · Pass: {t.passing_marks}</p>
                     {t.description && <p className="text-sm text-ink-soft">{t.description}</p>}
                   </div>
-                  <Btn onClick={() => startTest(t)} loading={startingId === t.id}>
-                    {latest ? "Retake test" : "Start test"}
-                  </Btn>
+                  <div className="grid gap-2">
+                    {t.question_paper_path && (
+                      <Btn variant={t.question_count ? "secondary" : "primary"} onClick={() => openPaper(t.question_paper_path!)}>
+                        <FileText className="h-4 w-4" /> Open question paper
+                      </Btn>
+                    )}
+                    {t.question_count > 0 && (
+                      <Btn onClick={() => startTest(t)} loading={startingId === t.id}>
+                        {latest ? "Retake test" : "Start test"}
+                      </Btn>
+                    )}
+                    {!t.question_count && !t.question_paper_path && <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-center text-sm text-ink-soft">Your teacher is still adding questions.</p>}
+                  </div>
                 </li>
               );
             })}

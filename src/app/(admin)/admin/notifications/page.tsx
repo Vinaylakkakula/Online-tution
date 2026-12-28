@@ -33,7 +33,7 @@ export default function NotificationsPage() {
       const me = await currentUserId();
       const { error } = await createClient().from("announcements").insert({ title: form.title.trim(), content: form.content.trim(), target_audience: form.target_audience, batch_id: form.target_audience === "batch" ? form.batch_id : null, priority: form.priority, expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null, created_by: me, is_active: true });
       if (error) throw error;
-      toast.success("Notification posted. Recipients see it on their dashboard.");
+      toast.success("Notification posted. It pops up for everyone you chose.");
       setForm(null);
       void data.reload();
     } catch (e) {
@@ -49,7 +49,7 @@ export default function NotificationsPage() {
     void data.reload();
   }
   async function remove(a: Announcement) {
-    if (!(await confirm({ title: `Delete "${a.title}"?`, message: "It will disappear from all dashboards.", confirmLabel: "Delete", danger: true }))) return;
+    if (!(await confirm({ title: `Delete "${a.title}"?`, message: "It will disappear from everyone's dashboard and bell.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await createClient().from("announcements").delete().eq("id", a.id);
     if (error) return toast.error(error.message);
     void data.reload();
@@ -58,7 +58,7 @@ export default function NotificationsPage() {
   return (
     <div>
       {dialog}
-      <PageHeader title="Notifications" description="Announcements shown on student and teacher dashboards." actions={<Btn onClick={() => setForm({ title: "", content: "", target_audience: "students", batch_id: "", priority: "medium", expires_at: "" })}><Plus className="h-4 w-4" /> New notification</Btn>} />
+      <PageHeader title="Notifications" description="A posted notification pops up on each dashboard and stays under the bell until it is read." actions={<Btn onClick={() => setForm({ title: "", content: "", target_audience: "students", batch_id: "", priority: "medium", expires_at: "" })}><Plus className="h-4 w-4" /> New notification</Btn>} />
       {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : data.loading || !data.data ? <Loading /> : !data.data.list.length ? <Empty title="No notifications yet" /> : (
         <ul className="space-y-3">
           {data.data.list.map((a) => (

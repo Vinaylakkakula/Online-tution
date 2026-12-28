@@ -105,3 +105,34 @@ Good files: desktop 1920 x 1080 and under 5 MB; mobile 720 x 960 or taller and u
 
 Admin > Pricing & discounts > plan > choose the **Course**, set the fee and billing period, switch on **Sell online**, publish.
 Watch payments, give or extend access and change the grace period under **Subscriptions & payments**.
+
+## Notifications
+
+Post one in **Admin > Notifications**. It pops up straight away for the people you chose who have
+their dashboard open. Everyone else sees it the next time they open it, and it stays under the bell
+until it is read. Hiding or deleting the post removes it from every bell.
+
+The site also sends these by itself:
+
+| When | Who is told |
+|---|---|
+| A student asks a doubt, or adds a comment to it | Admins and the batch's teacher |
+| A doubt is answered | The student who asked |
+| A test, question paper, assignment, recording, note or live class is published, or a class time changes | Students of that batch |
+| A result is added or an assignment is marked | That student |
+| A student registers, a payment arrives, or the contact form is used | Admins |
+
+Popups need the dashboard to be open in the browser. They are not phone push messages, SMS or WhatsApp.
+
+## Question papers and tests
+
+In **Tests > Create test**, choose **Upload question paper** (PDF, Word or photo, up to 20 MB). Keep the
+test as a draft until it should begin: once published, students can open the paper straight away.
+
+For an online test, open **Questions**. **Paste a whole paper** reads numbered questions with lettered
+options from text you copy out of Word or a PDF. Check the list it shows, then add them together.
+
+## Movement on the website
+
+Sections and cards appear as visitors scroll. It is switched off automatically for anyone whose phone
+or computer is set to show less motion.

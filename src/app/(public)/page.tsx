@@ -85,7 +85,7 @@ export default async function HomePage() {
               {home.stats.map((st, i) => (
                 <div key={i} className="flex flex-col rounded-2xl border border-slate-100 bg-surface p-6 text-center shadow-sm">
                   <dt className="order-2 mt-1 text-sm font-medium text-ink-soft">{st.label}</dt>
-                  <dd className={cn("order-1 font-display text-3xl font-semibold sm:text-4xl", toneAt(i).fg)}>{st.value}</dd>
+                  <dd data-count="" className={cn("order-1 font-display text-3xl font-semibold sm:text-4xl", toneAt(i).fg)}>{st.value}</dd>
                   {st.note && <p className="order-3 mt-1 text-xs text-slate-400">{st.note}</p>}
                 </div>
               ))}
@@ -104,6 +104,7 @@ export default async function HomePage() {
                   <Link
                     key={i}
                     href={`/courses?class=${encodeURIComponent(c.level)}`}
+                    data-glow=""
                     className={cn("group relative overflow-hidden rounded-2xl p-6 transition hover:-translate-y-1 hover:shadow-lg", tone.soft)}
                   >
                     <span className={cn("font-display text-5xl font-semibold", tone.fg)}>{num || c.level}</span>
@@ -158,8 +159,8 @@ export default async function HomePage() {
               {items.map((it, i) => {
                 const tone = toneAt(i);
                 return (
-                  <div key={i} className="rounded-2xl border border-white bg-surface/90 p-6 shadow-sm">
-                    <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", tone.soft, tone.fg)}>
+                  <div key={i} data-glow="" className="rounded-2xl border border-white bg-surface/90 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                    <span className={cn("m-pop m-icon grid h-12 w-12 place-items-center rounded-2xl", tone.soft, tone.fg)}>
                       <CmsIcon name={it.icon} className="h-6 w-6" />
                     </span>
                     <h3 className="mt-4 font-display text-lg font-semibold text-ink">{it.title}</h3>
@@ -182,7 +183,10 @@ export default async function HomePage() {
                 const tone = toneAt(i);
                 return (
                   <li key={i} className="relative rounded-2xl border border-slate-100 bg-surface p-6 shadow-sm">
-                    <span className={cn("grid h-11 w-11 place-items-center rounded-full font-display text-lg font-semibold text-white", tone.bg)}>{i + 1}</span>
+                    <div className="flex items-center gap-4">
+                      <span className={cn("m-pop grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-lg font-semibold text-white", tone.bg)}>{i + 1}</span>
+                      {i < steps.length - 1 && <span className="m-line" aria-hidden="true" />}
+                    </div>
                     <h3 className="mt-4 font-display text-lg font-semibold text-ink">{st.title}</h3>
                     {st.description && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{st.description}</p>}
                   </li>
@@ -259,7 +263,7 @@ export default async function HomePage() {
               {(s.subtitle || e.text) && <p className="relative mx-auto mt-3 max-w-2xl text-sand">{s.subtitle || e.text}</p>}
               <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 {e.primaryCta.label && e.primaryCta.href && (
-                  <Link href={e.primaryCta.href} className="rounded-2xl bg-gold px-7 py-3.5 font-semibold text-on-gold transition hover:bg-gold-light">
+                  <Link href={e.primaryCta.href} className="m-sheen rounded-2xl bg-gold px-7 py-3.5 font-semibold text-on-gold transition hover:bg-gold-light">
                     {e.primaryCta.label}
                   </Link>
                 )}
