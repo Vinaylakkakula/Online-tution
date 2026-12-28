@@ -1,5 +1,7 @@
 "use client";
 
+import { PALETTES } from "@/lib/palettes";
+
 type CheckoutResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayInstance = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };
 declare global {
@@ -42,7 +44,7 @@ export async function buyPlan(planId: string): Promise<"active" | "processing" |
       name: "Course subscription",
       description: `${order.course} · ${order.plan}`,
       prefill: { name: order.name, email: order.email ?? undefined },
-      theme: { color: "#5b3418" },
+      theme: { color: PALETTES.find((p) => p.id === document.documentElement.dataset.color)?.swatch ?? "#5b3418" },
       handler: (r: CheckoutResult) => {
         post("/api/payments/verify", r).then(
           (v) => resolve(v.status === "completed" ? "active" : "processing"),

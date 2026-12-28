@@ -136,3 +136,12 @@ options from text you copy out of Word or a PDF. Check the list it shows, then a
 
 Sections and cards appear as visitors scroll. It is switched off automatically for anyone whose phone
 or computer is set to show less motion.
+
+## Light, dark and colour themes
+
+The palette button at the top of every page lets each visitor choose System, Light or Dark and one of 12 colours.
+The choice is kept on that device and changes nothing for anyone else.
+
+To set what new visitors see first, open Admin > Website management > **Logo, colours & theme** and choose
+**Theme for new visitors** and **Colour for new visitors**. The two custom colours there belong to the Chocolate theme.
+Banner overlay and gradient colours follow the visitor's colour until you change them from their starting values.

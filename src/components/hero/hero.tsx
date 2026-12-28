@@ -8,6 +8,8 @@ import { BookScene } from "./book-scene";
 
 const MOBILE = "(max-width: 767px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
+/** A colour the admin left at its starting value follows the visitor's colour theme; one they chose stays as chosen. */
+const themed = (value: string, original: string, token: string) => (value.toLowerCase() === original ? `var(${token}, ${original})` : value);
 
 /** Media query as state. `null` on the server and first paint, so nothing is downloaded by guesswork. */
 function useMedia(query: string): boolean | null {
@@ -125,7 +127,7 @@ function Background({ banner, mobile, reduced, playing, onVideoState }: { banner
   return (
     <>
       {type === "gradient" ? (
-        <div className="hero-fill" style={{ background: `linear-gradient(${s.gradientAngle}deg, ${s.gradientFrom}, ${s.gradientVia} 52%, ${s.gradientTo})` }} />
+        <div className="hero-fill" style={{ background: `linear-gradient(${s.gradientAngle}deg, ${themed(s.gradientFrom, "#1a0f08", "--hero-from")}, ${themed(s.gradientVia, "#4a2c17", "--hero-via")} 52%, ${themed(s.gradientTo, "#8a5a24", "--hero-to")})` }} />
       ) : (
         // Always present underneath: covers loading, slow networks, blocked autoplay, errors and reduced motion.
         <picture>
@@ -236,7 +238,7 @@ export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; sl
           "--fx": `${mobile ? l.mobileFocalX : l.focalX}%`,
           "--fy": `${mobile ? l.mobileFocalY : l.focalY}%`,
           "--zoom": l.zoom,
-          "--ov": o.color,
+          "--ov": themed(o.color, "#24150c", "--hero-overlay"),
           "--ov-a": `${o.opacity}%`,
           "--gr-a": `${o.gradientIntensity}%`,
           "--gr-b": `${Math.round(o.gradientIntensity * 0.55)}%`,

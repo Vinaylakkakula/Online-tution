@@ -9,12 +9,12 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
   const copyright = (footer.copyright || `© {year} ${settings.siteName}`).replace("{year}", String(year));
   const showContact = footer.showContact && contact && (contact.email || contact.phone || contact.address);
   return (
-    <footer className="mt-auto bg-espresso text-slate-300">
+    <footer className="mt-auto bg-espresso text-sand">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
             <Logo name={settings.siteName} logoUrl={footer.logoUrl || settings.logoUrl} logoAlt={settings.logoAlt} light />
-            {footer.description && <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">{footer.description}</p>}
+            {footer.description && <p className="mt-4 max-w-sm text-sm leading-relaxed text-sand/80">{footer.description}</p>}
             {footer.showSocial && contact && <SocialLinks social={contact.social} className="mt-5" dark />}
           </div>
           <div className="grid gap-8 sm:grid-cols-2 md:col-span-5 md:grid-cols-2">
@@ -59,7 +59,7 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
             </div>
           )}
         </div>
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-sand/80 sm:flex-row sm:items-center sm:justify-between">
           <p>{copyright}</p>
           {footer.legalLinks.length > 0 && (
             <ul className="flex flex-wrap gap-x-5 gap-y-2">

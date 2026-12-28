@@ -3,6 +3,7 @@
 // Keep this file free of React/JSX so it can be imported anywhere.
 
 import { DEFAULT_BANNER } from "@/lib/hero/types";
+import { PALETTES } from "@/lib/palettes";
 
 export type Option = { value: string; label: string };
 export type OptionSource = "classes" | "courses" | "subjects";
@@ -121,10 +122,11 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
         name: "theme",
         label: "Colours, fonts and theme",
         fields: [
-          { type: "select", name: "mode", label: "Theme for new visitors", half: true, help: "Visitors can switch with the sun and moon button.", options: opts({ light: "Light", dark: "Dark", system: "Follow their device" }) },
+          { type: "select", name: "mode", label: "Theme for new visitors", half: true, help: "Visitors can change it with the palette button.", options: opts({ light: "Light", dark: "Dark", system: "Follow their device" }) },
+          { type: "select", name: "color", label: "Colour for new visitors", half: true, help: "Visitors can pick another colour for themselves.", options: PALETTES.map((p) => ({ value: p.id, label: p.label })) },
           { type: "select", name: "headingFont", label: "Heading font", half: true, options: opts({ lora: "Lora (bookish serif)", playfair: "Playfair Display (high contrast serif)", jakarta: "Plus Jakarta Sans (modern)" }) },
-          { type: "color", name: "brandColor", label: "Button colour (white text sits on it, so keep it dark)", defaultValue: "#5b3418", half: true },
-          { type: "color", name: "goldColor", label: "Highlight colour (dark text sits on it, so keep it light)", defaultValue: "#e3b35a", half: true },
+          { type: "color", name: "brandColor", label: "Chocolate theme: button colour (white text sits on it, so keep it dark)", defaultValue: "#5b3418", half: true },
+          { type: "color", name: "goldColor", label: "Chocolate theme: highlight colour (dark text sits on it, so keep it light)", defaultValue: "#e3b35a", half: true },
         ],
       },
     ],

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "../components/hero/hero.css";
 @import "../components/motion/motion.css";
+@import "../components/site/palettes.css";
 
 @theme {
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -100,7 +101,7 @@
 
 /* On pages that open with the cinematic hero, the header sits on the film until you scroll. */
 body:has([data-hero]:not([data-device])) [data-site-header][data-top="true"] {
-  --color-ink: #fff; --color-ink-soft: #f3e6d2; --color-accent: #e9bd6a; --color-accent-soft: rgb(233 189 106 / 0.16); --color-slate-50: rgb(255 255 255 / 0.1);
+  --color-ink: #fff; --color-ink-soft: #f3e6d2; --color-accent: var(--color-gold-light); --color-accent-soft: color-mix(in srgb, var(--color-gold) 18%, transparent); --color-slate-50: rgb(255 255 255 / 0.1);
   background: transparent; border-color: transparent; backdrop-filter: none;
 }
 [data-site-header] + main:has(> div:first-child > [data-hero][data-width="screen"]) { margin-top: -73px; }
@@ -120,7 +121,3 @@ details[open] .faq-chevron { transform: rotate(180deg); }
     scroll-behavior: auto !important;
   }
 }
-
-.theme-toggle > :last-child { display: none; }
-[data-theme="dark"] .theme-toggle > :first-child { display: none; }
-[data-theme="dark"] .theme-toggle > :last-child { display: block; }

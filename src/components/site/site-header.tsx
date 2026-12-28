@@ -94,7 +94,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                   <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
                 </button>
                 {expanded && (
-                  <div className="absolute left-0 top-full min-w-52 pt-2">
+                  <div className="on-page absolute left-0 top-full min-w-52 pt-2">
                     <div className="rounded-2xl border border-slate-100 bg-surface p-2 shadow-xl shadow-slate-900/5">
                       {item.href && item.href !== "#" && (
                         <Link href={item.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-accent-soft">

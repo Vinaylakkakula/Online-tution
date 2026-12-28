@@ -2,6 +2,7 @@
 // public.site_content (published) and public.cms_drafts (unpublished).
 
 import type { HeroBanner } from "@/lib/hero/types";
+import type { PaletteId } from "@/lib/palettes";
 
 export type CmsLink = { label: string; href: string };
 export type IconCard = { icon: string; title: string; description: string };
@@ -13,7 +14,7 @@ export type WebsiteSettings = {
   logoUrl: string;
   logoAlt: string;
   faviconUrl: string;
-  theme: { mode: "light" | "dark" | "system"; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
+  theme: { mode: "light" | "dark" | "system"; color?: PaletteId; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
 };
 
 export type NavChild = { id: string; label: string; href: string; enabled: boolean };
