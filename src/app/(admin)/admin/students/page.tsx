@@ -19,7 +19,7 @@ export default function StudentsPage() {
     const s = createClient();
     const [students, enrollments, courses, batches] = await Promise.all([
       s.from("profiles").select("id,full_name,email,phone,class_level,guardian_name,guardian_phone,is_active,created_at").eq("role", "student").order("full_name").then((r) => must(r) as Student[]),
-      s.from("course_enrollments").select("id,student_id,course_id,batch_id,is_active,courses(title)").then((r) => must(r) as Enrollment[]),
+      s.from("course_enrollments").select("id,student_id,course_id,batch_id,is_active,courses(title)").then((r) => must(r) as unknown as Enrollment[]),
       s.from("courses").select("id,title,status").neq("status", "archived").order("sort_order").then((r) => must(r) as { id: string; title: string }[]),
       fetchBatches(),
     ]);

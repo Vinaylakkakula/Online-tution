@@ -15,7 +15,7 @@ export default function StudentResults() {
     const s = createClient();
     const [exams, graded] = await Promise.all([
       s.from("exam_results").select("id,exam_name,exam_date,subject_id,marks_obtained,max_marks,remarks").eq("student_id", base.me).order("exam_date", { ascending: false }).then((r) => must(r) as Exam[]),
-      s.from("assignment_submissions").select("id,marks,graded_at,assignments(title,max_marks,subject_id)").eq("student_id", base.me).not("graded_at", "is", null).order("graded_at", { ascending: false }).then((r) => must(r) as Graded[]),
+      s.from("assignment_submissions").select("id,marks,graded_at,assignments(title,max_marks,subject_id)").eq("student_id", base.me).not("graded_at", "is", null).order("graded_at", { ascending: false }).then((r) => must(r) as unknown as Graded[]),
     ]);
     return { ...base, exams, graded };
   });

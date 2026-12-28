@@ -12,7 +12,7 @@ export type MyBatch = { id: string; name: string; teacher_id: string | null; cou
 export async function loadStudentBase() {
   const me = await currentUserId();
   const s = createClient();
-  const enrollments = must(await s.from("course_enrollments").select("id,course_id,batch_id,enrolled_at,courses(title,slug,short_description,target_class)").eq("student_id", me).eq("is_active", true)) as MyEnrollment[];
+  const enrollments = must(await s.from("course_enrollments").select("id,course_id,batch_id,enrolled_at,courses(title,slug,short_description,target_class)").eq("student_id", me).eq("is_active", true)) as unknown as MyEnrollment[];
   const batchIds = enrollments.map((e) => e.batch_id).filter(Boolean) as string[];
   const [batches, timetable, subjects, staff] = await Promise.all([
     batchIds.length ? s.from("batches").select("id,name,teacher_id,course_id").in("id", batchIds).then((r) => must(r) as MyBatch[]) : Promise.resolve([] as MyBatch[]),
