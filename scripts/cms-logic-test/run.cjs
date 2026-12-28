@@ -85,4 +85,18 @@ const clean1 = sanitize(bannerCfg.fields, { ...bannerCfg.defaults, name: 'Test',
 ok(findMissing(bannerCfg.fields, clean1).length === 0 && JSON.stringify(sanitize(bannerCfg.fields, clean1)) === JSON.stringify(clean1), 'banner editor round-trip is stable');
 ok(bannerCfg.check({ background_type: 'video', media: {} }).length === 1 && bannerCfg.check({ background_type: 'gradient', media: {}, starts_on: '2027-01-02', ends_on: '2027-01-01' }).length === 1, 'a video banner needs a video, and dates must be in order');
 
+// Colour themes
+const { PALETTES, themeScript } = require('./.build/palettes.js');
+const css = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/site/palettes.css'), 'utf8');
+ok(PALETTES.every((p) => p.id === 'chocolate' || css.includes(`[data-color="${p.id}"] { --h:`)), 'every colour in the list has its styles');
+const paint = (stored, deviceDark, mode = 'light', color = 'chocolate') => {
+  const document = { documentElement: { dataset: {} } };
+  const localStorage = { getItem: (k) => { if (stored === 'blocked') throw new Error('blocked'); return stored[k] ?? null; } };
+  new Function('document', 'localStorage', 'matchMedia', themeScript(mode, color))(document, localStorage, () => ({ matches: deviceDark }));
+  const d = document.documentElement.dataset; return `${d.mode}/${d.theme}/${d.color ?? '-'}`;
+};
+ok(paint({}, true) === 'light/light/-' && paint({}, true, 'system', 'teal') === 'system/dark/teal', "a new visitor gets the admin's theme and colour");
+ok(paint({ theme: 'dark', 'theme-color': 'blue' }, false, 'light', 'teal') === 'dark/dark/blue' && paint({ 'theme-color': 'chocolate' }, false, 'light', 'teal') === 'light/light/-', "a visitor's own choice wins");
+ok(paint({ theme: 'x', 'theme-color': '<b>' }, false) === 'light/light/-' && paint('blocked', false, 'dark', 'blue') === 'dark/dark/blue', 'damaged or blocked storage falls back safely');
+
 console.log(`\n${n} checks passed`);
