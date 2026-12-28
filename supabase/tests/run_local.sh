@@ -10,6 +10,8 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/00_supabase_stub.sql" >/dev/null
 for f in "$HERE"/../migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null; done
 # Re-apply this release's migrations: they must be safe to run twice.
 for f in "$HERE"/../migrations/20261228*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null 2>&1; done
+# Supabase grants these to service_role by default.
+psql -q -d "$DB" -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role"
 for t in "$HERE"/[1-9]*_*tests.sql; do
   psql -q -d "$DB" -f "$t" 2>&1 | grep -E "PASS|FAIL|ERROR" | sed 's/.*WARNING: *//'
 done

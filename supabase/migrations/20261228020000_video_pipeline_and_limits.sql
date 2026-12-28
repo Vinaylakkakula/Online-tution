@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS public.playback_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   lesson_id uuid NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
+  device_id uuid NOT NULL, -- random id kept by the browser: changing lesson or reloading is still one device
   started_at timestamptz NOT NULL DEFAULT NOW(),
   last_seen_at timestamptz NOT NULL DEFAULT NOW()
 );
@@ -88,11 +89,12 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
 $$;
 
 -- Opens a session or keeps one alive (call about every 30 s). Entitlement is checked every time.
-CREATE OR REPLACE FUNCTION public.touch_playback(p_lesson uuid, p_session uuid DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.touch_playback(p_lesson uuid, p_session uuid DEFAULT NULL, p_device uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_asset public.video_assets%ROWTYPE;
   v_id uuid;
+  v_device uuid := p_device;
   v_max int;
 BEGIN
   IF NOT public.can_view_lesson(p_lesson) THEN RAISE EXCEPTION 'You do not have access to this lesson' USING ERRCODE = '42501'; END IF;
@@ -100,19 +102,20 @@ BEGIN
   IF NOT FOUND OR v_asset.status <> 'ready' THEN RAISE EXCEPTION 'This video is still being prepared' USING ERRCODE = 'P0002'; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('play' || auth.uid()::text, 0));
   IF p_session IS NOT NULL THEN
-    UPDATE public.playback_sessions SET last_seen_at = NOW() WHERE id = p_session AND user_id = auth.uid() AND lesson_id = p_lesson AND last_seen_at > NOW() - interval '6 hours' RETURNING id INTO v_id;
+    UPDATE public.playback_sessions SET last_seen_at = NOW() WHERE id = p_session AND user_id = auth.uid() AND lesson_id = p_lesson AND last_seen_at > NOW() - interval '6 hours' RETURNING id, device_id INTO v_id, v_device;
   END IF;
+  v_device := COALESCE(v_device, gen_random_uuid());
   SELECT max_streams INTO v_max FROM public.billing_settings;
-  IF (SELECT count(*) FROM public.playback_sessions WHERE user_id = auth.uid() AND id IS DISTINCT FROM v_id AND last_seen_at > NOW() - interval '75 seconds') >= v_max THEN
+  IF (SELECT count(DISTINCT device_id) FROM public.playback_sessions WHERE user_id = auth.uid() AND device_id <> v_device AND last_seen_at > NOW() - interval '75 seconds') >= v_max THEN
     RAISE EXCEPTION 'This account is already playing on % devices. Close one and try again.', v_max USING ERRCODE = '54000';
   END IF;
-  IF v_id IS NULL THEN INSERT INTO public.playback_sessions (user_id, lesson_id) VALUES (auth.uid(), p_lesson) RETURNING id INTO v_id; END IF;
+  IF v_id IS NULL THEN INSERT INTO public.playback_sessions (user_id, lesson_id, device_id) VALUES (auth.uid(), p_lesson, v_device) RETURNING id INTO v_id; END IF;
   RETURN jsonb_build_object('session', v_id, 'prefix', v_asset.output_prefix, 'renditions', v_asset.renditions, 'duration', v_asset.duration_seconds);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.can_view_lesson(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.touch_playback(uuid, uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.can_view_lesson(uuid), public.touch_playback(uuid, uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.touch_playback(uuid, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_view_lesson(uuid), public.touch_playback(uuid, uuid, uuid) TO authenticated;
 
 -- Fixed-window rate limits, shared by every server instance.
 CREATE TABLE IF NOT EXISTS public.rate_limits (

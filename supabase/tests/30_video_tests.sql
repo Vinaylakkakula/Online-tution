@@ -29,7 +29,8 @@ RESET ROLE;
 UPDATE video_assets SET status = 'ready', output_prefix = 'hls/1' WHERE id = '55555555-0000-0000-0000-000000000001';
 SELECT pg_temp.as_user('authenticated', '00000000-0000-0000-0000-00000000000c');
 SELECT touch_playback('66666666-0000-0000-0000-000000000001')->>'session' AS s1 \gset
-SELECT touch_playback('66666666-0000-0000-0000-000000000001')->>'session' AS s2 \gset
+SELECT touch_playback('66666666-0000-0000-0000-000000000001', NULL, '77777777-0000-0000-0000-000000000001')->>'session' AS s2 \gset
+SELECT pg_temp.ok(touch_playback('66666666-0000-0000-0000-000000000001', NULL, '77777777-0000-0000-0000-000000000001') IS NOT NULL, 'reloading or changing lesson on one device does not use up another');
 SELECT pg_temp.refused($$SELECT touch_playback('66666666-0000-0000-0000-000000000001')$$, 'a third device is refused', 'already playing');
 SELECT pg_temp.ok(touch_playback('66666666-0000-0000-0000-000000000001', :'s1')->>'session' = :'s1', 'a playing device keeps its session');
 SELECT pg_temp.ok((SELECT count(*) FROM video_assets) = 0 AND (SELECT count(*) FROM playback_sessions) = 0, 'students cannot read storage keys or viewing logs');
