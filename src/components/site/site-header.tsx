@@ -34,9 +34,18 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Turning a tablet can bring back the full menu bar: do not leave the page locked.
+    const wide = window.matchMedia("(min-width: 1280px)");
+    const onWide = () => wide.matches && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
     };
   }, [open]);
 
@@ -48,7 +57,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
         <Logo name={settings.siteName} logoUrl={settings.logoUrl} logoAlt={settings.logoAlt} />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label="Main">
           {items.map((item) => {
             const children = item.children.filter((c) => c.enabled);
             const active = isActive(pathname, item.href) || children.some((c) => isActive(pathname, c.href));
@@ -105,7 +114,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
           <ThemeToggle />
           {navigation.signIn.enabled && (
             <Link href={navigation.signIn.href} className="rounded-full px-4 py-2 text-sm font-semibold text-accent hover:bg-accent-soft">
@@ -122,10 +131,10 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
           )}
         </div>
 
-        <ThemeToggle className="ml-auto lg:hidden" />
+        <ThemeToggle className="ml-auto xl:hidden" />
         <button
           type="button"
-          className="grid h-11 w-11 place-items-center rounded-xl text-ink hover:bg-slate-50 lg:hidden"
+          className="grid h-11 w-11 place-items-center rounded-xl text-ink hover:bg-slate-50 xl:hidden"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           aria-controls="mobile-menu"
@@ -136,7 +145,13 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
       </div>
 
       {open && (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-slate-100 bg-surface px-4 pb-10 pt-4 lg:hidden">
+        // Hangs from the header. "fixed" would not work here: the header's backdrop-blur makes the
+        // browser measure it from the 64px header instead of the screen, which squashes the menu.
+        <div
+          id="mobile-menu"
+          onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}
+          className="absolute inset-x-0 top-full h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain border-t border-slate-100 bg-surface px-4 pb-10 pt-4 sm:h-[calc(100dvh-72px)] sm:px-6 xl:hidden"
+        >
           <nav className="space-y-1" aria-label="Mobile">
             {items
               .filter((i) => i.showOnMobile)

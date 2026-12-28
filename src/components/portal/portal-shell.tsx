@@ -16,6 +16,20 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [open]);
 
   const root = nav[0]?.href ?? "/";
   const isActive = (href: string) => (href === root ? pathname === href : pathname === href || pathname.startsWith(href + "/"));
@@ -36,7 +50,7 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
           <p className="text-xs text-ink-soft">{title}</p>
         </div>
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label={title}>
+      <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4" aria-label={title}>
         {groups.map((g) => (
           <div key={g || "main"}>
             {g && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{g}</p>}
@@ -79,13 +93,21 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" className="absolute inset-0 bg-slate-900/40" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl">{sidebar}</aside>
+          <aside
+            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl"
+            onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}
+          >
+            {sidebar}
+            <button type="button" className="absolute right-2 top-3 grid h-10 w-10 place-items-center rounded-xl text-ink hover:bg-slate-50" aria-label="Close menu" onClick={() => setOpen(false)}>
+              <X className="h-5 w-5" />
+            </button>
+          </aside>
         </div>
       )}
       <div className="lg:pl-64 print:pl-0">
         <header className="sticky top-0 z-20 flex print:hidden h-16 items-center justify-between gap-3 border-b border-slate-100 bg-surface/90 px-4 backdrop-blur sm:px-6">
           <button type="button" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-50 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <Menu className="h-5 w-5" />
           </button>
           <p className="truncate text-sm text-ink-soft">
             {user ? (
