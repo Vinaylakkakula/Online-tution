@@ -60,7 +60,7 @@ export default function StudentLiveClassesPage() {
             type="button"
             onClick={() => setFilter(f)}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
-              filter === f ? "bg-[#6d4ef0] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              filter === f ? "bg-plum-fill text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {f === "live" ? "Live now" : f}
@@ -80,7 +80,7 @@ export default function StudentLiveClassesPage() {
             <li
               key={c.id}
               className={`rounded-2xl border p-5 shadow-sm ${
-                c.status === "live" ? "border-red-200 bg-gradient-to-r from-red-50/60 to-white" : "border-slate-100 bg-white"
+                c.status === "live" ? "border-red-200 bg-gradient-to-r from-red-50/60 to-white" : "border-slate-100 bg-surface"
               }`}
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -127,7 +127,7 @@ export default function StudentLiveClassesPage() {
           <div className="space-y-4">
             <div className="rounded-xl bg-slate-50 p-4 text-sm space-y-2">
               <p className="flex items-center gap-2 font-semibold text-ink">
-                <ShieldCheck className="h-4 w-4 text-[#0f9f8f]" /> Classroom access details
+                <ShieldCheck className="h-4 w-4 text-moss" /> Classroom access details
               </p>
               <p className="text-ink-soft">Scheduled: {formatDateTime(joinTarget.scheduled_at)}</p>
               {joinTarget.meeting_id && <p className="text-ink-soft">Meeting ID: <strong className="text-ink">{joinTarget.meeting_id}</strong></p>}
@@ -152,7 +152,7 @@ export default function StudentLiveClassesPage() {
                 href={joinTarget.meeting_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2453d6] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1a3da3]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
               >
                 <ExternalLink className="h-4 w-4" /> Launch {joinTarget.meeting_provider === "google_meet" ? "Google Meet" : "Zoom"} now
               </a>

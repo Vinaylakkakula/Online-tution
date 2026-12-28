@@ -25,7 +25,7 @@ export function SocialLinks({ social, className, dark }: { social: Contact["soci
             aria-label={LABELS[k]}
             className={cn(
               "grid h-10 w-10 place-items-center rounded-full transition",
-              dark ? "bg-white/10 text-white hover:bg-white/20" : "bg-[#eef3ff] text-[#2453d6] hover:bg-[#dfe8ff]"
+              dark ? "bg-white/10 text-white hover:bg-white/20" : "bg-accent-soft text-accent hover:bg-accent-soft-2"
             )}
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">

@@ -131,7 +131,7 @@ export default function StudentCommunityPage() {
             const replies = data.replies.filter((r) => r.post_id === p.id);
             const sub = data.subjects.find((s) => s.value === p.subject_id)?.label;
             return (
-              <li key={p.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <li key={p.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={p.is_resolved ? "green" : "yellow"}>{p.is_resolved ? "Answered" : "Open"}</Badge>
                   {p.is_pinned && <Badge tone="purple">Pinned</Badge>}
@@ -144,7 +144,7 @@ export default function StudentCommunityPage() {
                 {replies.length > 0 && (
                   <ul className="mt-4 space-y-2 border-l-2 border-slate-100 pl-4">
                     {replies.map((r) => (
-                      <li key={r.id} className={`rounded-xl p-3 text-sm ${r.is_faculty_reply ? "bg-[#eef3ff]/80" : "bg-slate-50"}`}>
+                      <li key={r.id} className={`rounded-xl p-3 text-sm ${r.is_faculty_reply ? "bg-accent-soft/80" : "bg-slate-50"}`}>
                         <p className="text-xs font-semibold text-ink">
                           {r.is_faculty_reply ? data.staffName(r.author_id) ?? "Teacher" : r.author_id === data.me ? "You" : "Student"}{" "}
                           {r.is_faculty_reply && <Badge tone="blue">Teacher</Badge>} ·{" "}

@@ -40,28 +40,28 @@ export default async function CourseDetailPage({ params }: Props) {
 
   return (
     <article>
-      <section className="relative overflow-hidden bg-[#e9f5ff]">
+      <section className="relative overflow-hidden bg-cream">
         <div className="absolute inset-0 bg-dots opacity-60" aria-hidden="true" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-5 lg:px-8 lg:py-16">
           <div className="lg:col-span-3">
-            <Link href="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2453d6] hover:underline">
+            <Link href="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All courses
             </Link>
             <div className="mt-4 flex flex-wrap gap-2">
               {course.target_class.map((c) => (
-                <span key={c} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink shadow-sm">{c}</span>
+                <span key={c} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-sm">{c}</span>
               ))}
             </div>
             <h1 className="mt-4 font-display text-4xl font-semibold text-ink sm:text-5xl">{course.title}</h1>
             {course.short_description && <p className="mt-4 text-lg text-ink-soft">{course.short_description}</p>}
             {course.duration_label && (
               <p className="mt-4 flex items-center gap-2 text-sm font-medium text-ink">
-                <CalendarDays className="h-4 w-4 text-[#2453d6]" aria-hidden="true" /> {course.duration_label}
+                <CalendarDays className="h-4 w-4 text-accent" aria-hidden="true" /> {course.duration_label}
               </p>
             )}
           </div>
           <aside className="lg:col-span-2">
-            <div className="overflow-hidden rounded-3xl bg-white shadow-xl shadow-blue-900/10">
+            <div className="overflow-hidden rounded-2xl bg-surface shadow-xl shadow-brown-900/10">
               {course.thumbnail_url && (
                 <div className="relative h-48">
                   <CmsImage src={course.thumbnail_url} alt={course.image_alt || course.title} priority sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
@@ -72,10 +72,10 @@ export default async function CourseDetailPage({ params }: Props) {
                 <p className="font-display text-3xl font-semibold text-ink">
                   {price.label} {price.period && <span className="text-base font-normal text-ink-soft">{price.period}</span>}
                 </p>
-                <Link href="/register" className="mt-5 block rounded-2xl bg-[#2453d6] px-5 py-3.5 text-center font-semibold text-white hover:bg-[#1a3da3]">
+                <Link href="/register" className="mt-5 block rounded-2xl bg-brand px-5 py-3.5 text-center font-semibold text-white hover:bg-brand-dark">
                   Register to enroll
                 </Link>
-                <Link href="/contact" className="mt-3 block rounded-2xl bg-[#eef3ff] px-5 py-3 text-center font-semibold text-[#2453d6] hover:bg-[#dfe8ff]">
+                <Link href="/contact" className="mt-3 block rounded-2xl bg-accent-soft px-5 py-3 text-center font-semibold text-accent hover:bg-accent-soft-2">
                   Ask a question
                 </Link>
               </div>
@@ -95,8 +95,8 @@ export default async function CourseDetailPage({ params }: Props) {
               <h2 className="font-display text-2xl font-semibold text-ink">What&apos;s included</h2>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {course.highlights.map((h, i) => (
-                  <li key={i} className="flex gap-3 rounded-2xl bg-[#e7f8f3] p-4 text-sm font-medium text-ink">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0f9f8f]" aria-hidden="true" /> {h}
+                  <li key={i} className="flex gap-3 rounded-2xl bg-moss-soft p-4 text-sm font-medium text-ink">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-moss" aria-hidden="true" /> {h}
                   </li>
                 ))}
               </ul>
@@ -127,7 +127,7 @@ export default async function CourseDetailPage({ params }: Props) {
       </div>
 
       {coursePlans.length > 0 && (
-        <section className="bg-[#f7f9ff] py-14">
+        <section className="bg-canvas py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h2 className="text-center font-display text-3xl font-semibold text-ink">Fee plans for this course</h2>
             <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-3">

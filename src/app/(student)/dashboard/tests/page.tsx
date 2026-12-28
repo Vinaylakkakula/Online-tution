@@ -162,7 +162,7 @@ export default function StudentTestsPage() {
   if (runner && result) {
     return (
       <div className="space-y-6">
-        <div className="rounded-3xl bg-gradient-to-br from-[#6d4ef0] to-[#2453d6] p-6 text-white sm:p-8">
+        <div className="rounded-2xl bg-gradient-to-br from-plum-fill to-brand p-6 text-white sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Test Result</p>
           <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">{runner.test.title}</h1>
           <div className="mt-5 grid grid-cols-3 gap-4 rounded-2xl bg-white/10 p-4 text-center">
@@ -189,7 +189,7 @@ export default function StudentTestsPage() {
               const chosenText = q?.options.find((o) => o.id === b.chosen_option_id)?.option_text;
               const correctText = q?.options.find((o) => o.id === b.correct_option_id)?.option_text;
               return (
-                <div key={b.question_id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <div key={b.question_id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-ink">Q{i + 1}. {b.question_text}</p>
                     {b.is_correct ? (
@@ -222,13 +222,13 @@ export default function StudentTestsPage() {
     const q = runner.questions[idx];
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
           <div>
             <p className="text-xs font-semibold text-ink-soft">{runner.test.category || "CBT Exam"}</p>
             <h1 className="font-display text-lg font-semibold text-ink">{runner.test.title}</h1>
           </div>
           <div className="flex items-center gap-3">
-            <span className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold ${timeLeft < 60 ? "bg-red-50 text-red-600" : "bg-[#eef3ff] text-[#2453d6]"}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold ${timeLeft < 60 ? "bg-red-50 text-red-600" : "bg-accent-soft text-accent"}`}>
               <Clock className="h-4 w-4" /> {fmtCountdown(timeLeft)}
             </span>
             <Btn variant="success" onClick={submitTest} loading={submitting}>Submit test</Btn>
@@ -236,7 +236,7 @@ export default function StudentTestsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm lg:col-span-8 space-y-5">
+          <div className="rounded-2xl border border-slate-100 bg-surface p-6 shadow-sm lg:col-span-8 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <Badge tone="purple">Question {idx + 1} of {runner.questions.length}</Badge>
               <span className="text-xs text-ink-soft">+{q.marks} marks / -{q.negative_marks} negative</span>
@@ -251,10 +251,10 @@ export default function StudentTestsPage() {
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: o.id }))}
                     className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm transition ${
-                      picked ? "border-[#6d4ef0] bg-[#f6f3ff] font-semibold text-ink" : "border-slate-200 bg-white text-ink-soft hover:bg-slate-50"
+                      picked ? "border-plum bg-plum-soft font-semibold text-ink" : "border-slate-200 bg-surface text-ink-soft hover:bg-slate-50"
                     }`}
                   >
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${picked ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink"}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${picked ? "bg-plum-fill text-white" : "bg-slate-100 text-ink"}`}>
                       {String.fromCharCode(65 + oi)}
                     </span>
                     <span>{o.option_text}</span>
@@ -290,7 +290,7 @@ export default function StudentTestsPage() {
             </div>
           </div>
 
-          <aside className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm lg:col-span-4 space-y-4">
+          <aside className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm lg:col-span-4 space-y-4">
             <p className="font-display text-sm font-semibold text-ink">Question palette</p>
             <div className="grid grid-cols-5 gap-2">
               {runner.questions.map((item, qi) => {
@@ -303,7 +303,7 @@ export default function StudentTestsPage() {
                     onClick={() => setIdx(qi)}
                     className={`h-9 rounded-lg text-xs font-bold ring-1 transition ${
                       qi === idx
-                        ? "bg-[#2453d6] text-white ring-[#2453d6]"
+                        ? "bg-brand text-white ring-accent"
                         : isFlag
                         ? "bg-amber-50 text-amber-800 ring-amber-300"
                         : isAns
@@ -341,7 +341,7 @@ export default function StudentTestsPage() {
             {data.tests.map((t) => {
               const latest = data.attempts.find((a) => a.test_id === t.id);
               return (
-                <li key={t.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <li key={t.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="purple">{t.category || "Mock"}</Badge>
@@ -361,9 +361,9 @@ export default function StudentTestsPage() {
           </ul>
 
           {data.attempts.length > 0 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm space-y-3">
+            <section className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm space-y-3">
               <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-                <Trophy className="h-5 w-5 text-[#6d4ef0]" /> Recent attempts
+                <Trophy className="h-5 w-5 text-plum" /> Recent attempts
               </h2>
               <ul className="divide-y divide-slate-100">
                 {data.attempts.slice(0, 10).map((a) => {

@@ -9,7 +9,7 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
   const copyright = (footer.copyright || `© {year} ${settings.siteName}`).replace("{year}", String(year));
   const showContact = footer.showContact && contact && (contact.email || contact.phone || contact.address);
   return (
-    <footer className="mt-auto bg-[#141d3a] text-slate-300">
+    <footer className="mt-auto bg-espresso text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
@@ -39,19 +39,19 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
               <ul className="mt-4 space-y-3 text-sm">
                 {contact!.email && (
                   <li className="flex gap-2.5">
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                     <a href={`mailto:${contact!.email}`} className="break-all hover:text-white">{contact!.email}</a>
                   </li>
                 )}
                 {contact!.phone && (
                   <li className="flex gap-2.5">
-                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                     <a href={`tel:${contact!.phone.replace(/[^+0-9]/g, "")}`} className="hover:text-white">{contact!.phone}</a>
                   </li>
                 )}
                 {contact!.address && (
                   <li className="flex gap-2.5">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                     <span className="whitespace-pre-line">{contact!.address}</span>
                   </li>
                 )}

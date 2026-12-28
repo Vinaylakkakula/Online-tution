@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const chip = (active: boolean) =>
   cn(
     "rounded-full px-4 py-2 text-sm font-semibold transition",
-    active ? "bg-[#2453d6] text-white shadow-md shadow-blue-900/15" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-[#eef3ff] hover:text-ink"
+    active ? "bg-brand text-white shadow-md shadow-brown-900/15" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-accent-soft hover:text-ink"
   );
 
 export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subjects: Subject[] }) {
@@ -31,7 +31,7 @@ export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subje
 
   return (
     <div>
-      <div className="mb-8 space-y-4 rounded-3xl bg-[#f7f9ff] p-5 sm:p-6">
+      <div className="mb-8 space-y-4 rounded-2xl bg-canvas p-5 sm:p-6">
         <div>
           <p className="mb-2 text-sm font-semibold text-ink">Class</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by class">

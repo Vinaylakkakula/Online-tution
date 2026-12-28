@@ -88,7 +88,7 @@ export function VideoPlayer({
             href={videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2453d6] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1a3da3]"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
           >
             <ExternalLink className="h-4 w-4" /> Open lecture video
           </a>

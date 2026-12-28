@@ -25,7 +25,7 @@ const NAV: PortalNavItem[] = [
 export default function TeacherLayout({ children }: { children: React.ReactNode }) {
   // Middleware allows only teacher accounts here; RLS limits data to the teacher's own batches.
   return (
-    <PortalShell title="Teacher Portal" accent="bg-[#0f9f8f]" nav={NAV}>
+    <PortalShell title="Teacher Portal" accent="bg-moss-fill" nav={NAV}>
       {children}
     </PortalShell>
   );

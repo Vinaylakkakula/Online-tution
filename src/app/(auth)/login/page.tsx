@@ -37,7 +37,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="rounded-[2rem] bg-white p-7 shadow-xl shadow-blue-900/10 sm:p-9">
+    <div className="rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
       <h1 className="font-display text-3xl font-semibold text-ink">Sign in</h1>
       <p className="mt-2 text-ink-soft">Students, teachers and staff sign in with their e-mail address. No password needed.</p>
       <div className="mt-7">
@@ -73,7 +73,7 @@ function LoginForm() {
       </div>
       <p className="mt-8 text-center text-sm text-ink-soft">
         New student?{" "}
-        <Link href="/register" className="font-semibold text-[#2453d6] hover:underline">
+        <Link href="/register" className="font-semibold text-accent hover:underline">
           Register here
         </Link>
       </p>

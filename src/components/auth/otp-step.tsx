@@ -6,9 +6,9 @@ import { LoaderCircle, MailCheck } from "lucide-react";
 const RESEND_SECONDS = 60;
 
 export const authInput =
-  "mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-ink placeholder:text-slate-400 focus:border-[#2453d6] focus:outline-none focus:ring-4 focus:ring-[#2453d6]/10 disabled:bg-slate-50";
+  "mt-1.5 block w-full rounded-xl border border-slate-200 bg-surface px-4 py-3 text-ink placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10 disabled:bg-slate-50";
 export const authButton =
-  "inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2453d6] px-5 py-3.5 font-semibold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#1a3da3] disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3.5 font-semibold text-white shadow-md shadow-brown-900/15 transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60";
 
 /** Second step of e-mail sign-in: enter the one-time code, with a resend timer. */
 export function OtpStep({
@@ -64,8 +64,8 @@ export function OtpStep({
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
-      <div className="flex gap-3 rounded-2xl bg-[#eef3ff] p-4 text-sm text-ink">
-        <MailCheck className="h-5 w-5 shrink-0 text-[#2453d6]" aria-hidden="true" />
+      <div className="flex gap-3 rounded-2xl bg-accent-soft p-4 text-sm text-ink">
+        <MailCheck className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
         <p>
           We sent a one-time code to <strong className="break-all">{email}</strong>. It expires after a short time. Check your spam folder if you cannot see it.
         </p>
@@ -93,7 +93,7 @@ export function OtpStep({
         <button type="button" onClick={onChangeEmail} className="font-semibold text-ink-soft hover:text-ink">
           Use a different e-mail
         </button>
-        <button type="button" onClick={resend} disabled={busy || cooldown > 0} className="font-semibold text-[#2453d6] hover:underline disabled:text-slate-400 disabled:no-underline">
+        <button type="button" onClick={resend} disabled={busy || cooldown > 0} className="font-semibold text-accent hover:underline disabled:text-slate-400 disabled:no-underline">
           {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
         </button>
       </div>

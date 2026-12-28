@@ -29,7 +29,7 @@ export default async function SubjectsPage() {
       </Section>
       {subjects.length > 0 && (
         <Section background="sky" title="Subjects by class" subtitle="Which subjects are taught at each level.">
-          <div className="overflow-x-auto rounded-3xl bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl bg-surface shadow-sm">
             <table className="w-full min-w-[560px] text-left text-sm">
               <caption className="sr-only">Subjects available for each class</caption>
               <thead>
@@ -47,7 +47,7 @@ export default async function SubjectsPage() {
                     {CLASS_LEVELS.map((c) => (
                       <td key={c} className="px-3 py-3.5 text-center">
                         {s.class_levels.includes(c) ? (
-                          <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e7f8f3] text-[#0f9f8f]" aria-label="Yes">✓</span>
+                          <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-moss-soft text-moss" aria-label="Yes">✓</span>
                         ) : (
                           <span className="text-slate-300" aria-label="No">–</span>
                         )}

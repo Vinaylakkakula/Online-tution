@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getCollection, getDocument } from "@/lib/cms/queries";
+import { getCollection, getDocument, getHeroBanners } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import type { Course, Homepage, HomeSection, Subject } from "@/lib/cms/types";
 import { Section, EmptyState } from "@/components/site/section";
 import { CmsIcon, toneAt } from "@/components/site/icons";
-import { CmsImage } from "@/components/site/cms-image";
-import { HeroIllustration } from "@/components/site/hero-illustration";
+import { Hero } from "@/components/hero/hero";
 import { AchievementCard, CourseCard, FaqList, PricingCard, SubjectCard, TeamCard, TestimonialCard } from "@/components/site/cards";
 import { cn } from "@/lib/utils";
 
@@ -21,62 +20,20 @@ function pick<T extends { id: string }>(rows: T[], ids: string[], fallback: (r: 
   return rows.filter(fallback).slice(0, limit);
 }
 
-function Hero({ home, background }: { home: Homepage; background: string }) {
-  const h = home.hero;
+/** Short facts under the hero, edited in Homepage > Trust indicators. */
+function HeroFacts({ items }: { items: Homepage["hero"]["trustIndicators"] }) {
+  if (!items.length) return null;
   return (
-    <section className={cn("relative overflow-hidden", background === "white" ? "bg-white" : "bg-[#e9f5ff]")}>
-      <div className="absolute inset-0 bg-dots opacity-50" aria-hidden="true" />
-      <div className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-[#ffcf4a]/25 blur-3xl" aria-hidden="true" />
-      <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-[#6d4ef0]/10 blur-3xl" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:pb-24 lg:pt-20">
-        <div className="animate-fade-up">
-          {h.eyebrow && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-[#2453d6] shadow-sm ring-1 ring-[#2453d6]/10">
-              <span className="h-2 w-2 rounded-full bg-[#0f9f8f]" aria-hidden="true" />
-              {h.eyebrow}
-            </p>
-          )}
-          <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.08] text-ink sm:text-5xl lg:text-6xl">
-            {h.heading} {h.highlight && <span className="relative whitespace-nowrap text-[#2453d6]">{h.highlight}</span>}
-          </h1>
-          {h.subtitle && <p className="mt-5 text-lg font-semibold text-ink sm:text-xl">{h.subtitle}</p>}
-          {h.description && <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">{h.description}</p>}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {h.primaryCta.label && h.primaryCta.href && (
-              <Link href={h.primaryCta.href} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#2453d6] px-7 py-4 font-semibold text-white shadow-lg shadow-blue-900/20 transition hover:-translate-y-0.5 hover:bg-[#1a3da3]">
-                {h.primaryCta.label} <ArrowRight className="h-5 w-5" aria-hidden="true" />
-              </Link>
-            )}
-            {h.secondaryCta.label && h.secondaryCta.href && (
-              <Link href={h.secondaryCta.href} className="inline-flex items-center justify-center rounded-2xl bg-white px-7 py-4 font-semibold text-[#2453d6] shadow-sm ring-1 ring-[#2453d6]/15 transition hover:bg-[#eef3ff]">
-                {h.secondaryCta.label}
-              </Link>
-            )}
-          </div>
-          {h.trustIndicators.length > 0 && (
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-              {h.trustIndicators.map((t, i) => (
-                <li key={i} className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <span className={cn("grid h-8 w-8 place-items-center rounded-full", toneAt(i).soft, toneAt(i).fg)}>
-                    <CmsIcon name={t.icon} className="h-4 w-4" />
-                  </span>
-                  {t.label}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="relative mx-auto w-full max-w-xl">
-          {h.imageUrl ? (
-            <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] shadow-2xl shadow-blue-900/15 ring-8 ring-white">
-              <CmsImage src={h.imageUrl} alt={h.imageAlt || ""} priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
-            </div>
-          ) : (
-            <HeroIllustration className="h-auto w-full" />
-          )}
-        </div>
-      </div>
-    </section>
+    <div className="bg-espresso">
+      <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-4 py-5 sm:px-6 lg:px-8">
+        {items.map((t, i) => (
+          <li key={i} className="flex items-center gap-2.5 text-sm font-medium text-sand">
+            <CmsIcon name={t.icon} className="h-[18px] w-[18px] text-gold" />
+            {t.label}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -101,6 +58,7 @@ export default async function HomePage() {
     );
   }
 
+  const banners = await getHeroBanners(home);
   const featuredSubjects = pick<Subject>(subjects, home.featuredSubjectIds, (s) => s.show_on_homepage, 8);
   const featuredCourses = pick<Course>(courses, home.featuredCourseIds, (c) => c.is_featured, 6);
   const homeFaqs = faqs.filter((f) => f.show_on_homepage).slice(0, 8);
@@ -113,14 +71,19 @@ export default async function HomePage() {
     const common = { id: s.key, background: s.background, title: s.title, subtitle: s.subtitle };
     switch (s.key) {
       case "hero":
-        return <Hero key="hero" home={home} background={s.background} />;
+        return (
+          <div key="hero">
+            <Hero banners={banners} slideshow={home.slideshow} />
+            <HeroFacts items={home.hero.trustIndicators} />
+          </div>
+        );
       case "stats":
         if (!home.stats.length) return null;
         return (
           <Section key={s.key} {...common} className="py-10 sm:py-12">
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {home.stats.map((st, i) => (
-                <div key={i} className="flex flex-col rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-sm">
+                <div key={i} className="flex flex-col rounded-2xl border border-slate-100 bg-surface p-6 text-center shadow-sm">
                   <dt className="order-2 mt-1 text-sm font-medium text-ink-soft">{st.label}</dt>
                   <dd className={cn("order-1 font-display text-3xl font-semibold sm:text-4xl", toneAt(i).fg)}>{st.value}</dd>
                   {st.note && <p className="order-3 mt-1 text-xs text-slate-400">{st.note}</p>}
@@ -141,7 +104,7 @@ export default async function HomePage() {
                   <Link
                     key={i}
                     href={`/courses?class=${encodeURIComponent(c.level)}`}
-                    className={cn("group relative overflow-hidden rounded-3xl p-6 transition hover:-translate-y-1 hover:shadow-lg", tone.soft)}
+                    className={cn("group relative overflow-hidden rounded-2xl p-6 transition hover:-translate-y-1 hover:shadow-lg", tone.soft)}
                   >
                     <span className={cn("font-display text-5xl font-semibold", tone.fg)}>{num || c.level}</span>
                     <p className="mt-2 font-display text-lg font-semibold text-ink">{c.level}</p>
@@ -163,7 +126,7 @@ export default async function HomePage() {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <Link href="/subjects" className="inline-flex items-center gap-2 font-semibold text-[#2453d6] hover:underline">
+              <Link href="/subjects" className="inline-flex items-center gap-2 font-semibold text-accent hover:underline">
                 See all subjects <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -179,7 +142,7 @@ export default async function HomePage() {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <Link href="/courses" className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 font-semibold text-[#2453d6] shadow-sm ring-1 ring-[#2453d6]/15 hover:bg-[#eef3ff]">
+              <Link href="/courses" className="inline-flex items-center gap-2 rounded-2xl bg-surface px-6 py-3 font-semibold text-accent shadow-sm ring-1 ring-accent/15 hover:bg-accent-soft">
                 Browse all courses <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -195,7 +158,7 @@ export default async function HomePage() {
               {items.map((it, i) => {
                 const tone = toneAt(i);
                 return (
-                  <div key={i} className="rounded-3xl border border-white bg-white/90 p-6 shadow-sm">
+                  <div key={i} className="rounded-2xl border border-white bg-surface/90 p-6 shadow-sm">
                     <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", tone.soft, tone.fg)}>
                       <CmsIcon name={it.icon} className="h-6 w-6" />
                     </span>
@@ -218,7 +181,7 @@ export default async function HomePage() {
               {steps.map((st, i) => {
                 const tone = toneAt(i);
                 return (
-                  <li key={i} className="relative rounded-3xl border border-slate-100 bg-white p-6 shadow-sm">
+                  <li key={i} className="relative rounded-2xl border border-slate-100 bg-surface p-6 shadow-sm">
                     <span className={cn("grid h-11 w-11 place-items-center rounded-full font-display text-lg font-semibold text-white", tone.bg)}>{i + 1}</span>
                     <h3 className="mt-4 font-display text-lg font-semibold text-ink">{st.title}</h3>
                     {st.description && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{st.description}</p>}
@@ -272,7 +235,7 @@ export default async function HomePage() {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <Link href="/pricing" className="inline-flex items-center gap-2 font-semibold text-[#2453d6] hover:underline">
+              <Link href="/pricing" className="inline-flex items-center gap-2 font-semibold text-accent hover:underline">
                 See all fees and plans <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -290,13 +253,13 @@ export default async function HomePage() {
         const dark = s.background === "blue";
         return (
           <Section key="contact" id="enroll" background={s.background}>
-            <div className={cn("relative overflow-hidden rounded-[2rem] px-6 py-12 text-center sm:px-12", dark ? "bg-white/5 ring-1 ring-white/10" : "bg-[#2453d6] text-white")}>
-              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#ffcf4a]/30 blur-2xl" aria-hidden="true" />
+            <div className={cn("relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12", dark ? "bg-white/5 ring-1 ring-white/10" : "bg-brand text-white")}>
+              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/30 blur-2xl" aria-hidden="true" />
               <h2 className="relative font-display text-3xl font-semibold text-white sm:text-4xl">{s.title || e.heading}</h2>
-              {(s.subtitle || e.text) && <p className="relative mx-auto mt-3 max-w-2xl text-blue-100">{s.subtitle || e.text}</p>}
+              {(s.subtitle || e.text) && <p className="relative mx-auto mt-3 max-w-2xl text-sand">{s.subtitle || e.text}</p>}
               <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 {e.primaryCta.label && e.primaryCta.href && (
-                  <Link href={e.primaryCta.href} className="rounded-2xl bg-[#ffcf4a] px-7 py-3.5 font-semibold text-[#3d2c00] transition hover:bg-[#ffd86b]">
+                  <Link href={e.primaryCta.href} className="rounded-2xl bg-gold px-7 py-3.5 font-semibold text-on-gold transition hover:bg-gold-light">
                     {e.primaryCta.label}
                   </Link>
                 )}
@@ -307,7 +270,7 @@ export default async function HomePage() {
                 )}
               </div>
               {contact && (contact.phone || contact.email) && (
-                <p className="relative mt-6 text-sm text-blue-100">
+                <p className="relative mt-6 text-sm text-sand">
                   {contact.phone && <a href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`} className="font-semibold text-white hover:underline">{contact.phone}</a>}
                   {contact.phone && contact.email && " · "}
                   {contact.email && <a href={`mailto:${contact.email}`} className="font-semibold text-white hover:underline">{contact.email}</a>}

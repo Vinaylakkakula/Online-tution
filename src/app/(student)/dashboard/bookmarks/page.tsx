@@ -70,7 +70,7 @@ export default function StudentBookmarksPage() {
             type="button"
             onClick={() => setFilter(f)}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              filter === f ? "bg-[#6d4ef0] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              filter === f ? "bg-plum-fill text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {f === "all" ? "All" : f === "lesson" ? "Recorded lectures" : "Notes & materials"}
@@ -87,11 +87,11 @@ export default function StudentBookmarksPage() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {filtered.map((b) => (
-            <li key={b.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <li key={b.id} className="flex items-start justify-between gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
               {b.item_type === "lesson" && b.lessons ? (
                 <>
                   <div className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef3ff] text-[#2453d6]">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                       <Play className="h-5 w-5" />
                     </span>
                     <div>
@@ -112,7 +112,7 @@ export default function StudentBookmarksPage() {
               ) : b.study_materials ? (
                 <>
                   <div className="flex items-start gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f1edff] text-[#6d4ef0]">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-plum-soft text-plum">
                       <FileText className="h-5 w-5" />
                     </span>
                     <div>

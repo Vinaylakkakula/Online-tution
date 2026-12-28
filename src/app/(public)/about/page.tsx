@@ -23,9 +23,9 @@ export default async function AboutPage() {
     );
   }
   const pillars = [
-    { icon: Target, title: "Our mission", text: about.mission, tone: "bg-[#eef3ff] text-[#2453d6]" },
-    { icon: Compass, title: "Our vision", text: about.vision, tone: "bg-[#f1edff] text-[#6d4ef0]" },
-    { icon: Lightbulb, title: "Our philosophy", text: about.philosophy, tone: "bg-[#fff7dc] text-[#b37f00]" },
+    { icon: Target, title: "Our mission", text: about.mission, tone: "bg-accent-soft text-accent" },
+    { icon: Compass, title: "Our vision", text: about.vision, tone: "bg-plum-soft text-plum" },
+    { icon: Lightbulb, title: "Our philosophy", text: about.philosophy, tone: "bg-gold-soft text-gold-ink" },
   ].filter((p) => p.text);
 
   return (
@@ -35,7 +35,7 @@ export default async function AboutPage() {
         <div className={cn("grid items-center gap-10", about.imageUrl && "lg:grid-cols-2")}>
           <p className="whitespace-pre-line text-lg leading-relaxed text-ink-soft">{about.intro}</p>
           {about.imageUrl && (
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] shadow-xl ring-8 ring-[#e9f5ff]">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-xl ring-8 ring-cream">
               <CmsImage src={about.imageUrl} alt={about.imageAlt || ""} sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
             </div>
           )}
@@ -43,7 +43,7 @@ export default async function AboutPage() {
         {pillars.length > 0 && (
           <div className="mt-14 grid gap-6 md:grid-cols-3">
             {pillars.map((p) => (
-              <div key={p.title} className="rounded-3xl border border-slate-100 bg-white p-7 shadow-sm">
+              <div key={p.title} className="rounded-2xl border border-slate-100 bg-surface p-7 shadow-sm">
                 <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", p.tone)}>
                   <p.icon className="h-6 w-6" aria-hidden="true" />
                 </span>
@@ -59,7 +59,7 @@ export default async function AboutPage() {
         <Section background="mint" title="How we teach">
           <ol className="grid gap-5 md:grid-cols-3">
             {about.methodology.map((m, i) => (
-              <li key={i} className="rounded-3xl bg-white p-6 shadow-sm">
+              <li key={i} className="rounded-2xl bg-surface p-6 shadow-sm">
                 <span className={cn("grid h-10 w-10 place-items-center rounded-full font-display font-semibold text-white", toneAt(i).bg)}>{i + 1}</span>
                 <h3 className="mt-4 font-display text-lg font-semibold text-ink">{m.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">{m.description}</p>

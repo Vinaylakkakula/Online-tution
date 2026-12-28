@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-const TABLES = ["site_content", "courses", "subjects", "pricing_plans", "testimonials", "achievements", "faqs", "team_members"];
+const TABLES = ["site_content", "courses", "subjects", "pricing_plans", "testimonials", "achievements", "faqs", "team_members", "homepage_banners"];
 
 /**
  * Listens (via Supabase Realtime) for newly published website content and refreshes

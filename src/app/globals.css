@@ -4,24 +4,38 @@
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 
-  /* Brand palette: primary blue, sky, teal, purple, soft yellow + pastels */
-  --color-brand: #2453d6;
-  --color-brand-dark: #1a3da3;
-  --color-brand-50: #eef3ff;
-  --color-ink: #1d2747;
-  --color-ink-soft: #4b5677;
-  --color-sky-pastel: #e9f5ff;
-  --color-mint-pastel: #e7f8f3;
-  --color-lavender-pastel: #f1edff;
-  --color-sun-pastel: #fff7dc;
-  --color-peach-pastel: #fff0e7;
-  --color-teal-brand: #0f9f8f;
-  --color-purple-brand: #6d4ef0;
-  --color-sun: #ffcf4a;
-
-  /* Kept for the existing dashboard components */
-  --color-navy: #163b65;
-  --color-teal: #16a6a1;
+  /* Palette: chocolate, warm gold, cream. Names say what a colour is for, so dark mode only changes values. */
+  --color-brand: #5b3418;          /* filled buttons (white text) */
+  --color-brand-dark: #43240f;
+  --color-accent: #82500f;         /* links, icons, focus */
+  --color-accent-strong: #5f390a;
+  --color-accent-soft: #f6ead5;
+  --color-accent-soft-2: #eedcb9;
+  --color-gold: #e3b35a;
+  --color-gold-light: #eec67a;
+  --color-gold-deep: #b9822c;
+  --color-gold-soft: #fbf1da;
+  --color-gold-ink: #80590f;
+  --color-on-gold: #2a1709;
+  --color-ink: #2a1a10;
+  --color-ink-soft: #6a5545;
+  --color-surface: #fffdf9;        /* cards, header, fields */
+  --color-canvas: #f8f2e8;         /* dashboard background */
+  --color-cream: #f7efe2; --color-parchment: #f3e8d6; --color-linen: #f8f1ea;
+  --color-sand: #f0dfc6;           /* text on chocolate */
+  --color-espresso: #1d110a;
+  /* Supporting tones for subjects and badges, muted to sit with brown and gold */
+  --color-moss: #4c6532; --color-moss-fill: #5a7539; --color-moss-dark: #48602c; --color-moss-soft: #eef0e0;
+  --color-plum: #74405a; --color-plum-fill: #80495f; --color-plum-soft: #f5eae9;
+  --color-clay: #9c451c; --color-clay-fill: #b4572a; --color-clay-soft: #faebdf;
+  --color-rosewood: #93333a; --color-rosewood-fill: #a2434a; --color-rosewood-soft: #f8e8e5;
+  --color-leaf: #3e6b4a; --color-leaf-fill: #4b7d58; --color-leaf-soft: #e8f0e6;
+  --color-slateblue: #41617a; --color-slateblue-fill: #4d7089; --color-slateblue-soft: #e8eef0;
+  --color-brown-900: #2c1809;
+  /* Neutrals warmed to match (borders, table heads, muted text) */
+  --color-slate-50: #faf5ec; --color-slate-100: #f1e8da; --color-slate-200: #e4d7c3; --color-slate-300: #cfbea6;
+  --color-slate-400: #86725d; --color-slate-500: #6f5d4b; --color-slate-600: #5a4939; --color-slate-700: #463729;
+  --color-slate-800: #33271c; --color-slate-900: #1f150e; --color-slate-950: #140c07;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 9s ease-in-out infinite;
@@ -47,18 +61,48 @@
   to { height: 0; }
 }
 
+/* Dark theme: same names, evening values. Set by the inline script in app/layout.tsx. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand: #94601f; --color-brand-dark: #7c4f17;
+  --color-accent: #e9bd6a; --color-accent-strong: #f3cf88; --color-accent-soft: #3b2817; --color-accent-soft-2: #4b341e;
+  --color-gold-soft: #3a2a14; --color-gold-ink: #ecc478;
+  --color-ink: #f8eddd; --color-ink-soft: #cbb79f;
+  --color-surface: #271a11; --color-canvas: #1a110a; --color-cream: #20150d; --color-parchment: #24180f; --color-linen: #1e140d;
+  --color-moss: #b4cb8c; --color-moss-soft: #2b301b; --color-plum: #dcaabf; --color-plum-soft: #38232a;
+  --color-clay: #f0a57c; --color-clay-soft: #3c2417; --color-rosewood: #eda3a3; --color-rosewood-soft: #3c2020;
+  --color-leaf: #a5cfae; --color-leaf-soft: #22301f; --color-slateblue: #a9c8dc; --color-slateblue-soft: #232d33;
+  --color-slate-50: #2e2016; --color-slate-100: #3a2a1d; --color-slate-200: #4a3727; --color-slate-300: #654d39;
+  --color-slate-400: #aa947b; --color-slate-500: #bca78e; --color-slate-600: #cbb79f; --color-slate-700: #ddcbb4;
+  --color-red-50: #3d1c17; --color-red-100: #572a22; --color-red-200: #6d352b; --color-red-500: #f08a7a; --color-red-600: #f59a8b; --color-red-700: #f9b3a6; --color-red-800: #fbc8be; --color-red-900: #fddcd5;
+  --color-emerald-50: #20301f; --color-emerald-100: #2b4029; --color-emerald-200: #3b5638; --color-emerald-600: #9bcf9c; --color-emerald-700: #aedaae; --color-emerald-800: #c3e6c2; --color-emerald-900: #d8f0d7;
+  --color-amber-50: #3a2a12; --color-amber-300: #7d5a1e; --color-amber-700: #f0c674; --color-amber-800: #f3cf88;
+}
+/* Buttons that use red as a fill keep white text readable in the dark theme. */
+:root[data-theme="dark"] .bg-red-600 { background-color: #a83a2b; }
+:root[data-theme="dark"] .bg-red-700 { background-color: #8f2f22; }
+:root[data-theme="dark"] .bg-emerald-600 { background-color: #48602c; }
+
 @layer base {
   html { scroll-behavior: smooth; }
   body { color: var(--color-ink); }
   h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
-  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, white); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-gold-deep) 80%, white); outline-offset: 2px; }
 }
 
 /* Soft dotted texture used behind some sections */
 .bg-dots {
-  background-image: radial-gradient(color-mix(in srgb, var(--color-brand) 14%, transparent) 1.2px, transparent 1.2px);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-gold-deep) 20%, transparent) 1.2px, transparent 1.2px);
   background-size: 22px 22px;
 }
+
+/* On pages that open with the cinematic hero, the header sits on the film until you scroll. */
+body:has([data-hero]:not([data-device])) [data-site-header][data-top="true"] {
+  --color-ink: #fff; --color-ink-soft: #f3e6d2; --color-accent: #e9bd6a; --color-accent-soft: rgb(233 189 106 / 0.16); --color-slate-50: rgb(255 255 255 / 0.1);
+  background: transparent; border-color: transparent; backdrop-filter: none;
+}
+[data-site-header] + main:has(> div:first-child > [data-hero][data-width="screen"]) { margin-top: -73px; }
+[data-site-header] + main:has(> div:first-child > [data-hero][data-width="wide"]) { margin-top: 16px; }
 
 /* <details> based FAQ */
 details > summary { list-style: none; cursor: pointer; }
@@ -73,3 +117,7 @@ details[open] .faq-chevron { transform: rotate(180deg); }
     scroll-behavior: auto !important;
   }
 }
+
+.theme-toggle > :last-child { display: none; }
+[data-theme="dark"] .theme-toggle > :first-child { display: none; }
+[data-theme="dark"] .theme-toggle > :last-child { display: block; }

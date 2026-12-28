@@ -5,7 +5,7 @@ import { AlertCircle, LoaderCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputCls =
-  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-[#2453d6] focus:outline-none focus:ring-4 focus:ring-[#2453d6]/10 disabled:bg-slate-50 disabled:text-slate-500";
+  "block w-full rounded-xl border border-slate-200 bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10 disabled:bg-slate-50 disabled:text-slate-500";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
@@ -21,7 +21,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Panel({ title, actions, children, className }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6", className)}>
+    <section className={cn("rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm sm:p-6", className)}>
       {(title || actions) && (
         <div className="mb-4 flex items-center justify-between gap-3">
           {title && <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>}
@@ -34,9 +34,9 @@ export function Panel({ title, actions, children, className }: { title?: string;
 }
 
 export function Stat({ label, value, hint, tone = "blue" }: { label: string; value: React.ReactNode; hint?: string; tone?: "blue" | "teal" | "purple" | "yellow" | "red" }) {
-  const tones = { blue: "text-[#2453d6] bg-[#eef3ff]", teal: "text-[#0f9f8f] bg-[#e7f8f3]", purple: "text-[#6d4ef0] bg-[#f1edff]", yellow: "text-[#b37f00] bg-[#fff7dc]", red: "text-red-600 bg-red-50" };
+  const tones = { blue: "text-accent bg-accent-soft", teal: "text-moss bg-moss-soft", purple: "text-plum bg-plum-soft", yellow: "text-gold-ink bg-gold-soft", red: "text-red-600 bg-red-50" };
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
       <p className="text-sm font-medium text-ink-soft">{label}</p>
       <p className={cn("mt-2 inline-block rounded-xl px-2.5 py-0.5 font-display text-3xl font-semibold", tones[tone])}>{value}</p>
       {hint && <p className="mt-2 text-xs text-ink-soft">{hint}</p>}
@@ -53,11 +53,11 @@ export function Btn({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success"; size?: "sm" | "md"; loading?: boolean }) {
   const variants = {
-    primary: "bg-[#2453d6] text-white hover:bg-[#1a3da3] shadow-sm",
-    secondary: "bg-white text-ink ring-1 ring-slate-200 hover:bg-slate-50",
+    primary: "bg-brand text-white hover:bg-brand-dark shadow-sm",
+    secondary: "bg-surface text-ink ring-1 ring-slate-200 hover:bg-slate-50",
     ghost: "text-ink-soft hover:bg-slate-100 hover:text-ink",
     danger: "bg-red-600 text-white hover:bg-red-700",
-    success: "bg-[#0f9f8f] text-white hover:bg-[#0b8174]",
+    success: "bg-moss-fill text-white hover:bg-moss-dark",
   };
   return (
     <button
@@ -92,10 +92,10 @@ export function Badge({ children, tone = "slate" }: { children: React.ReactNode;
   const tones = {
     slate: "bg-slate-100 text-slate-700",
     green: "bg-emerald-50 text-emerald-700",
-    blue: "bg-[#eef3ff] text-[#2453d6]",
+    blue: "bg-accent-soft text-accent",
     yellow: "bg-amber-50 text-amber-800",
     red: "bg-red-50 text-red-700",
-    purple: "bg-[#f1edff] text-[#6d4ef0]",
+    purple: "bg-plum-soft text-plum",
   };
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
@@ -137,11 +137,11 @@ export function Empty({ title, text, action, icon }: { title: string; text?: str
 }
 
 /** Lightweight modal dialog (focus stays inside; Esc closes). */
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, footer, wide, full }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; full?: boolean }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      <div className={cn("flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}>
+      <div className={cn("flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl sm:rounded-2xl", full ? "sm:max-w-7xl" : wide ? "sm:max-w-3xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
           <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink-soft hover:bg-slate-100" aria-label="Close">
@@ -195,9 +195,9 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 bg-white">{children}</tbody>
+        <tbody className="divide-y divide-slate-100 bg-surface">{children}</tbody>
       </table>
-      {empty && <p className="bg-white px-4 py-8 text-center text-sm text-ink-soft">Nothing here yet.</p>}
+      {empty && <p className="bg-surface px-4 py-8 text-center text-sm text-ink-soft">Nothing here yet.</p>}
     </div>
   );
 }

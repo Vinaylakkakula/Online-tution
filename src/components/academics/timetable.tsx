@@ -17,9 +17,9 @@ export function TimetableView({ entries, batchName, subjectName, teacherName }: 
         const items = active.filter((e) => e.day_of_week === i + 1).sort((a, b) => a.start_time.localeCompare(b.start_time));
         if (!items.length) return null;
         return (
-          <section key={day} className={cn("rounded-2xl border bg-white p-4 shadow-sm", today === i + 1 ? "border-[#2453d6]/40 ring-4 ring-[#2453d6]/5" : "border-slate-100")}>
+          <section key={day} className={cn("rounded-2xl border bg-surface p-4 shadow-sm", today === i + 1 ? "border-accent/40 ring-4 ring-accent/5" : "border-slate-100")}>
             <h3 className="mb-3 flex items-center gap-2 font-display font-semibold text-ink">
-              {day} {today === i + 1 && <span className="rounded-full bg-[#2453d6] px-2 py-0.5 text-[10px] font-bold uppercase text-white">Today</span>}
+              {day} {today === i + 1 && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase text-white">Today</span>}
             </h3>
             <ul className="space-y-2">
               {items.map((e) => (
@@ -28,7 +28,7 @@ export function TimetableView({ entries, batchName, subjectName, teacherName }: 
                   <p className="text-ink-soft">{[subjectName?.(e.subject_id), batchName?.(e.batch_id), teacherName?.(e.teacher_id)].filter(Boolean).join(" · ")}</p>
                   {e.notes && <p className="mt-1 text-xs text-ink-soft">{e.notes}</p>}
                   {e.meeting_url && (
-                    <a href={e.meeting_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#2453d6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1a3da3]">
+                    <a href={e.meeting_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark">
                       <Video className="h-3.5 w-3.5" /> Join class
                     </a>
                   )}

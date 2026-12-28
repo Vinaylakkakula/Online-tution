@@ -32,7 +32,7 @@ export default async function ContactPage() {
             </div>
           )}
           {contact.form.enabled && (
-            <div className="rounded-[2rem] border border-slate-100 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8 lg:col-span-3">
+            <div className="rounded-3xl border border-slate-100 bg-surface p-6 shadow-lg shadow-slate-900/5 sm:p-8 lg:col-span-3">
               <ContactForm settings={contact.form} />
             </div>
           )}

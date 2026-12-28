@@ -18,13 +18,13 @@ export function ContactDetails({ contact }: { contact: Contact }) {
         <ul className="space-y-4">
           {rows.map((r) => (
             <li key={r.label} className="flex gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eef3ff] text-[#2453d6]">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
                 <r.icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span>
                 <span className="block text-sm font-semibold text-ink-soft">{r.label}</span>
                 {r.href ? (
-                  <a href={r.href} target={r.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="whitespace-pre-line font-semibold text-ink hover:text-[#2453d6]">
+                  <a href={r.href} target={r.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="whitespace-pre-line font-semibold text-ink hover:text-accent">
                     {r.value}
                   </a>
                 ) : (
@@ -36,12 +36,12 @@ export function ContactDetails({ contact }: { contact: Contact }) {
         </ul>
       ) : null}
       {contact.mapUrl && !contact.address && (
-        <a href={contact.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-[#2453d6] hover:underline">
+        <a href={contact.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-accent hover:underline">
           <MapPin className="h-4 w-4" aria-hidden="true" /> View on Google Maps
         </a>
       )}
       {contact.officeHours.length > 0 && (
-        <div className="rounded-2xl bg-[#fff7dc] p-5">
+        <div className="rounded-2xl bg-gold-soft p-5">
           <p className="flex items-center gap-2 font-semibold text-ink">
             <Clock className="h-4 w-4" aria-hidden="true" /> Office timings
           </p>

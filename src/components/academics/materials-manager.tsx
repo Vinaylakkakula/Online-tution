@@ -155,7 +155,7 @@ export function MaterialsManager() {
             type="button"
             onClick={() => setCatFilter(cat)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              catFilter === cat ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              catFilter === cat ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {cat}
@@ -172,8 +172,8 @@ export function MaterialsManager() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {filtered.map((m) => (
-            <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef3ff] text-[#2453d6]">
+            <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                 <FileText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">

@@ -7,6 +7,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Navigation, WebsiteSettings } from "@/lib/cms/types";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -17,12 +18,20 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [top, setTop] = useState(true);
   const items = navigation.items.filter((i) => i.enabled);
 
   useEffect(() => {
     setOpen(false);
     setOpenDropdown(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setTop(window.scrollY < 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -32,8 +41,8 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">
+    <header data-site-header="" data-top={top && !open} className="sticky top-0 z-40 border-b border-slate-100 bg-surface/90 backdrop-blur transition-colors duration-300">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
@@ -51,7 +60,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-                    active ? "bg-[#eef3ff] text-[#2453d6]" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
+                    active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
                   )}
                 >
                   {item.label}
@@ -69,7 +78,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                   onMouseEnter={() => setOpenDropdown(item.id)}
                   className={cn(
                     "flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
-                    active ? "bg-[#eef3ff] text-[#2453d6]" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
+                    active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
                   )}
                 >
                   {item.label}
@@ -77,14 +86,14 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                 </button>
                 {expanded && (
                   <div className="absolute left-0 top-full min-w-52 pt-2">
-                    <div className="rounded-2xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-900/5">
+                    <div className="rounded-2xl border border-slate-100 bg-surface p-2 shadow-xl shadow-slate-900/5">
                       {item.href && item.href !== "#" && (
-                        <Link href={item.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-[#eef3ff]">
+                        <Link href={item.href} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-accent-soft">
                           All {item.label.toLowerCase()}
                         </Link>
                       )}
                       {children.map((c) => (
-                        <Link key={c.id} href={c.href} className="block rounded-xl px-3 py-2 text-sm text-ink-soft hover:bg-[#eef3ff] hover:text-ink">
+                        <Link key={c.id} href={c.href} className="block rounded-xl px-3 py-2 text-sm text-ink-soft hover:bg-accent-soft hover:text-ink">
                           {c.label}
                         </Link>
                       ))}
@@ -97,21 +106,23 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggle />
           {navigation.signIn.enabled && (
-            <Link href={navigation.signIn.href} className="rounded-full px-4 py-2 text-sm font-semibold text-[#2453d6] hover:bg-[#eef3ff]">
+            <Link href={navigation.signIn.href} className="rounded-full px-4 py-2 text-sm font-semibold text-accent hover:bg-accent-soft">
               {navigation.signIn.label}
             </Link>
           )}
           {navigation.register.enabled && (
             <Link
               href={navigation.register.href}
-              className="rounded-full bg-[#2453d6] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#1a3da3]"
+              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brown-900/15 transition hover:bg-brand-dark"
             >
               {navigation.register.label}
             </Link>
           )}
         </div>
 
+        <ThemeToggle className="ml-auto lg:hidden" />
         <button
           type="button"
           className="grid h-11 w-11 place-items-center rounded-xl text-ink hover:bg-slate-50 lg:hidden"
@@ -125,7 +136,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
       </div>
 
       {open && (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-slate-100 bg-white px-4 pb-10 pt-4 lg:hidden">
+        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-slate-100 bg-surface px-4 pb-10 pt-4 lg:hidden">
           <nav className="space-y-1" aria-label="Mobile">
             {items
               .filter((i) => i.showOnMobile)
@@ -137,7 +148,7 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
                       href={item.href}
                       className={cn(
                         "block rounded-2xl px-4 py-3 text-base font-semibold",
-                        isActive(pathname, item.href) ? "bg-[#eef3ff] text-[#2453d6]" : "text-ink hover:bg-slate-50"
+                        isActive(pathname, item.href) ? "bg-accent-soft text-accent" : "text-ink hover:bg-slate-50"
                       )}
                     >
                       {item.label}
@@ -157,12 +168,12 @@ export function SiteHeader({ navigation, settings }: { navigation: Navigation; s
           </nav>
           <div className="mt-6 grid gap-3">
             {navigation.register.enabled && (
-              <Link href={navigation.register.href} className="rounded-2xl bg-[#2453d6] px-4 py-3.5 text-center font-semibold text-white">
+              <Link href={navigation.register.href} className="rounded-2xl bg-brand px-4 py-3.5 text-center font-semibold text-white">
                 {navigation.register.label}
               </Link>
             )}
             {navigation.signIn.enabled && (
-              <Link href={navigation.signIn.href} className="rounded-2xl border border-slate-200 px-4 py-3.5 text-center font-semibold text-[#2453d6]">
+              <Link href={navigation.signIn.href} className="rounded-2xl border border-slate-200 px-4 py-3.5 text-center font-semibold text-accent">
                 {navigation.signIn.label}
               </Link>
             )}

@@ -28,7 +28,7 @@ export default async function PricingPage() {
           </div>
         ) : (
           <EmptyState title="Fee details are shared on request" text="Contact us and our team will share the fee structure for your class and subjects.">
-            <Link href="/contact" className="inline-block rounded-2xl bg-[#2453d6] px-6 py-3 font-semibold text-white hover:bg-[#1a3da3]">
+            <Link href="/contact" className="inline-block rounded-2xl bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark">
               Contact us
             </Link>
           </EmptyState>
@@ -36,7 +36,7 @@ export default async function PricingPage() {
       </Section>
       {pricedCourses.length > 0 && (
         <Section background="sky" title="Course-wise fees">
-          <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl bg-white shadow-sm">
+          <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl bg-surface shadow-sm">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Fees for each course</caption>
               <thead>
@@ -52,7 +52,7 @@ export default async function PricingPage() {
                   return (
                     <tr key={c.id} className="border-b border-slate-50 last:border-0">
                       <th scope="row" className="px-5 py-4 font-medium">
-                        <Link href={`/courses/${c.slug}`} className="text-[#2453d6] hover:underline">{c.title}</Link>
+                        <Link href={`/courses/${c.slug}`} className="text-accent hover:underline">{c.title}</Link>
                       </th>
                       <td className="px-5 py-4 text-ink-soft">{c.target_class.join(", ")}</td>
                       <td className="px-5 py-4 text-right">

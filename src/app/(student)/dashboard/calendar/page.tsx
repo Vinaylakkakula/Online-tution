@@ -66,7 +66,7 @@ export default function StudentCalendarPage() {
             type="button"
             onClick={() => setFilter(t)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              filter === t ? "bg-[#6d4ef0] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              filter === t ? "bg-plum-fill text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {t}
@@ -83,7 +83,7 @@ export default function StudentCalendarPage() {
       ) : (
         <ul className="space-y-3">
           {filtered.map((ev) => (
-            <li key={ev.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <li key={ev.id} className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={TONES[ev.event_type]}>{ev.event_type}</Badge>
                 <span className="text-xs font-semibold text-ink-soft">

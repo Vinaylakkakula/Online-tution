@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/site/theme-toggle";
 
 export type PortalNavItem = { href: string; label: string; icon: LucideIcon; group?: string };
 
@@ -49,7 +50,7 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
                       aria-current={isActive(n.href) ? "page" : undefined}
                       className={cn(
                         "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-                        isActive(n.href) ? "bg-[#eef3ff] text-[#2453d6]" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
+                        isActive(n.href) ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-slate-50 hover:text-ink"
                       )}
                     >
                       <n.icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -73,16 +74,16 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
   );
 
   return (
-    <div className="min-h-screen bg-[#f6f8fc]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-100 bg-white lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-canvas">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-100 bg-surface lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" className="absolute inset-0 bg-slate-900/40" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-2xl">{sidebar}</aside>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl">{sidebar}</aside>
         </div>
       )}
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-100 bg-surface/90 px-4 backdrop-blur sm:px-6">
           <button type="button" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-50 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -95,7 +96,8 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
               "Loading account..."
             )}
           </p>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef3ff] font-semibold text-[#2453d6]" aria-hidden="true">
+          <ThemeToggle className="ml-auto" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent" aria-hidden="true">
             {user?.full_name?.charAt(0) ?? "·"}
           </span>
         </header>

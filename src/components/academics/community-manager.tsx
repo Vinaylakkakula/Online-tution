@@ -103,7 +103,7 @@ export function CommunityManager() {
             type="button"
             onClick={() => setFilter(f)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
-              filter === f ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              filter === f ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {f === "open" ? "Needs answer" : f}
@@ -122,7 +122,7 @@ export function CommunityManager() {
           {filtered.map((p) => {
             const replies = data.data!.replies.filter((r) => r.post_id === p.id);
             return (
-              <li key={p.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <li key={p.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +153,7 @@ export function CommunityManager() {
                 {replies.length > 0 && (
                   <ul className="mt-4 space-y-2 border-l-2 border-slate-100 pl-4">
                     {replies.map((r) => (
-                      <li key={r.id} className={`rounded-xl p-3 text-sm ${r.is_faculty_reply ? "bg-[#eef3ff]/70" : "bg-slate-50"}`}>
+                      <li key={r.id} className={`rounded-xl p-3 text-sm ${r.is_faculty_reply ? "bg-accent-soft/70" : "bg-slate-50"}`}>
                         <p className="text-xs font-semibold text-ink">
                           {authorName(r.author_id)} {r.is_faculty_reply && <Badge tone="blue">Teacher / Staff</Badge>} ·{" "}
                           <span className="font-normal text-ink-soft">{formatDateTime(r.created_at)}</span>

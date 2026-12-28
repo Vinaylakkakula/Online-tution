@@ -19,15 +19,15 @@ export function CmsIcon({ name, className }: { name?: string | null; className?:
 
 /** Colour sets for subject cards and icon bubbles. */
 export const TONES: Record<string, { bg: string; fg: string; ring: string; soft: string }> = {
-  blue: { bg: "bg-[#2453d6]", fg: "text-[#2453d6]", ring: "ring-[#2453d6]/15", soft: "bg-[#eef3ff]" },
-  teal: { bg: "bg-[#0f9f8f]", fg: "text-[#0f9f8f]", ring: "ring-[#0f9f8f]/15", soft: "bg-[#e7f8f3]" },
-  purple: { bg: "bg-[#6d4ef0]", fg: "text-[#6d4ef0]", ring: "ring-[#6d4ef0]/15", soft: "bg-[#f1edff]" },
-  yellow: { bg: "bg-[#e9a800]", fg: "text-[#b37f00]", ring: "ring-[#e9a800]/20", soft: "bg-[#fff7dc]" },
-  green: { bg: "bg-[#2f9e44]", fg: "text-[#2b8a3e]", ring: "ring-[#2f9e44]/15", soft: "bg-[#ebfbee]" },
-  pink: { bg: "bg-[#d6336c]", fg: "text-[#c2255c]", ring: "ring-[#d6336c]/15", soft: "bg-[#fff0f6]" },
-  orange: { bg: "bg-[#f76707]", fg: "text-[#d9480f]", ring: "ring-[#f76707]/15", soft: "bg-[#fff4e6]" },
-  sky: { bg: "bg-[#1c9ad6]", fg: "text-[#1c7ed6]", ring: "ring-[#1c9ad6]/15", soft: "bg-[#e9f5ff]" },
+  blue: { bg: "bg-brand", fg: "text-accent", ring: "ring-accent/15", soft: "bg-accent-soft" },
+  teal: { bg: "bg-moss-fill", fg: "text-moss", ring: "ring-moss/15", soft: "bg-moss-soft" },
+  purple: { bg: "bg-plum-fill", fg: "text-plum", ring: "ring-plum/15", soft: "bg-plum-soft" },
+  yellow: { bg: "bg-gold-deep", fg: "text-gold-ink", ring: "ring-gold/20", soft: "bg-gold-soft" },
+  green: { bg: "bg-leaf-fill", fg: "text-leaf", ring: "ring-leaf/15", soft: "bg-leaf-soft" },
+  pink: { bg: "bg-rosewood-fill", fg: "text-rosewood", ring: "ring-rosewood/15", soft: "bg-rosewood-soft" },
+  orange: { bg: "bg-clay-fill", fg: "text-clay", ring: "ring-clay/15", soft: "bg-clay-soft" },
+  sky: { bg: "bg-slateblue-fill", fg: "text-slateblue", ring: "ring-slateblue/15", soft: "bg-slateblue-soft" },
 };
 export const toneFor = (name?: string | null) => TONES[name ?? ""] ?? TONES.blue;
-const ROTATION = ["blue", "teal", "purple", "yellow", "pink", "green", "orange", "sky"];
+const ROTATION = ["blue", "yellow", "orange", "pink", "purple", "teal", "sky", "green"];
 export const toneAt = (i: number) => TONES[ROTATION[i % ROTATION.length]];

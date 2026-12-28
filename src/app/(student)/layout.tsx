@@ -27,7 +27,7 @@ const NAV: PortalNavItem[] = [
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PortalShell title="Student Dashboard" accent="bg-[#6d4ef0]" nav={NAV}>
+    <PortalShell title="Student Dashboard" accent="bg-plum-fill" nav={NAV}>
       {children}
     </PortalShell>
   );

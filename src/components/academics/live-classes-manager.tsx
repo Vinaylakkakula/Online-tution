@@ -195,7 +195,7 @@ export function LiveClassesManager() {
             type="button"
             onClick={() => setStatusFilter(st)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
-              statusFilter === st ? "bg-[#2453d6] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+              statusFilter === st ? "bg-brand text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {st === "live" ? "Live now" : st}
@@ -212,7 +212,7 @@ export function LiveClassesManager() {
       ) : (
         <ul className="space-y-3">
           {filtered.map((c) => (
-            <li key={c.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+            <li key={c.id} className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -241,7 +241,7 @@ export function LiveClassesManager() {
                     </Btn>
                   )}
                   {c.meeting_url && c.status !== "completed" && c.status !== "cancelled" && (
-                    <a href={c.meeting_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-[#2453d6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1a3da3]">
+                    <a href={c.meeting_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark">
                       <ExternalLink className="h-3.5 w-3.5" /> Open meeting
                     </a>
                   )}

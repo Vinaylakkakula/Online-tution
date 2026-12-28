@@ -107,7 +107,7 @@ export function AssignmentsManager() {
       ) : (
         <ul className="space-y-3">
           {list.data.map((a) => (
-            <li key={a.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <li key={a.id} className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="font-semibold text-ink">

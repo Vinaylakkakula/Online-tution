@@ -16,7 +16,7 @@ export default function TeacherClasses() {
           {data.batches.map((b) => {
             const slots = data.timetable.filter((t) => t.batch_id === b.id && t.is_active).sort((x, y) => x.day_of_week - y.day_of_week || x.start_time.localeCompare(y.start_time));
             return (
-              <article key={b.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <article key={b.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                 <p className="font-display text-lg font-semibold text-ink">{b.name} {!b.is_active && <Badge>inactive</Badge>}</p>
                 <p className="text-sm text-ink-soft">{b.courses?.title}{b.class_level ? ` · ${b.class_level}` : ""} · from {formatDate(b.start_date)}</p>
                 {b.description && <p className="mt-2 text-sm text-ink-soft">{b.description}</p>}

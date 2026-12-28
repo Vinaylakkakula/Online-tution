@@ -52,7 +52,7 @@ export default function RegisterPage() {
   const fieldError = (k: string) => errors[k] && <span className="mt-1 block text-xs font-medium text-red-600">{errors[k]}</span>;
 
   return (
-    <div className="rounded-[2rem] bg-white p-7 shadow-xl shadow-blue-900/10 sm:p-9">
+    <div className="rounded-3xl bg-surface p-7 shadow-xl shadow-brown-900/10 sm:p-9">
       <h1 className="font-display text-3xl font-semibold text-ink">Student registration</h1>
       <p className="mt-2 text-ink-soft">Create a student account for Classes 6 to 10. We will verify the e-mail address with a one-time code.</p>
       <div className="mt-7">
@@ -102,7 +102,7 @@ export default function RegisterPage() {
               </div>
             </fieldset>
             <label className="flex items-start gap-3 text-sm text-ink">
-              <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#2453d6]" />
+              <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-accent" />
               <span>I am the student&apos;s parent/guardian, or I have their permission to register and share these details with DeepSiddhi Foundation.</span>
             </label>
             {fieldError("consent")}
@@ -131,7 +131,7 @@ export default function RegisterPage() {
       </div>
       <p className="mt-8 text-center text-sm text-ink-soft">
         Already registered?{" "}
-        <Link href="/login" className="font-semibold text-[#2453d6] hover:underline">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           Sign in
         </Link>
       </p>

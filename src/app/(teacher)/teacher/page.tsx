@@ -47,12 +47,12 @@ export default function TeacherHome() {
                   {today.map((t) => (
                     <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <span><span className="font-semibold">{fmtTime(t.start_time)}–{fmtTime(t.end_time)}</span> · {data.batches.find((b) => b.id === t.batch_id)?.name}{data.subjects.find((s) => s.value === t.subject_id) ? ` · ${data.subjects.find((s) => s.value === t.subject_id)!.label}` : ""}</span>
-                      {t.meeting_url && <a href={t.meeting_url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#0f9f8f] px-3 py-1.5 text-xs font-semibold text-white">Start class</a>}
+                      {t.meeting_url && <a href={t.meeting_url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-moss-fill px-3 py-1.5 text-xs font-semibold text-white">Start class</a>}
                     </li>
                   ))}
                 </ul>
               ) : <p className="text-sm text-ink-soft">No classes scheduled today.</p>}
-              <Link href="/teacher/attendance" className="mt-4 inline-block text-sm font-semibold text-[#2453d6] hover:underline">Mark today&apos;s attendance →</Link>
+              <Link href="/teacher/attendance" className="mt-4 inline-block text-sm font-semibold text-accent hover:underline">Mark today&apos;s attendance →</Link>
             </Panel>
             <Panel title="Notifications">
               {data.announcements.length ? (

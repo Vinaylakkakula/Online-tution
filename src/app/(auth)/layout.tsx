@@ -7,7 +7,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const settings = await getDocument("website_settings");
   const name = settings?.siteName || "DeepSiddhi Foundation";
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#e9f5ff]">
+    <div className="relative flex min-h-screen flex-col bg-cream">
       <div className="absolute inset-0 bg-dots opacity-60" aria-hidden="true" />
       <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Logo name={name} logoUrl={settings?.logoUrl} logoAlt={settings?.logoAlt} />

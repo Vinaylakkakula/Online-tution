@@ -139,7 +139,7 @@ export function CalendarManager() {
               <li
                 key={ev.id}
                 className={`flex items-start justify-between gap-3 rounded-2xl border p-4 shadow-sm ${
-                  ev.is_emergency ? "border-red-200 bg-red-50/70" : "border-slate-100 bg-white"
+                  ev.is_emergency ? "border-red-200 bg-red-50/70" : "border-slate-100 bg-surface"
                 }`}
               >
                 <div>

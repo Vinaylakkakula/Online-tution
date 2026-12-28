@@ -37,7 +37,7 @@ export default function StudentHome() {
 
   return (
     <div>
-      <div className="mb-6 rounded-3xl bg-gradient-to-br from-[#6d4ef0] to-[#2453d6] p-6 text-white sm:p-8">
+      <div className="mb-6 rounded-2xl bg-gradient-to-br from-plum-fill to-brand p-6 text-white sm:p-8">
         <p className="text-sm text-white/80">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold">Hello{user ? `, ${user.full_name.split(" ")[0]}` : ""}!</h1>
         <p className="mt-1 text-white/85">
@@ -51,7 +51,7 @@ export default function StudentHome() {
       {error ? <ErrorNote message={error} onRetry={reload} /> : loading || !data ? <Loading /> : (
         <div className="space-y-6">
           {!data.enrollments.length && (
-            <Empty title="You are not enrolled in a course yet" text="Our team will add you to your course and batch. You can also contact us." action={<Link href="/contact" className="font-semibold text-[#2453d6]">Contact us</Link>} />
+            <Empty title="You are not enrolled in a course yet" text="Our team will add you to your course and batch. You can also contact us." action={<Link href="/contact" className="font-semibold text-accent">Contact us</Link>} />
           )}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label="Courses" value={data.enrollments.length} tone="purple" />
@@ -60,21 +60,21 @@ export default function StudentHome() {
             <Stat label="Fees due" value={formatCurrency(data.due)} hint={data.nextDue ? `Next due ${formatDate(data.nextDue)}` : undefined} tone={data.due ? "red" : "blue"} />
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
-            <Panel title="Live & upcoming sessions" actions={<Link href="/dashboard/live-classes" className="text-xs font-semibold text-[#2453d6] hover:underline">View all →</Link>}>
+            <Panel title="Live & upcoming sessions" actions={<Link href="/dashboard/live-classes" className="text-xs font-semibold text-accent hover:underline">View all →</Link>}>
               {data.liveClasses.length ? (
                 <ul className="divide-y divide-slate-100">
                   {data.liveClasses.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <div>
                         <p className="flex items-center gap-2 font-semibold text-ink">
-                          <Radio className={`h-3.5 w-3.5 ${c.status === "live" ? "text-red-500" : "text-[#2453d6]"}`} />
+                          <Radio className={`h-3.5 w-3.5 ${c.status === "live" ? "text-red-500" : "text-accent"}`} />
                           {c.title}
                           {c.status === "live" && <Badge tone="red">LIVE</Badge>}
                         </p>
                         <p className="text-xs text-ink-soft">{formatDateTime(c.scheduled_at)}</p>
                       </div>
                       {c.meeting_url && (
-                        <a href={c.meeting_url} target="_blank" rel="noopener noreferrer" className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white ${c.status === "live" ? "bg-red-600" : "bg-[#2453d6]"}`}>
+                        <a href={c.meeting_url} target="_blank" rel="noopener noreferrer" className={`rounded-lg px-3 py-1.5 text-xs font-semibold text-white ${c.status === "live" ? "bg-red-600" : "bg-brand"}`}>
                           Join
                         </a>
                       )}
@@ -86,21 +86,21 @@ export default function StudentHome() {
                   {today.map((t) => (
                     <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <span><span className="font-semibold">{fmtTime(t.start_time)}</span> · {data.subjectName(t.subject_id) ?? data.batchName(t.batch_id)}</span>
-                      {t.meeting_url && <a href={t.meeting_url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#2453d6] px-3 py-1.5 text-xs font-semibold text-white">Join</a>}
+                      {t.meeting_url && <a href={t.meeting_url} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white">Join</a>}
                     </li>
                   ))}
                 </ul>
               ) : <p className="text-sm text-ink-soft">No live sessions scheduled right now.</p>}
             </Panel>
 
-            <Panel title="Latest recorded lectures" actions={<Link href="/dashboard/recorded-classes" className="text-xs font-semibold text-[#2453d6] hover:underline">Watch all →</Link>}>
+            <Panel title="Latest recorded lectures" actions={<Link href="/dashboard/recorded-classes" className="text-xs font-semibold text-accent hover:underline">Watch all →</Link>}>
               {data.lessons.length ? (
                 <ul className="divide-y divide-slate-100">
                   {data.lessons.map((l) => (
                     <li key={l.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                       <div>
-                        <Link href="/dashboard/recorded-classes" className="flex items-center gap-2 font-semibold text-ink hover:text-[#6d4ef0]">
-                          <Video className="h-3.5 w-3.5 text-[#6d4ef0]" /> {l.title}
+                        <Link href="/dashboard/recorded-classes" className="flex items-center gap-2 font-semibold text-ink hover:text-plum">
+                          <Video className="h-3.5 w-3.5 text-plum" /> {l.title}
                         </Link>
                         {l.chapter_title && <p className="text-xs text-ink-soft">{l.chapter_title}</p>}
                       </div>
@@ -111,12 +111,12 @@ export default function StudentHome() {
               ) : <p className="text-sm text-ink-soft">No recorded lectures published yet.</p>}
             </Panel>
 
-            <Panel title="Assignments to do" actions={<Link href="/dashboard/assignments" className="text-xs font-semibold text-[#2453d6] hover:underline">View all →</Link>}>
+            <Panel title="Assignments to do" actions={<Link href="/dashboard/assignments" className="text-xs font-semibold text-accent hover:underline">View all →</Link>}>
               {data.pending.length ? (
                 <ul className="divide-y divide-slate-100">
                   {data.pending.slice(0, 5).map((a) => (
                     <li key={a.id} className="py-3 text-sm">
-                      <Link href="/dashboard/assignments" className="font-semibold hover:text-[#2453d6]">{a.title}</Link>
+                      <Link href="/dashboard/assignments" className="font-semibold hover:text-accent">{a.title}</Link>
                       {a.due_at && <p className={a.due_at < new Date().toISOString() ? "text-red-600" : "text-ink-soft"}>Due {formatDateTime(a.due_at)}</p>}
                     </li>
                   ))}

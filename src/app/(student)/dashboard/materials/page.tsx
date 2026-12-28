@@ -114,7 +114,7 @@ export default function StudentMaterials() {
               type="button"
               onClick={() => setCatFilter(c)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                catFilter === c ? "bg-[#6d4ef0] text-white" : "bg-white text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
+                catFilter === c ? "bg-plum-fill text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
               }`}
             >
               {c}
@@ -160,8 +160,8 @@ export default function StudentMaterials() {
           {filtered.map((m) => {
             const bookmarked = data.bookmarks.some((b) => b.material_id === m.id);
             return (
-              <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f1edff] text-[#6d4ef0]">
+              <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-plum-soft text-plum">
                   <FileText className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -184,7 +184,7 @@ export default function StudentMaterials() {
                     </Btn>
                   )}
                   <Btn size="sm" variant="ghost" onClick={() => toggleBookmark(m)}>
-                    <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? "fill-current text-[#6d4ef0]" : ""}`} />
+                    <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? "fill-current text-plum" : ""}`} />
                   </Btn>
                 </div>
               </li>

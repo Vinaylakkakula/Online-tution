@@ -181,7 +181,7 @@ export default function StudentRecordedClassesPage() {
                     void saveProgress(active.id, 0, true).then(() => reload());
                   }}
                 />
-                <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -210,7 +210,7 @@ export default function StudentRecordedClassesPage() {
           </div>
 
           <aside className="space-y-3 lg:col-span-4">
-            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm space-y-3">
+            <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm space-y-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search lectures..." className={inputCls + " pl-9"} />
@@ -220,7 +220,7 @@ export default function StudentRecordedClassesPage() {
                   <button
                     type="button"
                     onClick={() => setSubjectFilter("all")}
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === "all" ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"}`}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === "all" ? "bg-plum-fill text-white" : "bg-slate-100 text-ink-soft"}`}
                   >
                     All
                   </button>
@@ -229,7 +229,7 @@ export default function StudentRecordedClassesPage() {
                       key={sid}
                       type="button"
                       onClick={() => setSubjectFilter(sid)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === sid ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"}`}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${subjectFilter === sid ? "bg-plum-fill text-white" : "bg-slate-100 text-ink-soft"}`}
                     >
                       {data.subjectName(sid) ?? "Subject"}
                     </button>
@@ -248,13 +248,13 @@ export default function StudentRecordedClassesPage() {
                     type="button"
                     onClick={() => setSelectedId(l.id)}
                     className={`w-full rounded-2xl border p-3.5 text-left transition ${
-                      isSelected ? "border-[#6d4ef0] bg-[#f6f3ff] shadow-sm" : "border-slate-100 bg-white hover:bg-slate-50"
+                      isSelected ? "border-plum bg-plum-soft shadow-sm" : "border-slate-100 bg-surface hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <span
                         className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-bold ${
-                          done ? "bg-emerald-100 text-emerald-700" : isSelected ? "bg-[#6d4ef0] text-white" : "bg-slate-100 text-ink-soft"
+                          done ? "bg-emerald-100 text-emerald-700" : isSelected ? "bg-plum-fill text-white" : "bg-slate-100 text-ink-soft"
                         }`}
                       >
                         {done ? <CheckCircle2 className="h-4 w-4" /> : isSelected ? <Play className="h-4 w-4" /> : idx + 1}

@@ -233,12 +233,12 @@ export function RecordedClassesManager() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {filtered.map((l) => (
-            <li key={l.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+            <li key={l.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
               <div className="flex items-start gap-3">
                 <button
                   type="button"
                   onClick={() => setPreview(l)}
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#eef3ff] text-[#2453d6] hover:bg-[#dfe9ff]"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent hover:bg-accent-soft-2"
                   aria-label={`Preview ${l.title}`}
                 >
                   <Play className="h-5 w-5" />
@@ -315,14 +315,14 @@ export function RecordedClassesManager() {
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, source_mode: "url" })}
-                  className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "url" ? "bg-[#eef3ff] text-[#2453d6] ring-[#2453d6]" : "bg-white text-ink-soft ring-slate-200"}`}
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "url" ? "bg-accent-soft text-accent ring-accent" : "bg-surface text-ink-soft ring-slate-200"}`}
                 >
                   YouTube / Link
                 </button>
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, source_mode: "upload" })}
-                  className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "upload" ? "bg-[#eef3ff] text-[#2453d6] ring-[#2453d6]" : "bg-white text-ink-soft ring-slate-200"}`}
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold ring-1 ${form.source_mode === "upload" ? "bg-accent-soft text-accent ring-accent" : "bg-surface text-ink-soft ring-slate-200"}`}
                 >
                   Upload Video (MP4)
                 </button>
@@ -335,7 +335,7 @@ export function RecordedClassesManager() {
             ) : (
               <Field label="Upload video file" help="MP4, WebM or MOV up to 50 MB (stored securely in Supabase Storage)." className="sm:col-span-2">
                 <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-ink-soft hover:bg-slate-100">
-                  <UploadCloud className="h-5 w-5 text-[#2453d6]" />
+                  <UploadCloud className="h-5 w-5 text-accent" />
                   <span className="truncate">{videoFile ? `${videoFile.name} (${(videoFile.size / (1024 * 1024)).toFixed(1)} MB)` : "Click to choose a video file..."}</span>
                   <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)} />
                 </label>

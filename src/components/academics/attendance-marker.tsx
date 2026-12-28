@@ -108,7 +108,7 @@ export function AttendanceMarker() {
           <Empty title="No students in this batch yet" text="Enroll students from Batches & timetable." />
         ) : (
           <>
-            {existing > 0 && <p className="mb-3 rounded-xl bg-[#eef3ff] px-4 py-2 text-sm text-[#1a3da3]">Attendance for this date was already saved. Changes will update it.</p>}
+            {existing > 0 && <p className="mb-3 rounded-xl bg-accent-soft px-4 py-2 text-sm text-accent-strong">Attendance for this date was already saved. Changes will update it.</p>}
             <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100">
               {students.map((s) => (
                 <li key={s.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">

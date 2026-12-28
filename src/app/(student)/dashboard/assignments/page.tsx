@@ -67,7 +67,7 @@ export default function StudentAssignments() {
             const sub = subFor(a.id);
             const late = !sub && a.due_at && a.due_at < now;
             return (
-              <li key={a.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+              <li key={a.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <p className="font-semibold text-ink">{a.title}</p>

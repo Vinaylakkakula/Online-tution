@@ -7,7 +7,7 @@ import { CLASS_LEVELS, type Contact } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
 const input =
-  "mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-ink placeholder:text-slate-400 focus:border-[#2453d6] focus:outline-none focus:ring-4 focus:ring-[#2453d6]/10";
+  "mt-1.5 block w-full rounded-xl border border-slate-200 bg-surface px-4 py-3 text-ink placeholder:text-slate-400 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10";
 
 export function ContactForm({ settings }: { settings: Contact["form"] }) {
   const [state, action, pending] = useActionState<ContactFormState, FormData>(submitContactForm, null);
@@ -20,7 +20,7 @@ export function ContactForm({ settings }: { settings: Contact["form"] }) {
 
   if (state?.ok) {
     return (
-      <div className="rounded-3xl border border-emerald-100 bg-emerald-50 p-8 text-center" role="status">
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-8 text-center" role="status">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
         <p className="mt-4 font-display text-xl font-semibold text-ink">Message sent</p>
         <p className="mt-2 text-ink-soft">{state.message}</p>
@@ -88,7 +88,7 @@ export function ContactForm({ settings }: { settings: Contact["form"] }) {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2453d6] px-6 py-3.5 font-semibold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#1a3da3] disabled:opacity-60 sm:w-auto"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 py-3.5 font-semibold text-white shadow-md shadow-brown-900/15 transition hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
       >
         {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
         {pending ? "Sending..." : "Send message"}
