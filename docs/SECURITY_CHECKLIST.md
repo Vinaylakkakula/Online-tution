@@ -25,8 +25,6 @@
 
 ## Known gaps
 
-- `next.config.ts` still has `ignoreBuildErrors: true`, kept from the original project. The new GitHub check runs the type check;
-  once it is green, remove the setting.
 - Online tests can be taken more than once and the time limit is kept by the browser, not the server. Fix this before using them
   for marks that count.
 - The device limit uses an id stored in the browser. It stops casual sharing, not someone technical.

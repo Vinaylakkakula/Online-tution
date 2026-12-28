@@ -1,7 +1,7 @@
 # Database setup
 
 Supabase PostgreSQL. Run the files in `supabase/migrations/` in filename order (see `DEPLOYMENT_GUIDE.md`, step 2).
-The three files dated 28 December are additive and safe to run twice.
+The four files dated 28 December are additive and safe to run twice.
 
 ## Added in this release
 

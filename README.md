@@ -95,8 +95,7 @@ DB=deepsiddhi_test ./supabase/tests/run_local.sh   # 93 database checks (local P
 npm install --no-save esbuild && DB=deepsiddhi_test npm run test:server   # 33 payment, upload and playback checks (after the line above; needs FFmpeg)
 ```
 
-`next.config.ts` keeps `typescript.ignoreBuildErrors: true` from the original project so a
-type-only issue cannot block a deployment; run `npm run typecheck` before each release.
+A type error stops the build. GitHub runs all of these on every push.
 
 ## Security summary
 

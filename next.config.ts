@@ -23,11 +23,6 @@ const reportOnlyCsp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  typescript: {
-    // Kept from the original project so a type-only issue cannot block a deployment.
-    // Run `npm run typecheck` before releasing (see README > Quality checks).
-    ignoreBuildErrors: true,
-  },
   images: {
     remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }] : [],
   },

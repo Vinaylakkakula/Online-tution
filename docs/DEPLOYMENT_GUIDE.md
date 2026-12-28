@@ -19,8 +19,9 @@ Supabase > SQL Editor > run each file **in filename order** (skip any already ap
 5. `supabase/migrations/20261228000000_homepage_banners.sql`  ← new (homepage hero)
 6. `supabase/migrations/20261228010000_subscriptions_and_payments.sql`  ← new
 7. `supabase/migrations/20261228020000_video_pipeline_and_limits.sql`  ← new
+8. `supabase/migrations/20261228030000_function_hardening.sql`  ← new
 
-Apply 5 to 7 **before** deploying the new code. They only add things: the old site keeps working on the
+Apply 5 to 8 **before** deploying the new code. They only add things: the old site keeps working on the
 new database. What each table does is in `DATABASE_SETUP.md`.
 
 Or with the Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`.
