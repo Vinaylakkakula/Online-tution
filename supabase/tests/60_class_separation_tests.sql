@@ -85,3 +85,17 @@ END $$;
 SELECT pg_temp.ok(pg_temp.plans('06') = 'p6,pany' AND pg_temp.plans('07') = 'p7,pany' AND pg_temp.plans('0a') = 'p6,pany', 'students are offered only the plans of their class');
 SELECT pg_temp.ok(NOT plan_allowed('00000000-0000-0000-0000-000000000607', 'a6000000-0000-0000-0000-000000000006') AND plan_allowed('00000000-0000-0000-0000-000000000607', 'a6000000-0000-0000-0000-000000000007'), 'the payment step refuses the cheaper plan of another class');
 SELECT pg_temp.ok(pg_temp.plans('09') = 'p8', 'a student already in a one-class course can renew it');
+
+-- A Class 8 student whom the office placed in the Class 7 batch.
+RESET ROLE; SELECT set_config('request.jwt.claim.sub', '', false);
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ('00000000-0000-0000-0000-000000000608', 'c8@test.local', '{"full_name":"Eight","class_level":"Class 8"}');
+INSERT INTO course_enrollments (student_id, course_id, batch_id) VALUES ('00000000-0000-0000-0000-000000000608', 'c6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-000000000007');
+INSERT INTO lessons (id, title, course_id, batch_id, class_level, is_published) VALUES
+ ('e6000000-0000-0000-0000-000000000077', 'CB batch', 'c6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-000000000007', 'Class 7', true),
+ ('e6000000-0000-0000-0000-000000000066', 'CB other', 'c6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-000000000007', 'Class 6', true);
+INSERT INTO live_classes (id, title, course_id, batch_id, class_level, scheduled_at, status) VALUES
+ ('f6000000-0000-0000-0000-000000000077', 'CB batch', 'c6000000-0000-0000-0000-000000000001', 'b6000000-0000-0000-0000-000000000007', 'Class 7', NOW() + interval '1 day', 'upcoming');
+SELECT pg_temp.ok(pg_temp.sees('lessons', '08', 'CB all,CB batch') AND pg_temp.sees('live_classes', '08', 'CB all,CB batch'), 'a student placed in a batch sees what is made for that batch, and nothing of other classes');
+SELECT pg_temp.ok(pg_temp.note('08', 'lessons:e6000000-0000-0000-0000-000000000077') = 1 AND pg_temp.note('08', 'lessons:e6000000-0000-0000-0000-000000000066') = 0, 'and is notified about it');
+UPDATE course_enrollments SET is_active = false WHERE student_id = '00000000-0000-0000-0000-000000000608';
+SELECT pg_temp.ok(pg_temp.sees('lessons', '08', ''), 'and loses it when the enrolment ends');

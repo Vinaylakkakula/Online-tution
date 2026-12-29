@@ -119,6 +119,7 @@ A course such as "CBSE" can cover Classes 6 to 10. Each student gets only their 
   their class, and the payment step refuses any other plan.
 - **Recordings and live classes:** choose the **Class** when adding one. "All classes in this course" shows it to everyone.
   Older items without a class stay visible to everyone until you edit them.
+- A student you put in a batch sees everything made for that batch's class, even if their profile says another class.
 - **Notes, assignments and doubts** follow the batch, so make one batch for each class and set its Class.
 - The student's class is set in Admin > **Students**. Students cannot change it themselves.
 
