@@ -81,7 +81,7 @@ export function OtpStep({
           autoComplete="one-time-code"
           autoFocus
           placeholder="Enter the code"
-          className={`${authInput} text-center font-mono text-2xl tracking-[0.4em]`}
+          className={`${authInput} text-center font-mono text-2xl tracking-[0.2em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal sm:tracking-[0.3em]`}
           aria-describedby="otp-help"
         />
       </label>
