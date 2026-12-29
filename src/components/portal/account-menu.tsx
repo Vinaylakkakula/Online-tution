@@ -55,7 +55,7 @@ export function AccountMenu({ profileHref, onLogout }: { profileHref: string; on
         <ChevronDown className={cn("hidden h-4 w-4 transition-transform sm:block", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open && (
-        <div className="m-drop absolute right-0 top-full z-[70] mt-2 max-h-[calc(100dvh-90px)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-2 shadow-2xl shadow-slate-900/20">
+        <div data-account-menu className="m-drop absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-90px)] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-2 shadow-2xl shadow-slate-900/20">
           <div className="flex items-center gap-3 border-b border-slate-100 p-3 pb-4">
             <Avatar user={user} className="h-14 w-14 text-xl" />
             <div className="min-w-0">

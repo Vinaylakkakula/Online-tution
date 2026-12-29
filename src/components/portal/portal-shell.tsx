@@ -107,7 +107,7 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
         </div>
       )}
       <div className="lg:pl-64 print:pl-0">
-        <header className="sticky top-0 z-20 flex print:hidden h-16 items-center justify-between gap-3 border-b border-slate-100 bg-surface/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 has-[[data-account-menu]]:z-[70] flex print:hidden h-16 items-center justify-between gap-3 border-b border-slate-100 bg-surface/90 px-4 backdrop-blur sm:px-6">
           <button type="button" className="grid h-10 w-10 place-items-center rounded-xl hover:bg-slate-50 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             <Menu className="h-5 w-5" />
           </button>
