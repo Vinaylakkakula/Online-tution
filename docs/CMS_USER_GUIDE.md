@@ -85,6 +85,11 @@ keep internal notes.
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
 
+## Profile menu and photos
+
+The round picture at the top right of every dashboard opens a menu: **My profile**, **Add / Change photo**, **Remove photo**
+and **Log out**. Photos are cropped to a square, made small and kept private: only the person and the administrators can open them.
+
 ## Homepage hero / video
 
 Admin > Website management > **Homepage hero / video**. Each entry is one banner.

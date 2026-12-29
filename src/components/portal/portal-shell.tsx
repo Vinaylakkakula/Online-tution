@@ -7,6 +7,7 @@ import { ExternalLink, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/site/theme-toggle";
+import { AccountMenu } from "./account-menu";
 import { NotificationCenter } from "./notification-center";
 
 export type PortalNavItem = { href: string; label: string; icon: LucideIcon; group?: string };
@@ -121,9 +122,7 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
           </p>
           <ThemeToggle className="ml-auto" />
           {user && <NotificationCenter key={user.id} userId={user.id} />}
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent" aria-hidden="true">
-            {user?.full_name?.charAt(0) ?? "·"}
-          </span>
+          <AccountMenu profileHref={`${root}/profile`} onLogout={signOut} />
         </header>
         <main key={pathname} className="m-page mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
       </div>

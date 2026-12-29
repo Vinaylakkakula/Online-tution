@@ -35,3 +35,31 @@ export async function shrinkImage(file: File, maxSide: number): Promise<File> {
     bitmap?.close();
   }
 }
+
+/** The centre square of a photo, small enough for a profile picture. Always a new file, so hidden data such as the GPS position is dropped. */
+export async function squarePhoto(file: File, side = 320): Promise<File> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("This picture could not be read. Choose a JPG or PNG photo.");
+  }
+  try {
+    const crop = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = Math.min(side, crop);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("This browser cannot prepare the photo.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, (bitmap.width - crop) / 2, (bitmap.height - crop) / 2, crop, crop, 0, 0, canvas.width, canvas.height);
+    const encode = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
+    let blob = await encode("image/webp");
+    if (blob?.type !== "image/webp") blob = await encode("image/jpeg");
+    if (!blob) throw new Error("This browser cannot prepare the photo.");
+    return new File([blob], blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: blob.type });
+  } finally {
+    bitmap.close();
+  }
+}
