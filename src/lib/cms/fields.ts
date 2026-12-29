@@ -117,6 +117,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
       { type: "image", name: "logoUrl", label: "Logo", folder: "branding", help: "Square or wide PNG/WebP with a transparent background works best. Leave empty to use the built-in mark." },
       { type: "text", name: "logoAlt", label: "Logo description (for screen readers)", maxLength: 120 },
       { type: "toggle", name: "logoIsLight", label: "My logo is white or very light", help: "Puts your logo on a coloured plate so it can be seen in the light theme." },
+      { type: "toggle", name: "registerPopup", label: "Registration popup", help: "Shows the student registration form when someone opens the website. Once per visit, and never to people who are signed in." },
       { type: "image", name: "faviconUrl", label: "Browser tab icon (favicon, square)", folder: "branding" },
       {
         type: "group",

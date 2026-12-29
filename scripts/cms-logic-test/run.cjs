@@ -113,4 +113,8 @@ ok(drop(edited({ children: [{ id: 'a', label: 'Mine', href: '/x', enabled: true 
 ok(!drop(nav, 'contact').some((c) => /wa\.me/.test(c.href)) && drop(nav, 'contact', { contact: { ...content.contact, whatsapp: '98765 43210' } }).some((c) => /wa\.me\/919876543210/.test(c.href)), 'WhatsApp appears once a number is saved');
 ok(whatsappUrl('+44 7700 900123', 'X').startsWith('https://wa.me/447700900123?') && whatsappUrl('098765 43210', 'X').startsWith('https://wa.me/919876543210?'), 'WhatsApp numbers with and without a country code');
 
+// Registration popup
+const site = normaliseDocument('website_settings', STARTER_DOCS.website_settings);
+ok(site.registerPopup === true && normaliseDocument('website_settings', { ...site, registerPopup: false }).registerPopup === false, 'the registration popup is on until the admin switches it off');
+
 console.log(`\n${n} checks passed`);

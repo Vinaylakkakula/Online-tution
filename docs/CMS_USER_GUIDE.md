@@ -149,6 +149,12 @@ Open Admin > Website management > **Contact page**, enter your **WhatsApp number
 every page of the website, in the Contact menu and in the footer. Clear the number to remove it. It opens a chat on
 your phone; it costs nothing and does not send automatic messages.
 
+## Registration popup
+
+When someone opens the website, the student registration form appears after a moment. It shows once per visit and never to
+people who are signed in. To stop it, open Admin > Website management > **Logo, colours & theme**, switch
+**Registration popup** off and publish.
+
 ## Light, dark and colour themes
 
 The palette button at the top of every page lets each visitor choose System, Light or Dark and one of 12 colours.

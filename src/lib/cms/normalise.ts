@@ -34,6 +34,7 @@ export function normaliseDocument<K extends DocumentKey>(key: K, data: unknown):
     home.sections = normaliseHomeSections(home.sections);
   }
   if (key === "navigation") for (const item of (doc as DocumentMap["navigation"]).items) item.auto ??= true;
+  if (key === "website_settings") (doc as DocumentMap["website_settings"]).registerPopup ??= true;
   return doc;
 }
 

@@ -3,6 +3,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { PreviewBanner } from "@/components/site/preview-banner";
 import { RealtimeRefresh } from "@/components/site/realtime-refresh";
 import { MotionLayer } from "@/components/motion/motion-layer";
+import { RegisterPopup } from "@/components/site/register-popup";
 import { WhatsAppButton } from "@/components/site/whatsapp-button";
 import { getCollection, getDocument, getSiteChrome, isPreview } from "@/lib/cms/queries";
 import { withDropdowns } from "@/lib/cms/menu";
@@ -35,6 +36,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </main>
       <SiteFooter footer={footer} settings={settings} contact={contact} />
       {contact?.whatsapp && <WhatsAppButton number={contact.whatsapp} siteName={settings.siteName} />}
+      {!preview && settings.registerPopup !== false && <RegisterPopup />}
       {!preview && <RealtimeRefresh />}
       <MotionLayer />
     </>

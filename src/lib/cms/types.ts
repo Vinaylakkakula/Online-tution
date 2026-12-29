@@ -15,6 +15,8 @@ export type WebsiteSettings = {
   logoAlt: string;
   /** The uploaded logo is white or pale, so it needs a coloured plate behind it. */
   logoIsLight?: boolean;
+  /** Offer the registration form when someone opens the website. Missing means on. */
+  registerPopup?: boolean;
   faviconUrl: string;
   theme: { mode: "light" | "dark" | "system"; color?: PaletteId; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
 };
