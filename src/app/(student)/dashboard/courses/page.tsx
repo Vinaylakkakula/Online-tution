@@ -25,6 +25,7 @@ export default function MyCourses() {
                 <p className="font-display text-lg font-semibold text-ink">{e.courses?.title ?? "Course"}</p>
                 {e.courses?.short_description && <p className="mt-1 text-sm text-ink-soft">{e.courses.short_description}</p>}
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="text-ink-soft">Class</dt><dd className="font-semibold">{data.classFor(e) ?? "To be assigned"}</dd></div>
                   <div><dt className="text-ink-soft">Batch</dt><dd className="font-semibold">{batch?.name ?? "To be assigned"}</dd></div>
                   <div><dt className="text-ink-soft">Teacher</dt><dd className="font-semibold">{data.staffName(batch?.teacher_id ?? null) ?? "To be assigned"}</dd></div>
                   <div><dt className="text-ink-soft">Enrolled on</dt><dd className="font-semibold">{formatDate(e.enrolled_at)}</dd></div>

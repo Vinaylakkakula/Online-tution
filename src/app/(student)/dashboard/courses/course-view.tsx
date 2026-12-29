@@ -49,7 +49,7 @@ export function CourseView({ id, only }: { id: string; /** Their single course: 
   const batch = base.batches.find((b) => b.id === enrollment.batch_id);
   const timetable = base.timetable.filter((t) => t.batch_id === enrollment.batch_id);
   const facts = [
-    ["Class", (course?.target_class ?? enrollment.courses?.target_class ?? []).join(", ")],
+    ["Class", base.classFor(enrollment) ?? "To be assigned"],
     ["Batch", batch?.name ?? "To be assigned"],
     ["Teacher", base.staffName(batch?.teacher_id ?? null) ?? "To be assigned"],
     ["Duration", course?.duration_label],
