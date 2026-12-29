@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CLASS_OPTIONS, SECTION_LABELS, type Field, type Option, type OptionSource } from "@/lib/cms/fields";
+import { CLASS_OPTIONS, SECTION_LABELS, type DestinationGroup, type Field, type Option, type OptionSource } from "@/lib/cms/fields";
+import type { NavChild } from "@/lib/cms/types";
 import { inputCls } from "@/components/portal/ui";
+import { DestinationField, findDestination } from "./destination-field";
 import { ImageField } from "./image-field";
 import { VideoField } from "./video-field";
 
 type Obj = Record<string, unknown>;
-export type OptionSources = Partial<Record<OptionSource, Option[]>>;
+export type OptionSources = Partial<Record<OptionSource, Option[]>> & { destinations?: DestinationGroup[]; dropdowns?: Record<string, NavChild[]> };
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -77,7 +79,7 @@ function TagsInput({ value, onChange, max }: { value: string[]; onChange: (v: st
   );
 }
 
-function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<Field, { type: "list" }>; value: Obj[]; onChange: (v: Obj[]) => void; sources: OptionSources; errors: Set<string>; path: string }) {
+function ListField({ f, value, onChange, sources, errors, path, auto = [] }: { f: Extract<Field, { type: "list" }>; auto?: NavChild[]; value: Obj[]; onChange: (v: Obj[]) => void; sources: OptionSources; errors: Set<string>; path: string }) {
   const [openIdx, setOpenIdx] = useState<number | null>(value.length === 1 ? 0 : null);
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -92,8 +94,23 @@ function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<F
     if (f.itemTitle === "key") return SECTION_LABELS[String(raw)] ?? String(raw);
     return (typeof raw === "string" && raw) || `Item ${i + 1}`;
   };
+  /** The links the website fills in by itself, as an editable copy. */
+  const copyOfAuto = () => auto.map((l) => ({ ...l, id: newId() }));
   return (
     <div className="space-y-2">
+      {value.length === 0 && auto.length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="text-sm text-ink-soft">These links are filled in automatically:</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {auto.map((l) => (
+              <li key={l.id} className="rounded-full border border-slate-200 bg-surface px-3 py-1 text-xs font-semibold text-ink">{l.label}</li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => onChange(copyOfAuto())} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
+            <Pencil className="h-4 w-4" aria-hidden="true" /> Edit these links
+          </button>
+        </div>
+      )}
       {value.map((item, i) => {
         const isOpen = openIdx === i;
         const hidden = f.fixed && item.enabled === false;
@@ -129,19 +146,26 @@ function ListField({ f, value, onChange, sources, errors, path }: { f: Extract<F
         <button
           type="button"
           onClick={() => {
-            onChange([...value, emptyFor(f.fields)]);
-            setOpenIdx(value.length);
+            // Adding the first link keeps the automatic ones, so nothing disappears from the dropdown.
+            const list = value.length ? value : copyOfAuto();
+            onChange([...list, emptyFor(f.fields)]);
+            setOpenIdx(list.length);
           }}
           className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm font-semibold text-accent hover:bg-accent-soft"
         >
           <Plus className="h-4 w-4" /> {f.addLabel ?? "Add item"}
         </button>
       )}
+      {value.length > 0 && auto.length > 0 && (
+        <button type="button" onClick={() => onChange([])} className="ml-2 inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-slate-100">
+          <Undo2 className="h-4 w-4" aria-hidden="true" /> Use the automatic list again
+        </button>
+      )}
     </div>
   );
 }
 
-function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; value: unknown; onChange: (v: unknown) => void; sources: OptionSources; errors: Set<string>; path: string }) {
+function SingleField({ f, value, onChange, onPick, sources, errors, path, auto }: { f: Field; auto?: NavChild[]; onPick?: (href: string, picked?: string) => void; value: unknown; onChange: (v: unknown) => void; sources: OptionSources; errors: Set<string>; path: string }) {
   const id = `f-${path.replace(/\./g, "-")}`;
   const invalid = errors.has(path);
   const label = (
@@ -156,6 +180,16 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
   switch (f.type) {
     case "text":
     case "url":
+      if (f.type === "url" && f.pick)
+        return (
+          <div>
+            <label htmlFor={id}>{label}</label>
+            <DestinationField id={id} value={(value as string) ?? ""} onChange={onPick ?? onChange} groups={sources.destinations} className={cls} invalid={invalid} />
+            {help}
+          </div>
+        );
+    // falls through
+
     case "email":
     case "tel":
       return (
@@ -312,7 +346,7 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             <input value={v.label ?? ""} onChange={(e) => onChange({ ...v, label: e.target.value })} placeholder="Button text" className={cls} aria-label={`${f.label} text`} />
-            <input value={v.href ?? ""} onChange={(e) => onChange({ ...v, href: e.target.value })} placeholder="/register or https://..." className={cls} aria-label={`${f.label} destination`} />
+            <DestinationField value={v.href ?? ""} onChange={(href) => onChange({ ...v, href })} groups={sources.destinations} className={cls} label={`${f.label} destination`} />
           </div>
           {help}
         </fieldset>
@@ -331,7 +365,7 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
         <fieldset>
           <legend className="mb-1 font-display text-base font-semibold text-ink">{f.label}</legend>
           {f.help && <p className="mb-2 text-xs text-ink-soft">{f.help}</p>}
-          <ListField f={f} value={Array.isArray(value) ? (value as Obj[]) : []} onChange={onChange} sources={sources} errors={errors} path={path} />
+          <ListField f={f} value={Array.isArray(value) ? (value as Obj[]) : []} onChange={onChange} sources={sources} errors={errors} path={path} auto={auto} />
         </fieldset>
       );
   }
@@ -339,11 +373,18 @@ function SingleField({ f, value, onChange, sources, errors, path }: { f: Field; 
 
 /** Renders a set of CMS fields in a responsive grid. */
 export function FieldGrid({ fields, value, onChange, sources, errors = new Set(), path = "" }: { fields: Field[]; value: Obj; onChange: (v: Obj) => void; sources: OptionSources; errors?: Set<string>; path?: string }) {
+  /** Choosing a destination also names the link, until the admin has given it a name of their own. */
+  const pick = (name: string) => (href: string, picked?: string) => {
+    const old = findDestination(sources.destinations ?? [], String(value?.[name] ?? ""))?.label;
+    const rename = picked && "label" in (value ?? {}) && (!value.label || value.label === old);
+    onChange({ ...value, [name]: href, ...(rename ? { label: picked } : {}) });
+  };
+  const auto = value?.auto === false ? undefined : sources.dropdowns?.[String(value?.href ?? "")];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((f) => (
         <div key={f.name} className={f.half ? "" : "sm:col-span-2"}>
-          <SingleField f={f} value={value?.[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} sources={sources} errors={errors} path={path ? `${path}.${f.name}` : f.name} />
+          <SingleField f={f} value={value?.[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} onPick={pick(f.name)} auto={f.type === "list" && f.autoFill ? auto : undefined} sources={sources} errors={errors} path={path ? `${path}.${f.name}` : f.name} />
         </div>
       ))}
     </div>

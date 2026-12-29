@@ -140,8 +140,17 @@ or computer is set to show less motion.
 ## Menu dropdowns
 
 Each menu item opens a dropdown that fills itself: Courses lists your published courses, Subjects your published subjects,
-Home the sections on the homepage. To choose the links yourself, open Admin > Website management > **Navigation menu** and add
-**Dropdown links** to that item. To have no dropdown, switch **Automatic dropdown** off.
+Home the sections on the homepage.
+
+To change them, open Admin > Website management > **Menu & dropdowns** and open a menu item:
+
+- **Label** is the name visitors see. **Destination** is a list of every page, section, course and subject on your website.
+  Choose **Another web address** at the bottom of the list to link to a different website.
+- **Dropdown links** shows what the dropdown has now. Press **Edit these links** to rename, remove, reorder or add links.
+  From then on the dropdown keeps your links and new courses are not added by themselves; **Use the automatic list again** undoes that.
+- To have no dropdown, switch **Automatic dropdown** off.
+
+Press **Publish** when you are ready. The same destination list is used for buttons, banners and footer links.
 
 ## WhatsApp button
 

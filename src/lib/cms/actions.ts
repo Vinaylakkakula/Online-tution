@@ -9,9 +9,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin, NotAuthorisedError } from "@/lib/auth/server";
-import { COLLECTION_CONFIGS, DOCUMENT_CONFIGS } from "./fields";
+import { COLLECTION_CONFIGS, DOCUMENT_CONFIGS, type DestinationGroup } from "./fields";
+import { autoDropdowns, destinations } from "./menu";
+import { getMenuContent } from "./queries";
 import { findMissing, sanitize } from "./validate";
-import { COLLECTION_KEYS, DOCUMENT_KEYS, type ActionResult, type CollectionKey, type DocumentKey, type EntityType } from "./types";
+import { COLLECTION_KEYS, DOCUMENT_KEYS, type ActionResult, type CollectionKey, type DocumentKey, type EntityType, type NavChild } from "./types";
 
 type Row = Record<string, unknown>;
 
@@ -95,6 +97,17 @@ export async function loadCollection(table: string): Promise<ActionResult<Collec
         draft: map.get(String(r.id)) ?? null,
       })),
     };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Places a link can lead to, and what each menu dropdown fills itself with. */
+export async function loadDestinations(): Promise<ActionResult<{ destinations: DestinationGroup[]; dropdowns: Record<string, NavChild[]> }>> {
+  try {
+    await requireAdmin();
+    const content = await getMenuContent();
+    return { ok: true, data: { destinations: destinations(content), dropdowns: autoDropdowns(content) } };
   } catch (e) {
     return fail(e);
   }

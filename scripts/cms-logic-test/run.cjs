@@ -109,9 +109,18 @@ ok(drop(nav, 'courses').length === starter.courses.length + 1 && drop(nav, 'cour
 ok(!drop(nav, 'home').some((c) => c.href === '/#testimonials') && drop(nav, 'home', { testimonials: [{ show_on_homepage: true }] }).some((c) => c.href === '/#testimonials'), 'Home lists a section only while it is on the page');
 const edited = (patch) => ({ ...nav, items: nav.items.map((i) => (i.id === 'courses' ? { ...i, ...patch } : i)) });
 ok(drop(edited({ auto: false }), 'courses').length === 0, 'the automatic dropdown can be switched off');
-ok(drop(edited({ children: [{ id: 'a', label: 'Mine', href: '/x', enabled: true }] }), 'courses').map((c) => c.label).join() === 'All courses,Mine', "the admin's own links are used instead");
+ok(drop(edited({ children: [{ id: 'a', label: 'Mine', href: '/x', enabled: true }] }), 'courses').map((c) => c.label).join() === 'Mine', "the admin's own links are used exactly as typed");
 ok(!drop(nav, 'contact').some((c) => /wa\.me/.test(c.href)) && drop(nav, 'contact', { contact: { ...content.contact, whatsapp: '98765 43210' } }).some((c) => /wa\.me\/919876543210/.test(c.href)), 'WhatsApp appears once a number is saved');
 ok(whatsappUrl('+44 7700 900123', 'X').startsWith('https://wa.me/447700900123?') && whatsappUrl('098765 43210', 'X').startsWith('https://wa.me/919876543210?'), 'WhatsApp numbers with and without a country code');
+
+// Destination lists in the editor
+const { autoDropdowns, destinations } = require('./.build/menu.js');
+const places = destinations(content).flatMap((g) => g.options.map((o) => o.value));
+ok(new Set(places).size === places.length && ['/', '/courses', '/register', `/courses/${starter.courses[0].slug}`, '/#classes'].every((p) => places.includes(p)), 'every page, section and course can be picked, once each');
+ok(Object.values(autoDropdowns(content)).flat().every((l) => places.includes(l.href)), 'every automatic dropdown link is on the list');
+ok(autoDropdowns(content)['/courses'].map((l) => l.label).join() === drop(nav, 'courses').map((l) => l.label).join(), 'the editor shows the same dropdown as the website');
+const pages = require('path').resolve(__dirname, '../../src/app');
+ok(destinations(content)[0].options.every((o) => ['(public)', '(auth)', '(student)'].some((g) => require('fs').existsSync(`${pages}/${g}${o.value === '/' ? '' : o.value}/page.tsx`))), 'every page on the list exists');
 
 // Registration popup
 const site = normaliseDocument('website_settings', STARTER_DOCS.website_settings);

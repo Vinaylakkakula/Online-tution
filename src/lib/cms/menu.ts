@@ -1,4 +1,5 @@
 import type { About, Achievement, Contact, Course, Faq, Homepage, NavChild, Navigation, PricingPlan, SectionKey, Subject, TeamMember, Testimonial } from "./types";
+import type { DestinationGroup } from "./fields";
 import { whatsappUrl } from "@/lib/phone";
 
 export type MenuContent = {
@@ -64,8 +65,11 @@ function pricingLinks(c: MenuContent): NavChild[] {
   ].filter(Boolean) as NavChild[];
 }
 
+const classLinks = (c: MenuContent): NavChild[] => (c.home?.classes ?? []).map((x) => link(`/courses?class=${encodeURIComponent(x.level)}`, x.level));
+
 const AUTO: Record<string, { first: string; links: (c: MenuContent) => NavChild[] }> = {
   "/": { first: "Homepage", links: homeLinks },
+  "/#classes": { first: "All classes", links: classLinks },
   "/courses": { first: "All courses", links: (c) => c.courses.map((x) => link(`/courses/${x.slug}`, x.title)) },
   "/subjects": { first: "All subjects", links: (c) => c.subjects.map((x) => link(`/courses?subject=${encodeURIComponent(x.slug)}`, x.title)) },
   "/pricing": { first: "All fees and plans", links: pricingLinks },
@@ -78,13 +82,50 @@ export function withDropdowns(nav: Navigation, content: MenuContent): Navigation
   return {
     ...nav,
     items: nav.items.map((item) => {
-      if (item.children.some((c) => c.enabled)) {
-        const own = !item.href || item.href === "#" || item.children.some((c) => c.enabled && c.href === item.href);
-        return own ? item : { ...item, children: [link(item.href, AUTO[item.href]?.first ?? `All ${item.label.toLowerCase()}`), ...item.children] };
-      }
-      const auto = item.auto === false ? undefined : AUTO[item.href];
-      const links = auto?.links(content).slice(0, MAX) ?? [];
-      return links.length ? { ...item, children: [link(item.href, auto!.first), ...links] } : item;
+      // The admin's own links are shown exactly as they left them.
+      if (item.children.some((c) => c.enabled)) return item;
+      const links = item.auto === false ? [] : autoLinks(item.href, content);
+      return links.length ? { ...item, children: links } : item;
     }),
   };
+}
+
+/** The dropdown a menu item with this destination gets by itself. Empty when there is nothing to list. */
+function autoLinks(href: string, content: MenuContent): NavChild[] {
+  const auto = AUTO[href];
+  const links = auto?.links(content).slice(0, MAX) ?? [];
+  return links.length ? [link(href, auto.first), ...links] : [];
+}
+
+/** Shown in the editor, so the admin can see and take over what the website fills in. */
+export const autoDropdowns = (content: MenuContent): Record<string, NavChild[]> =>
+  Object.fromEntries(Object.keys(AUTO).map((href) => [href, autoLinks(href, content)]));
+
+/** Every place on the website a button or menu item can lead to, for the pickers in the editor. */
+export function destinations(content: MenuContent): DestinationGroup[] {
+  const to = (links: NavChild[]) => links.map((l) => ({ value: l.href, label: l.label }));
+  const all: DestinationGroup[] = [
+    {
+      label: "Pages",
+      options: [
+        { value: "/", label: "Homepage" },
+        { value: "/courses", label: "Courses" },
+        { value: "/subjects", label: "Subjects" },
+        { value: "/pricing", label: "Fees and plans" },
+        { value: "/faculty", label: "Our teachers" },
+        { value: "/about", label: "About us" },
+        { value: "/contact", label: "Contact us" },
+        { value: "/register", label: "Student registration" },
+        { value: "/login", label: "Sign in" },
+        { value: "/dashboard", label: "Student dashboard" },
+      ],
+    },
+    { label: "Sections on the homepage", options: to(homeLinks(content)) },
+    { label: "Classes", options: to(classLinks(content)) },
+    { label: "Courses", options: to(AUTO["/courses"].links(content)) },
+    { label: "Subjects", options: to(AUTO["/subjects"].links(content)) },
+    { label: "Sections on other pages", options: to([...aboutLinks(content), ...pricingLinks(content), ...contactLinks(content)].filter((l) => l.href.includes("#"))) },
+    { label: "Contact", options: to(contactLinks(content).filter((l) => !l.href.startsWith("/"))) },
+  ];
+  return all.filter((g) => g.options.length);
 }

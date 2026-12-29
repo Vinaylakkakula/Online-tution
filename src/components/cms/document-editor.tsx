@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { DOCUMENT_CONFIGS } from "@/lib/cms/fields";
 import { findMissing } from "@/lib/cms/validate";
 import { normaliseDocument } from "@/lib/cms/normalise";
-import { discardDraft, loadDocument, loadPickerOptions, publishEntity, saveDocumentDraft, unpublishEntity, type DocumentState } from "@/lib/cms/actions";
+import { discardDraft, loadDestinations, loadDocument, loadPickerOptions, publishEntity, saveDocumentDraft, unpublishEntity, type DocumentState } from "@/lib/cms/actions";
 import type { DocumentKey } from "@/lib/cms/types";
 import { Btn, ErrorNote, Loading, PageHeader, useConfirm } from "@/components/portal/ui";
 import { FieldGrid, type OptionSources } from "./field-renderer";
@@ -45,8 +45,9 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
   useEffect(() => {
     void load();
     if (docKey === "homepage") {
-      loadPickerOptions().then((r) => r.ok && setSources({ courses: r.data.courses, subjects: r.data.subjects }));
+      loadPickerOptions().then((r) => r.ok && setSources((s) => ({ ...s, courses: r.data.courses, subjects: r.data.subjects })));
     }
+    loadDestinations().then((r) => r.ok && setSources((s) => ({ ...s, ...r.data })));
   }, [docKey, load]);
 
   const dirty = useMemo(() => state != null && JSON.stringify(value) !== saved, [value, saved, state]);

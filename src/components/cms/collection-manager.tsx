@@ -9,6 +9,7 @@ import {
   deleteCollectionItem,
   discardDraft,
   loadCollection,
+  loadDestinations,
   loadPickerOptions,
   publishEntity,
   reorderCollection,
@@ -54,8 +55,9 @@ export function CollectionManager({ table }: { table: CollectionKey }) {
   useEffect(() => {
     void load();
     if (table === "courses" || table === "pricing_plans") {
-      loadPickerOptions().then((r) => r.ok && setSources({ courses: r.data.courses, subjects: r.data.subjects }));
+      loadPickerOptions().then((r) => r.ok && setSources((s) => ({ ...s, courses: r.data.courses, subjects: r.data.subjects })));
     }
+    loadDestinations().then((r) => r.ok && setSources((s) => ({ ...s, ...r.data })));
   }, [table, load]);
 
   const dirty = !!editing && JSON.stringify(editing.value) !== editing.original;

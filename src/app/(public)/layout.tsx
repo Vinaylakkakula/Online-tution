@@ -5,7 +5,7 @@ import { RealtimeRefresh } from "@/components/site/realtime-refresh";
 import { MotionLayer } from "@/components/motion/motion-layer";
 import { RegisterPopup } from "@/components/site/register-popup";
 import { WhatsAppButton } from "@/components/site/whatsapp-button";
-import { getCollection, getDocument, getSiteChrome, isPreview } from "@/lib/cms/queries";
+import { getMenuContent, getSiteChrome, isPreview } from "@/lib/cms/queries";
 import { withDropdowns } from "@/lib/cms/menu";
 
 // Public pages are cached and rebuilt when content is published (see lib/cms/actions.ts).
@@ -13,20 +13,8 @@ import { withDropdowns } from "@/lib/cms/menu";
 export const revalidate = 300;
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [{ settings, navigation, footer, contact }, preview] = await Promise.all([getSiteChrome(), isPreview()]);
-  // The same data the pages use, so it is loaded once per request.
-  const [home, about, courses, subjects, plans, faqs, team, achievements, testimonials] = await Promise.all([
-    getDocument("homepage"),
-    getDocument("about"),
-    getCollection("courses"),
-    getCollection("subjects"),
-    getCollection("pricing_plans"),
-    getCollection("faqs"),
-    getCollection("team_members"),
-    getCollection("achievements"),
-    getCollection("testimonials"),
-  ]);
-  const menu = withDropdowns(navigation, { siteName: settings.siteName, home, about, contact, courses, subjects, plans, faqs, team, achievements, testimonials });
+  const [{ settings, navigation, footer, contact }, preview, content] = await Promise.all([getSiteChrome(), isPreview(), getMenuContent()]);
+  const menu = withDropdowns(navigation, content);
   return (
     <>
       {preview && <PreviewBanner />}

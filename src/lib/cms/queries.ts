@@ -5,6 +5,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createClient as createUserClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isAdminRole } from "@/lib/auth/roles";
+import type { MenuContent } from "./menu";
 import starter from "./starter-content.json";
 import { normaliseDocument, STARTER_DOCS } from "./normalise";
 import { activeBanners, DEFAULT_BANNER, type HeroBanner } from "@/lib/hero/types";
@@ -138,4 +139,22 @@ export async function getSiteChrome() {
     getDocument("seo"),
   ]);
   return { settings: settings!, navigation: navigation!, footer: footer!, contact, seo: seo! };
+}
+
+/** What the menu dropdowns and the destination pickers are built from. Uses the same cached reads as the pages. */
+export async function getMenuContent(): Promise<MenuContent> {
+  const [settings, home, about, contact, courses, subjects, plans, faqs, team, achievements, testimonials] = await Promise.all([
+    getDocument("website_settings"),
+    getDocument("homepage"),
+    getDocument("about"),
+    getDocument("contact"),
+    getCollection("courses"),
+    getCollection("subjects"),
+    getCollection("pricing_plans"),
+    getCollection("faqs"),
+    getCollection("team_members"),
+    getCollection("achievements"),
+    getCollection("testimonials"),
+  ]);
+  return { siteName: settings!.siteName, home, about, contact, courses, subjects, plans, faqs, team, achievements, testimonials };
 }

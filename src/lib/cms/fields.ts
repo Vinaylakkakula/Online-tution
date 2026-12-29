@@ -6,6 +6,7 @@ import { DEFAULT_BANNER } from "@/lib/hero/types";
 import { PALETTES } from "@/lib/palettes";
 
 export type Option = { value: string; label: string };
+export type DestinationGroup = { label: string; options: Option[] };
 export type OptionSource = "classes" | "courses" | "subjects";
 
 type Base = {
@@ -21,7 +22,9 @@ type Base = {
 export type Field =
   | (Base & { type: "text"; maxLength?: number; pattern?: "slug" })
   | (Base & { type: "textarea"; maxLength?: number; rows?: number })
-  | (Base & { type: "url" | "email" | "tel" })
+  /** pick: choose from the website's own pages instead of typing an address. */
+  | (Base & { type: "url"; pick?: boolean })
+  | (Base & { type: "email" | "tel" })
   | (Base & { type: "number"; min?: number; max?: number; step?: number; defaultValue?: number | null })
   | (Base & { type: "range"; min: number; max: number; step?: number; unit?: string; defaultValue: number })
   | (Base & { type: "color"; defaultValue: string })
@@ -40,6 +43,8 @@ export type Field =
       itemTitle?: string;
       addLabel?: string;
       maxItems?: number;
+      /** Menu dropdowns: starts from the automatic links for the item's destination. */
+      autoFill?: boolean;
       /** Items can be reordered/toggled but not added or removed (e.g. homepage sections). */
       fixed?: boolean;
     });
@@ -238,8 +243,8 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
   },
   navigation: {
     key: "navigation",
-    title: "Navigation menu",
-    description: "Menu links, dropdowns, their order and which appear on mobile.",
+    title: "Menu and dropdowns",
+    description: "The menu at the top of the website: names, where each one goes, the links in its dropdown, and their order.",
     previewPath: "/",
     fields: [
       {
@@ -251,20 +256,21 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
         addLabel: "Add menu item",
         fields: [
           { type: "text", name: "label", label: "Label", required: true, maxLength: 30, half: true },
-          { type: "url", name: "href", label: "Destination (e.g. /courses)", required: true, half: true },
+          { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
           { type: "toggle", name: "enabled", label: "Enabled", half: true },
           { type: "toggle", name: "showOnMobile", label: "Show on mobile", half: true },
-          { type: "toggle", name: "auto", label: "Automatic dropdown", help: "Lists your published courses, subjects or page sections under this item. Links you add below are used instead." },
+          { type: "toggle", name: "auto", label: "Automatic dropdown", help: "Fills the dropdown from your published courses, subjects or page sections. Once you edit the links below, yours are used instead." },
           {
             type: "list",
             name: "children",
-            label: "Dropdown links (optional)",
+            label: "Dropdown links",
             itemTitle: "label",
-            maxItems: 10,
+            autoFill: true,
+            maxItems: 15,
             addLabel: "Add dropdown link",
             fields: [
               { type: "text", name: "label", label: "Label", required: true, maxLength: 40, half: true },
-              { type: "url", name: "href", label: "Destination", required: true, half: true },
+              { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
               { type: "toggle", name: "enabled", label: "Enabled" },
             ],
           },
@@ -276,7 +282,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
         label: "Sign in button",
         fields: [
           { type: "text", name: "label", label: "Label", required: true, half: true, maxLength: 30 },
-          { type: "url", name: "href", label: "Destination", required: true, half: true },
+          { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
           { type: "toggle", name: "enabled", label: "Show" },
         ],
       },
@@ -286,7 +292,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
         label: "Registration button",
         fields: [
           { type: "text", name: "label", label: "Label", required: true, half: true, maxLength: 30 },
-          { type: "url", name: "href", label: "Destination", required: true, half: true },
+          { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
           { type: "toggle", name: "enabled", label: "Show" },
         ],
       },
@@ -388,7 +394,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
             addLabel: "Add link",
             fields: [
               { type: "text", name: "label", label: "Label", required: true, half: true, maxLength: 40 },
-              { type: "url", name: "href", label: "Destination", required: true, half: true },
+              { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
             ],
           },
         ],
@@ -402,7 +408,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
         addLabel: "Add legal link",
         fields: [
           { type: "text", name: "label", label: "Label", required: true, half: true, maxLength: 40 },
-          { type: "url", name: "href", label: "Destination", required: true, half: true },
+          { type: "url", pick: true, name: "href", label: "Destination", required: true, half: true },
         ],
       },
       { type: "text", name: "copyright", label: "Copyright text ({year} becomes the current year)", maxLength: 160 },
@@ -711,7 +717,7 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
       { type: "date", name: "discount_ends_on", label: "Discount ends", half: true },
       { type: "tags", name: "features", label: "Included features", maxItems: 12 },
       { type: "text", name: "cta_label", label: "Button text", maxLength: 40, half: true },
-      { type: "url", name: "cta_href", label: "Button destination", half: true },
+      { type: "url", pick: true, name: "cta_href", label: "Button destination", half: true },
       { type: "toggle", name: "is_featured", label: "Highlight this plan", half: true },
       { type: "number", name: "sort_order", label: "Display order", step: 1, defaultValue: 0, half: true },
     ],

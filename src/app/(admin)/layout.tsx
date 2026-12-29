@@ -12,7 +12,7 @@ const NAV: PortalNavItem[] = [
   { href: "/admin/website", label: "Website overview", icon: Globe, group: "Website management" },
   { href: "/admin/website/homepage", label: "Homepage", icon: Home, group: "Website management" },
   { href: "/admin/website/homepage_banners", label: "Homepage hero / video", icon: Clapperboard, group: "Website management" },
-  { href: "/admin/website/navigation", label: "Navigation", icon: MenuIcon, group: "Website management" },
+  { href: "/admin/website/navigation", label: "Menu & dropdowns", icon: MenuIcon, group: "Website management" },
   { href: "/admin/website/courses", label: "Courses", icon: BookOpen, group: "Website management" },
   { href: "/admin/website/subjects", label: "Subjects", icon: Layers, group: "Website management" },
   { href: "/admin/website/pricing_plans", label: "Pricing & discounts", icon: Tag, group: "Website management" },
