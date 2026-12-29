@@ -9,6 +9,7 @@ import { currentUserId } from "@/components/academics/data";
 import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader, Panel, Table, Td } from "@/components/portal/ui";
 import { must, useData } from "@/components/portal/use-data";
 import { periodLabel, planPrice } from "@/lib/cms/pricing";
+import { useAuth } from "@/context/auth-context";
 import type { PricingPlan } from "@/lib/cms/types";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
@@ -21,19 +22,21 @@ const PAY_TONE: Record<string, "green" | "yellow" | "red" | "slate"> = { complet
 const PAY_LABEL: Record<string, string> = { completed: "Paid", pending: "Waiting", failed: "Not completed", refunded: "Refunded" };
 
 export default function StudentSubscriptions() {
+  const { user } = useAuth();
   const [now] = useState(() => Date.now());
   const [buying, setBuying] = useState<string | null>(null);
   const [wanted, setWanted] = useState<string | null>(null);
   const { data, error, loading, reload } = useData(async () => {
     const me = await currentUserId();
     const s = createClient();
-    const [subs, plans, pays, courses] = await Promise.all([
+    const [subs, plans, pays, courses, mine] = await Promise.all([
       s.from("subscriptions").select("id,course_id,status,ends_at,auto_renew,courses(title,slug)").eq("student_id", me).order("ends_at").then((r) => must(r) as unknown as Sub[]),
       s.from("pricing_plans").select("*").eq("status", "published").eq("is_purchasable", true).order("sort_order").then((r) => must(r) as PricingPlan[]),
       s.from("payments").select("id,amount,status,created_at,failure_reason,plan_snapshot,courses(title),invoices(id,invoice_number)").eq("student_id", me).order("created_at", { ascending: false }).limit(50).then((r) => must(r) as unknown as Pay[]),
       s.from("courses").select("id,title").eq("status", "published").order("sort_order").then((r) => must(r) as { id: string; title: string }[]),
+      s.rpc("my_plan_ids").then((r) => must(r) as string[]),
     ]);
-    return { subs, plans, pays, courses };
+    return { subs, plans: plans.filter((p) => mine.includes(p.id)), otherClass: plans.filter((p) => !mine.includes(p.id)).map((p) => p.id), pays, courses };
   });
 
   // Arriving from a "Buy" button on the website.
@@ -112,6 +115,11 @@ export default function StudentSubscriptions() {
             </ul>
           )}
 
+          {wanted && data.otherClass.includes(wanted) && (
+            <p role="status" className="rounded-2xl border border-gold bg-gold-soft px-4 py-3 text-sm font-semibold text-ink">
+              The plan you chose is for another class{user?.class_level ? `. Your class is ${user.class_level}` : ""}. {groups.length ? "Plans for your class are below." : "Contact the office if your class is wrong."}
+            </p>
+          )}
           {groups.length ? (
             groups.map((g) => (
               <div key={g.id} id={`course-${g.id}`} className="scroll-mt-24">
@@ -140,7 +148,7 @@ export default function StudentSubscriptions() {
               </div>
             ))
           ) : (
-            !data.subs.length && <Empty title="No courses are on sale online yet" text="Contact the office to join a course." action={<Link href="/contact" className="font-semibold text-accent hover:underline">Contact us</Link>} />
+            !data.subs.length && <Empty title={user && !user.class_level ? "Your class is not set yet" : "No plans for your class yet"} text={user && !user.class_level ? "Ask the office to add your class, then your plans appear here." : "Contact the office to join a course."} action={<Link href="/contact" className="font-semibold text-accent hover:underline">Contact us</Link>} />
           )}
 
           {data.pays.length > 0 && (

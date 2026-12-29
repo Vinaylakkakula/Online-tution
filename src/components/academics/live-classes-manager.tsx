@@ -9,12 +9,14 @@ import { isSafeHref } from "@/lib/cms/validate";
 import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, inputCls, useConfirm } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
+import { ALL_CLASSES, ClassPicker, startingClass } from "./class-picker";
 import { currentUserId, fetchBatches, fetchStaffOptions, fetchSubjectsOptions } from "./data";
 
 type LiveClass = {
   id: string;
   course_id: string | null;
   batch_id: string | null;
+  class_level?: string | null;
   subject_id: string | null;
   teacher_id: string | null;
   title: string;
@@ -33,6 +35,8 @@ type LiveClass = {
 type Form = {
   id?: string;
   batch_id: string;
+  /** A class, ALL_CLASSES, or empty while nothing is chosen. */
+  class_level: string;
   subject_id: string;
   teacher_id: string;
   title: string;
@@ -72,10 +76,11 @@ export function LiveClassesManager() {
   const { confirm, dialog } = useConfirm();
 
   function openNew() {
-    const firstBatch = batches.data?.find((b) => b.is_active) ?? batches.data?.[0];
+    const firstBatch = batches.data?.find((b) => b.id === batchId) ?? batches.data?.find((b) => b.is_active) ?? batches.data?.[0];
     const inOneHour = new Date(Date.now() + 60 * 60 * 1000);
     setForm({
-      batch_id: batchId || firstBatch?.id || "",
+      batch_id: firstBatch?.id ?? "",
+      class_level: startingClass(firstBatch),
       subject_id: firstBatch?.subject_id ?? "",
       teacher_id: firstBatch?.teacher_id ?? "",
       title: "",
@@ -95,6 +100,7 @@ export function LiveClassesManager() {
     setForm({
       id: c.id,
       batch_id: c.batch_id ?? "",
+      class_level: c.class_level ?? ALL_CLASSES,
       subject_id: c.subject_id ?? "",
       teacher_id: c.teacher_id ?? "",
       title: c.title,
@@ -115,6 +121,7 @@ export function LiveClassesManager() {
     if (!form.batch_id || form.title.trim().length < 2 || !form.scheduled_at) {
       return toast.error("Batch, class title, and date/time are required.");
     }
+    if (!form.class_level) return toast.error("Choose which class this live class is for.");
     if (form.meeting_url.trim() && (!isSafeHref(form.meeting_url.trim()) || !form.meeting_url.trim().startsWith("http"))) {
       return toast.error("Meeting URL must start with https://");
     }
@@ -127,6 +134,7 @@ export function LiveClassesManager() {
       const batch = batches.data?.find((b) => b.id === form.batch_id);
       const payload: Record<string, unknown> = {
         batch_id: form.batch_id,
+        class_level: form.class_level === ALL_CLASSES ? null : form.class_level,
         course_id: batch?.course_id ?? null,
         subject_id: form.subject_id || batch?.subject_id || null,
         teacher_id: form.teacher_id || batch?.teacher_id || me,
@@ -220,7 +228,7 @@ export function LiveClassesManager() {
                       {c.status === "live" ? "● LIVE NOW" : c.status}
                     </Badge>
                     <Badge tone="purple">{c.meeting_provider === "google_meet" ? "Google Meet" : c.meeting_provider === "zoom" ? "Zoom" : "Live Link"}</Badge>
-                    <span className="text-xs font-medium text-ink-soft">{[batchName(c.batch_id), subjectName(c.subject_id), teacherName(c.teacher_id)].filter(Boolean).join(" · ")}</span>
+                    <span className="text-xs font-medium text-ink-soft">{[c.class_level, batchName(c.batch_id), subjectName(c.subject_id), teacherName(c.teacher_id)].filter(Boolean).join(" · ")}</span>
                   </div>
                   <p className="font-display text-lg font-semibold text-ink">{c.title}</p>
                   <p className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
@@ -275,7 +283,8 @@ export function LiveClassesManager() {
       >
         {form && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v })} />
+            <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v, class_level: startingClass(batches.data?.find((b) => b.id === v)) })} />
+            <ClassPicker batch={batches.data?.find((b) => b.id === form.batch_id)} value={form.class_level} onChange={(v) => setForm({ ...form, class_level: v })} />
             <Field label="Subject">
               <select value={form.subject_id} onChange={(e) => setForm({ ...form, subject_id: e.target.value })} className={inputCls}>
                 <option value="">General</option>

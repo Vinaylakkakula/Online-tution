@@ -12,6 +12,7 @@ export function BatchPicker({ batches, value, onChange, allowAll, label = "Batch
         {batches.map((b) => (
           <option key={b.id} value={b.id}>
             {b.name}
+            {b.class_level ? ` · ${b.class_level}` : ""}
             {b.courses?.title ? ` · ${b.courses.title}` : ""}
             {!b.is_active ? " (inactive)" : ""}
           </option>

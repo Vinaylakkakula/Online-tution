@@ -9,6 +9,7 @@ import { isSafeHref } from "@/lib/cms/validate";
 import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, inputCls, useConfirm } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
+import { ALL_CLASSES, ClassPicker, startingClass } from "./class-picker";
 import { currentUserId, fetchBatches, fetchStaffOptions, fetchSubjectsOptions, uploadVideoFile } from "./data";
 import { VideoPlayer } from "./video-player";
 import { ProtectedPlayer } from "./protected-player";
@@ -18,6 +19,7 @@ type Lesson = {
   id: string;
   course_id: string | null;
   batch_id: string | null;
+  class_level?: string | null;
   subject_id: string | null;
   chapter_title: string | null;
   teacher_id: string | null;
@@ -36,6 +38,8 @@ type Lesson = {
 type Form = {
   id?: string;
   batch_id: string;
+  /** A class, ALL_CLASSES, or empty while nothing is chosen. */
+  class_level: string;
   subject_id: string;
   chapter_title: string;
   teacher_id: string;
@@ -86,10 +90,11 @@ export function RecordedClassesManager() {
   const { confirm, dialog } = useConfirm();
 
   function openNew() {
-    const firstBatch = batches.data?.find((b) => b.is_active) ?? batches.data?.[0];
+    const firstBatch = batches.data?.find((b) => b.id === batchId) ?? batches.data?.find((b) => b.is_active) ?? batches.data?.[0];
     setVideoFile(null);
     setForm({
-      batch_id: batchId || firstBatch?.id || "",
+      batch_id: firstBatch?.id ?? "",
+      class_level: startingClass(firstBatch),
       subject_id: firstBatch?.subject_id ?? "",
       chapter_title: "",
       teacher_id: firstBatch?.teacher_id ?? "",
@@ -108,6 +113,7 @@ export function RecordedClassesManager() {
     setForm({
       id: l.id,
       batch_id: l.batch_id ?? "",
+      class_level: l.class_level ?? ALL_CLASSES,
       subject_id: l.subject_id ?? "",
       chapter_title: l.chapter_title ?? "",
       teacher_id: l.teacher_id ?? "",
@@ -145,6 +151,7 @@ export function RecordedClassesManager() {
   async function save() {
     if (!form) return;
     if (!form.batch_id) return toast.error("Please choose a batch.");
+    if (!form.class_level) return toast.error("Choose which class this recording is for.");
     if (form.title.trim().length < 2) return toast.error("Enter a lecture title.");
     if (form.source_mode === "url") {
       if (!form.video_url.trim() && !form.id) return toast.error("Enter a YouTube, Vimeo, Drive, or MP4 video URL.");
@@ -172,6 +179,7 @@ export function RecordedClassesManager() {
 
       const payload: Record<string, unknown> = {
         batch_id: form.batch_id,
+        class_level: form.class_level === ALL_CLASSES ? null : form.class_level,
         course_id: batch?.course_id ?? null,
         subject_id: form.subject_id || batch?.subject_id || null,
         chapter_title: form.chapter_title.trim() || null,
@@ -287,7 +295,7 @@ export function RecordedClassesManager() {
                   </div>
                   <p className="mt-1 font-semibold text-ink">{l.title}</p>
                   <p className="text-xs text-ink-soft">
-                    {[batchName(l.batch_id), subjectName(l.subject_id), l.chapter_title, teacherName(l.teacher_id), `${l.duration_minutes} mins`, formatDate(l.created_at)].filter(Boolean).join(" · ")}
+                    {[l.class_level, batchName(l.batch_id), subjectName(l.subject_id), l.chapter_title, teacherName(l.teacher_id), `${l.duration_minutes} mins`, formatDate(l.created_at)].filter(Boolean).join(" · ")}
                   </p>
                   {l.description && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{l.description}</p>}
                 </div>
@@ -324,7 +332,8 @@ export function RecordedClassesManager() {
       >
         {form && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v })} />
+            <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v, class_level: startingClass(batches.data?.find((b) => b.id === v)) })} />
+            <ClassPicker batch={batches.data?.find((b) => b.id === form.batch_id)} value={form.class_level} onChange={(v) => setForm({ ...form, class_level: v })} />
             <Field label="Subject">
               <select value={form.subject_id} onChange={(e) => setForm({ ...form, subject_id: e.target.value })} className={inputCls}>
                 <option value="">General</option>

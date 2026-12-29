@@ -17,6 +17,9 @@ export const POST = handler(async (req) => {
   const { data: quote, error } = await service.rpc("plan_quote", { p_plan: planId }).maybeSingle<{ plan_id: string; course_id: string; name: string; course_title: string; amount_paise: number; currency: string; months: number; days: number }>();
   if (error) throw error;
   if (!quote) throw new ApiError(404, "This plan is no longer available.");
+  const { data: allowed, error: classErr } = await service.rpc("plan_allowed", { p_student: user.id, p_plan: planId });
+  if (classErr) throw classErr;
+  if (!allowed) throw new ApiError(403, "This plan is for another class. Please choose a plan for your class, or contact the office if your class is wrong.");
   if (Number(quote.amount_paise) < 100) throw new ApiError(409, "This plan cannot be bought online. Please contact the office.");
   if (!quote.months && !quote.days) throw new ApiError(409, "This plan has no duration set. Please contact the office.");
   const { data: sub } = await service.from("subscriptions").select("status").eq("student_id", user.id).eq("course_id", quote.course_id).maybeSingle();

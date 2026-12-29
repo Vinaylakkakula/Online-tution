@@ -111,6 +111,17 @@ Good files: desktop 1920 x 1080 and under 5 MB; mobile 720 x 960 or taller and u
 Admin > Pricing & discounts > plan > choose the **Course**, set the fee and billing period, switch on **Sell online**, publish.
 Watch payments, give or extend access and change the grace period under **Subscriptions & payments**.
 
+## One course for several classes
+
+A course such as "CBSE" can cover Classes 6 to 10. Each student gets only their own class:
+
+- **Plans:** choose the class on each plan (Admin > Pricing & discounts). In Subscriptions, students are offered only the plans of
+  their class, and the payment step refuses any other plan.
+- **Recordings and live classes:** choose the **Class** when adding one. "All classes in this course" shows it to everyone.
+  Older items without a class stay visible to everyone until you edit them.
+- **Notes, assignments and doubts** follow the batch, so make one batch for each class and set its Class.
+- The student's class is set in Admin > **Students**. Students cannot change it themselves.
+
 ## Notifications
 
 Post one in **Admin > Notifications**. It pops up straight away for the people you chose who have

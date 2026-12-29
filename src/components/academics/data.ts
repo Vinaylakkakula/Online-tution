@@ -16,7 +16,7 @@ export type Batch = {
   max_students: number;
   is_active: boolean;
   description: string | null;
-  courses?: { title: string } | null;
+  courses?: { title: string; target_class?: string[] } | null;
 };
 export type Person = { id: string; full_name: string; email: string | null; class_level?: string | null };
 export type Option = { value: string; label: string };
@@ -25,7 +25,7 @@ export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Sa
 
 /** Batches visible to the signed-in user (admins: all, teachers: their own, students: their own). */
 export async function fetchBatches(activeOnly = false): Promise<Batch[]> {
-  let q = createClient().from("batches").select("*, courses(title)").order("name");
+  let q = createClient().from("batches").select("*, courses(title,target_class)").order("name");
   if (activeOnly) q = q.eq("is_active", true);
   return must(await q) as Batch[];
 }
