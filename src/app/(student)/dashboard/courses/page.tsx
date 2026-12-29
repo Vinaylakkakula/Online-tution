@@ -5,9 +5,12 @@ import { formatDate } from "@/lib/utils";
 import { Empty, ErrorNote, Loading, PageHeader } from "@/components/portal/ui";
 import { useData } from "@/components/portal/use-data";
 import { loadStudentBase } from "../shared";
+import { CourseView } from "./course-view";
 
 export default function MyCourses() {
   const { data, error, loading, reload } = useData(loadStudentBase);
+  // With a single course there is nothing to choose, so it opens straight away.
+  if (data?.enrollments.length === 1 && !error) return <CourseView id={data.enrollments[0].course_id} only />;
   return (
     <div>
       <PageHeader title="My courses" />

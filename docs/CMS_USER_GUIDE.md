@@ -160,6 +160,7 @@ Press **Publish** when you are ready. The same destination list is used for butt
 
 Do not unpublish courses or subjects to hide them. An unpublished course cannot be bought, and unpublished subjects lose their
 names on the student timetable, notes and tests. Students can still open the courses they already have under **My courses**.
+A student with one course sees it there straight away; with more, they pick from their own list.
 
 ## WhatsApp button
 
