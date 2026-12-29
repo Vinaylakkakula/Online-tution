@@ -4,6 +4,8 @@ import { whatsappUrl } from "@/lib/phone";
 
 export type MenuContent = {
   siteName: string;
+  /** False while subjects are switched off for the website. */
+  showSubjects?: boolean;
   home: Homepage | null;
   about: About | null;
   contact: Contact | null;
@@ -25,7 +27,7 @@ function homeLinks(c: MenuContent): NavChild[] {
   if (!h) return [];
   const shown: Partial<Record<SectionKey, boolean>> = {
     classes: h.classes.length > 0,
-    subjects: h.featuredSubjectIds.length > 0 || c.subjects.some((s) => s.show_on_homepage),
+    subjects: c.subjects.some((s) => s.show_on_homepage || h.featuredSubjectIds.includes(s.id)),
     courses: h.featuredCourseIds.length > 0 || c.courses.some((x) => x.is_featured),
     why: h.whyChoose.length > 0,
     how: h.howItWorks.length > 0,
@@ -77,11 +79,16 @@ const AUTO: Record<string, { first: string; links: (c: MenuContent) => NavChild[
   "/contact": { first: "Contact page", links: contactLinks },
 };
 
+/** Links that make no sense while subjects are switched off. */
+export const isSubjectLink = (href: string) => /^\/(subjects|#subjects|courses\?subject=)/.test(href);
+
 /** Fills each menu item's dropdown from what is published. Links the admin typed always win, and "Automatic dropdown" off leaves it plain. */
 export function withDropdowns(nav: Navigation, content: MenuContent): Navigation {
+  const shown = (href: string) => content.showSubjects !== false || !isSubjectLink(href);
+  const items = nav.items.filter((i) => shown(i.href)).map((i) => ({ ...i, children: i.children.filter((c) => shown(c.href)) }));
   return {
     ...nav,
-    items: nav.items.map((item) => {
+    items: items.map((item) => {
       // The admin's own links are shown exactly as they left them.
       if (item.children.some((c) => c.enabled)) return item;
       const links = item.auto === false ? [] : autoLinks(item.href, content);
@@ -110,7 +117,7 @@ export function destinations(content: MenuContent): DestinationGroup[] {
       options: [
         { value: "/", label: "Homepage" },
         { value: "/courses", label: "Courses" },
-        { value: "/subjects", label: "Subjects" },
+        ...(content.showSubjects === false ? [] : [{ value: "/subjects", label: "Subjects" }]),
         { value: "/pricing", label: "Fees and plans" },
         { value: "/faculty", label: "Our teachers" },
         { value: "/about", label: "About us" },

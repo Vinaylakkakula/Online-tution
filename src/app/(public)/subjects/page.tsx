@@ -1,4 +1,5 @@
-import { getCollection, getDocument } from "@/lib/cms/queries";
+import { redirect } from "next/navigation";
+import { getCollection, getDocument, getVisibleSubjects } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import { EmptyState, PageHero, Section } from "@/components/site/section";
 import { SubjectCard } from "@/components/site/cards";
@@ -11,7 +12,8 @@ export async function generateMetadata() {
 }
 
 export default async function SubjectsPage() {
-  const [subjects, courses, seo] = await Promise.all([getCollection("subjects"), getCollection("courses"), getDocument("seo")]);
+  const [subjects, courses, seo, settings] = await Promise.all([getVisibleSubjects(), getCollection("courses"), getDocument("seo"), getDocument("website_settings")]);
+  if (settings?.showSubjects === false) redirect("/courses");
   const countFor = (id: string) => courses.filter((c) => (c.subject_ids ?? []).includes(id)).length;
   return (
     <>

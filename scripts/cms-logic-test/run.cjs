@@ -122,6 +122,13 @@ ok(autoDropdowns(content)['/courses'].map((l) => l.label).join() === drop(nav, '
 const pages = require('path').resolve(__dirname, '../../src/app');
 ok(destinations(content)[0].options.every((o) => ['(public)', '(auth)', '(student)'].some((g) => require('fs').existsSync(`${pages}/${g}${o.value === '/' ? '' : o.value}/page.tsx`))), 'every page on the list exists');
 
+// Hiding subjects
+const hidden = { showSubjects: false, subjects: [] };
+const menuOff = withDropdowns(nav, { ...content, ...hidden });
+ok(nav.items.some((i) => i.href === '/subjects') && !JSON.stringify(menuOff.items).includes('subject='), 'menu links to subjects disappear with the switch');
+ok(!menuOff.items.some((i) => i.href === '/subjects') && !drop(nav, 'home', hidden).some((c) => c.href === '/#subjects'), 'so do the Subjects item and the homepage section link');
+ok(!destinations({ ...content, ...hidden }).flatMap((g) => g.options).some((o) => /subject/.test(o.value)), 'and they cannot be picked as a destination');
+
 // Registration popup
 const site = normaliseDocument('website_settings', STARTER_DOCS.website_settings);
 ok(site.registerPopup === true && normaliseDocument('website_settings', { ...site, registerPopup: false }).registerPopup === false, 'the registration popup is on until the admin switches it off');

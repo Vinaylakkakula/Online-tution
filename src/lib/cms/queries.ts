@@ -9,7 +9,7 @@ import type { MenuContent } from "./menu";
 import starter from "./starter-content.json";
 import { normaliseDocument, STARTER_DOCS } from "./normalise";
 import { activeBanners, DEFAULT_BANNER, type HeroBanner } from "@/lib/hero/types";
-import type { CollectionKey, CollectionMap, DocumentKey, DocumentMap, Homepage } from "./types";
+import type { CollectionKey, CollectionMap, DocumentKey, DocumentMap, Homepage, Subject } from "./types";
 
 /**
  * Where published content comes from:
@@ -114,6 +114,9 @@ export const getCollection = cache(async <K extends CollectionKey>(table: K): Pr
   return rows;
 });
 
+/** Subjects as visitors see them: none while the admin has switched them off for the website. */
+export const getVisibleSubjects = cache(async (): Promise<Subject[]> => ((await getDocument("website_settings"))?.showSubjects === false ? [] : getCollection("subjects")));
+
 /** Live homepage banners. Falls back to the homepage's own hero text over the built-in film. */
 export const getHeroBanners = cache(async (home: Homepage): Promise<HeroBanner[]> => {
   const live = activeBanners(await getCollection("homepage_banners"));
@@ -149,12 +152,12 @@ export async function getMenuContent(): Promise<MenuContent> {
     getDocument("about"),
     getDocument("contact"),
     getCollection("courses"),
-    getCollection("subjects"),
+    getVisibleSubjects(),
     getCollection("pricing_plans"),
     getCollection("faqs"),
     getCollection("team_members"),
     getCollection("achievements"),
     getCollection("testimonials"),
   ]);
-  return { siteName: settings!.siteName, home, about, contact, courses, subjects, plans, faqs, team, achievements, testimonials };
+  return { siteName: settings!.siteName, showSubjects: settings!.showSubjects !== false, home, about, contact, courses, subjects, plans, faqs, team, achievements, testimonials };
 }

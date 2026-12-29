@@ -26,7 +26,7 @@ export default function MyCourses() {
                   <div><dt className="text-ink-soft">Teacher</dt><dd className="font-semibold">{data.staffName(batch?.teacher_id ?? null) ?? "To be assigned"}</dd></div>
                   <div><dt className="text-ink-soft">Enrolled on</dt><dd className="font-semibold">{formatDate(e.enrolled_at)}</dd></div>
                 </dl>
-                {e.courses?.slug && <Link href={`/courses/${e.courses.slug}`} className="mt-4 inline-block text-sm font-semibold text-accent hover:underline">Course details →</Link>}
+                <Link href={`/dashboard/courses/${e.course_id}`} className="mt-4 inline-block text-sm font-semibold text-accent hover:underline">Course details →</Link>
               </article>
             );
           })}

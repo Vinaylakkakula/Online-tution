@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getCollection, getDocument, getHeroBanners } from "@/lib/cms/queries";
+import { getCollection, getDocument, getHeroBanners, getVisibleSubjects } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import type { Course, Homepage, HomeSection, Subject } from "@/lib/cms/types";
 import { Section, EmptyState } from "@/components/site/section";
@@ -41,7 +41,7 @@ export default async function HomePage() {
   const [home, contact, subjects, courses, plans, testimonials, achievements, faqs, team] = await Promise.all([
     getDocument("homepage"),
     getDocument("contact"),
-    getCollection("subjects"),
+    getVisibleSubjects(),
     getCollection("courses"),
     getCollection("pricing_plans"),
     getCollection("testimonials"),

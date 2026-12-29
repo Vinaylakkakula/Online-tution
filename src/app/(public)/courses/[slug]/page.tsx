@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2 } from "lucide-react";
-import { getCollection } from "@/lib/cms/queries";
+import { getCollection, getVisibleSubjects } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import { coursePrice } from "@/lib/cms/pricing";
 import { CmsImage } from "@/components/site/cms-image";
@@ -33,8 +33,8 @@ export default async function CourseDetailPage({ params }: Props) {
   const { slug } = await params;
   const course = await findCourse(slug);
   if (!course) notFound();
-  const [subjects, plans] = await Promise.all([getCollection("subjects"), getCollection("pricing_plans")]);
-  const courseSubjects = (course.subject_ids ?? []).map((id) => subjects.find((s) => s.id === id)).filter(Boolean) as typeof subjects;
+  const [subjects, plans] = await Promise.all([getVisibleSubjects(), getCollection("pricing_plans")]);
+  const courseSubjects = (course.show_subjects === false ? [] : course.subject_ids ?? []).map((id) => subjects.find((s) => s.id === id)).filter(Boolean) as typeof subjects;
   const coursePlans = plans.filter((p) => p.course_id === course.id);
   const price = coursePrice(course);
 

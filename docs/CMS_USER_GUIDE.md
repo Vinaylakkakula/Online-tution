@@ -152,6 +152,15 @@ To change them, open Admin > Website management > **Menu & dropdowns** and open 
 
 Press **Publish** when you are ready. The same destination list is used for buttons, banners and footer links.
 
+## Showing or hiding subjects
+
+- **On the whole website:** Admin > Website management > **Logo, colours & theme**, switch **Show subjects on the website** off and publish.
+  Subjects leave the homepage, menu, footer, course cards and the Subjects page. Classes, notes and tests keep working.
+- **On one course:** Admin > Website management > **Courses**, edit the course, switch **Show these subjects** off and publish.
+
+Do not unpublish courses or subjects to hide them. An unpublished course cannot be bought, and unpublished subjects lose their
+names on the student timetable, notes and tests. Students can still open the courses they already have under **My courses**.
+
 ## WhatsApp button
 
 Open Admin > Website management > **Contact page**, enter your **WhatsApp number** and publish. The green button then appears on

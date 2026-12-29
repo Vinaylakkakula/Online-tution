@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getCollection, getDocument } from "@/lib/cms/queries";
+import { getCollection, getDocument, getVisibleSubjects } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import { PageHero, Section } from "@/components/site/section";
 import { CoursesBrowser } from "./courses-browser";
@@ -11,7 +11,7 @@ export async function generateMetadata() {
 }
 
 export default async function CoursesPage() {
-  const [courses, subjects, seo] = await Promise.all([getCollection("courses"), getCollection("subjects"), getDocument("seo")]);
+  const [courses, subjects, seo] = await Promise.all([getCollection("courses"), getVisibleSubjects(), getDocument("seo")]);
   return (
     <>
       <PageHero eyebrow="Courses" title={seo?.pages.courses.title || "Our courses"} intro={seo?.pages.courses.description || "Find the right course for your class and subjects."} />

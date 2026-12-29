@@ -17,6 +17,8 @@ export type WebsiteSettings = {
   logoIsLight?: boolean;
   /** Offer the registration form when someone opens the website. Missing means on. */
   registerPopup?: boolean;
+  /** Off removes subjects from the whole public website. Missing means on. */
+  showSubjects?: boolean;
   faviconUrl: string;
   theme: { mode: "light" | "dark" | "system"; color?: PaletteId; headingFont: "lora" | "playfair" | "jakarta"; brandColor: string; goldColor: string };
 };
@@ -183,6 +185,8 @@ export type Course = CollectionBase & {
   image_alt: string | null;
   target_class: string[];
   subject_ids: string[];
+  /** Off hides the subjects of this course. Missing means on. */
+  show_subjects?: boolean;
   price: number;
   discounted_price: number | null;
   fee_period: "month" | "quarter" | "year" | "course";

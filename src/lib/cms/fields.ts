@@ -123,6 +123,7 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
       { type: "text", name: "logoAlt", label: "Logo description (for screen readers)", maxLength: 120 },
       { type: "toggle", name: "logoIsLight", label: "My logo is white or very light", help: "Puts your logo on a coloured plate so it can be seen in the light theme." },
       { type: "toggle", name: "registerPopup", label: "Registration popup", help: "Shows the student registration form when someone opens the website. Once per visit, and never to people who are signed in." },
+      { type: "toggle", name: "showSubjects", label: "Show subjects on the website", help: "Off hides subjects everywhere visitors look: the homepage, menu, footer, course cards and the Subjects page. Teachers and students can still use them for classes, notes and tests." },
       { type: "image", name: "faviconUrl", label: "Browser tab icon (favicon, square)", folder: "branding" },
       {
         type: "group",
@@ -608,7 +609,7 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
     titleField: "title",
     subtitleField: "short_description",
     imageField: "thumbnail_url",
-    defaults: { title: "", slug: "", description: "", target_class: [], subject_ids: [], price: 0, fee_period: "month", highlights: [], is_featured: false, sort_order: 0 },
+    defaults: { title: "", slug: "", description: "", target_class: [], subject_ids: [], show_subjects: true, price: 0, fee_period: "month", highlights: [], is_featured: false, sort_order: 0 },
     fields: [
       { type: "text", name: "title", label: "Course name", required: true, maxLength: 120, half: true },
       { type: "text", name: "slug", label: "URL name", required: true, pattern: "slug", maxLength: 80, half: true, help: "Lower-case letters, numbers and dashes, e.g. class-8-maths" },
@@ -618,6 +619,7 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
       { type: "text", name: "image_alt", label: "Image description", maxLength: 140 },
       { type: "multiselect", name: "target_class", label: "Class levels", required: true, ...classOpts },
       { type: "multiselect", name: "subject_ids", label: "Subjects in this course", source: "subjects" },
+      { type: "toggle", name: "show_subjects", label: "Show these subjects", help: "Off hides the subjects of this course on the website and from its students." },
       { type: "number", name: "price", label: "Fee (INR). 0 = 'contact us for fees'", min: 0, step: 1, defaultValue: 0, half: true },
       { type: "number", name: "discounted_price", label: "Offer fee (optional, real offers only)", min: 0, step: 1, half: true },
       {

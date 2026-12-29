@@ -46,7 +46,7 @@ export function SubjectCard({ subject, courseCount }: { subject: Subject; course
 export function CourseCard({ course, subjects, index = 0 }: { course: Course; subjects?: Subject[]; index?: number }) {
   const price = coursePrice(course);
   const tone = toneAt(index);
-  const names = (course.subject_ids ?? [])
+  const names = (course.show_subjects === false ? [] : course.subject_ids ?? [])
     .map((id) => subjects?.find((s) => s.id === id)?.title)
     .filter(Boolean) as string[];
   return (
