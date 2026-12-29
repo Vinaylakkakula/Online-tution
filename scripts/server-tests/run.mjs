@@ -137,7 +137,12 @@ const sub = () => parse(sql(`SELECT COALESCE(json_agg(t), '[]') FROM (SELECT sta
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }))).status === 401, "signed-out visitors cannot create an order");
 me = { id: student, role: "student" };
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }, { origin: "https://evil.example" }))).status === 403, "orders from another website are refused (CSRF)");
-let r = await read(await order.POST(post("/api/payments/order", { planId: PLAN, amount: 1 })));
+const setClass = (cls) => execFileSync("psql", ["-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-c", `UPDATE profiles SET class_level = ${cls} WHERE id = '${student}'`]);
+setClass("'Class 12'");
+let r = await read(await order.POST(post("/api/payments/order", { planId: PLAN })));
+ok(r.status === 403 && /another class/.test(r.body.error) && !Object.keys(rzp.orders).length, "a plan for another class cannot be bought, and no order is made");
+setClass(`(SELECT c.target_class[1]::class_level FROM pricing_plans p JOIN courses c ON c.id = p.course_id WHERE p.id = '${PLAN}')`);
+r = await read(await order.POST(post("/api/payments/order", { planId: PLAN, amount: 1 })));
 ok(r.status === 200 && r.body.amount === 90000 && rzp.orders[r.body.orderId].amount === 90000, "the order uses the database price and ignores an amount sent by the browser");
 ok(!r.text.includes("secret_key"), "the Razorpay secret never reaches the browser");
 const o1 = r.body.orderId;
