@@ -99,7 +99,8 @@ and **Log out**. Photos are cropped to a square, made small and kept private: on
 Admin > Website management > **Homepage hero / video**. Each entry is one banner.
 
 1. **Add banner** (or **Edit**). The preview on the right changes as you type; switch it between desktop, tablet and mobile.
-2. Choose the background: video, image, 3D animated book or gradient. The 3D book can also sit on top of an image or gradient.
+2. Choose the background: video, image, 3D animated book, 3D school kids (Classes 6 to 10, moving) or gradient. The 3D
+   book and the kids are built in, so they need no upload. The 3D book can also sit on top of an image or gradient.
 3. **Heading** is white and the **Highlighted words** follow it in gold.
 4. Upload a wide video for desktop and an upright one for phones. Always add fallback images: visitors see them while the
    video loads, if it cannot play, and if they have asked their device for less motion.

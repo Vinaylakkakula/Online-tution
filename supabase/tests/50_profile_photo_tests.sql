@@ -33,3 +33,8 @@ SELECT pg_temp.as_user('authenticated', '00000000-0000-0000-0000-00000000000c');
 DELETE FROM storage.objects WHERE bucket_id = 'avatars';
 SELECT pg_temp.ok((SELECT count(*) = 0 FROM storage.objects WHERE bucket_id = 'avatars'), 'a student can delete their own photo');
 RESET ROLE;
+
+-- The built-in 3D school kids banner background
+INSERT INTO homepage_banners (name, background_type, sort_order) VALUES ('Kids', 'kids3d', 9);
+SELECT pg_temp.ok((SELECT background_type = 'kids3d' FROM homepage_banners WHERE name = 'Kids'), 'a banner can use the 3D school kids background');
+DELETE FROM homepage_banners WHERE name = 'Kids';

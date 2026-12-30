@@ -5,7 +5,7 @@
 import type { CmsLink } from "@/lib/cms/types";
 import { isSafeHref, isSafeImageUrl } from "@/lib/cms/validate";
 
-export type BackgroundType = "video" | "image" | "scene3d" | "gradient";
+export type BackgroundType = "video" | "image" | "scene3d" | "kids3d" | "gradient";
 export type HeroTransition = "fade" | "slide" | "zoom";
 
 export type BannerMedia = {
@@ -152,7 +152,7 @@ export function normaliseBanner(row: unknown): HeroBanner {
   return {
     id: text(r.id, "new"),
     name: text(r.name, ""),
-    background_type: pick(r.background_type, ["video", "image", "scene3d", "gradient"] as const, d.background_type),
+    background_type: pick(r.background_type, ["video", "image", "scene3d", "kids3d", "gradient"] as const, d.background_type),
     is_enabled: bool(r.is_enabled, true),
     starts_on: typeof r.starts_on === "string" ? r.starts_on.slice(0, 10) : null,
     ends_on: typeof r.ends_on === "string" ? r.ends_on.slice(0, 10) : null,
@@ -231,6 +231,30 @@ export function activeBanners(rows: unknown[], today = indiaToday()): HeroBanner
     .map(normaliseBanner)
     .filter((b) => b.is_enabled && (!b.starts_on || b.starts_on <= today) && (!b.ends_on || b.ends_on >= today))
     .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+/**
+ * The built-in "3D school kids" background is a rendered film with its own framing. It is bright and keeps a calm area for the
+ * words, so the overlay sliders work at a lower strength, and a focus left at its starting point moves to the kids.
+ */
+export function withBuiltInScene(b: HeroBanner): HeroBanner {
+  if (b.background_type !== "kids3d") return b;
+  return {
+    ...b,
+    background_type: "video",
+    media: {
+      desktopVideoUrl: "/hero/kids-desktop.mp4",
+      desktopVideoWebmUrl: "/hero/kids-desktop.webm",
+      mobileVideoUrl: "/hero/kids-mobile.mp4",
+      posterUrl: "",
+      desktopImageUrl: "/hero/kids-desktop.webp",
+      mobileImageUrl: "/hero/kids-mobile.webp",
+      imageAlt: b.media.imageAlt || "Five 3D school children with bags, one for each class from 6 to 10",
+    },
+    layout: { ...b.layout, focalX: b.layout.focalX === DEFAULT_BANNER.layout.focalX ? 82 : b.layout.focalX },
+    overlay: { ...b.overlay, opacity: b.overlay.opacity * 0.3, gradientIntensity: b.overlay.gradientIntensity * 0.7, vignette: false },
+    scene: { ...b.scene, bookEnabled: false },
+  };
 }
 
 export type HeroSources = { videos: { src: string; type: string }[]; image: string; poster: string };

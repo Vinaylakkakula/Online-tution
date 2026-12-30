@@ -485,7 +485,7 @@ export type CollectionEditorConfig = {
 
 const BANNER_FIELDS: Field[] = [
   { type: "text", name: "name", label: "Banner name (only shown here)", required: true, maxLength: 120, half: true },
-  { type: "select", name: "background_type", label: "Background", half: true, options: opts({ video: "Video", image: "Image", scene3d: "3D animated book", gradient: "Colour gradient" }) },
+  { type: "select", name: "background_type", label: "Background", half: true, options: opts({ video: "Video", image: "Image", scene3d: "3D animated book", kids3d: "3D school kids, Classes 6 to 10 (moving)", gradient: "Colour gradient" }) },
   { type: "toggle", name: "is_enabled", label: "Show this banner" },
   { type: "date", name: "starts_on", label: "Show from (optional)", half: true },
   { type: "date", name: "ends_on", label: "Show until (optional)", half: true },
@@ -596,7 +596,7 @@ export const COLLECTION_CONFIGS: Record<string, CollectionEditorConfig> = {
     table: "homepage_banners",
     title: "Homepage hero / video",
     singular: "banner",
-    description: "The full-screen opening of the homepage: video, image, 3D book or gradient. Drag to reorder. With more than one live banner they play as a slideshow.",
+    description: "The full-screen opening of the homepage: video, image, 3D book, 3D school kids or gradient. Drag to reorder. With more than one live banner they play as a slideshow.",
     previewPath: "/",
     titleField: "name",
     subtitleField: "background_type",

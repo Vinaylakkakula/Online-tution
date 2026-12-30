@@ -94,11 +94,20 @@ body:has([data-whatsapp]) .hero-banner:not([data-device]) .hero-controls { botto
 .hero-dot[aria-current="true"]::after { width: 22px; background: var(--gold); }
 .hero-banner :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
+/* 3D school kids: the words keep clear of the children, beside them on wide screens and above them on phones. */
+@container hero (min-width: 768px) and (max-width: 1279px) {
+  .hero-banner[data-kids="beside"] .hero-copy > * { max-width: 41cqi !important; }
+  .hero-banner[data-kids="beside"] .hero-heading { font-size: 5cqi; }
+  .hero-banner[data-kids="above"]:not([data-device]) .hero-inner { align-items: flex-start; padding-bottom: 72cqi; }
+}
 @container hero (max-width: 767px) {
   .hero-inner { align-items: flex-start; padding-top: 112px; padding-bottom: 96px; }
   .hero-gradient { background: linear-gradient(to bottom, color-mix(in srgb, var(--ov) var(--gr-a), transparent), color-mix(in srgb, var(--ov) var(--gr-b), transparent) 45%, transparent 82%); }
   .hero-actions a { flex: 1 1 auto; }
   body:has([data-whatsapp]) .hero-banner:not([data-device]) .hero-controls { bottom: 20px; right: auto; left: 12px; }
+  .hero-banner[data-kids]:not([data-device]) .hero-inner { padding-bottom: 96cqi; }
+  .hero-banner[data-kids] .hero-actions { flex-wrap: nowrap; }
+  .hero-banner[data-kids] .hero-actions a { flex: 1 1 auto; padding-inline: 14px; font-size: 0.94rem; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy > *, .hero-word, .hero-slide { animation: none !important; }

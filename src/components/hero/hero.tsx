@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { heroSources, type HeroBanner, type HeroSlideshow } from "@/lib/hero/types";
+import { heroSources, withBuiltInScene, type HeroBanner, type HeroSlideshow } from "@/lib/hero/types";
 import { BookScene } from "./book-scene";
 
 const MOBILE = "(max-width: 767px)";
+/** The 3D school kids film has an upright version that also suits tablets held upright. */
+const UPRIGHT = "(max-width: 767px), (max-width: 1100px) and (orientation: portrait)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 /** A colour the admin left at its starting value follows the visitor's colour theme; one they chose stays as chosen. */
 const themed = (value: string, original: string, token: string) => (value.toLowerCase() === original ? `var(${token}, ${original})` : value);
@@ -90,7 +92,7 @@ function HeroVideo({ banner, mobile, playing, onState }: { banner: HeroBanner; m
   );
 }
 
-function Background({ banner, mobile, reduced, playing, onVideoState }: { banner: HeroBanner; mobile: boolean | null; reduced: boolean; playing: boolean; onVideoState: (s: VideoState) => void }) {
+function Background({ banner, mobile, phoneQuery, reduced, playing, onVideoState }: { banner: HeroBanner; mobile: boolean | null; phoneQuery: string; reduced: boolean; playing: boolean; onVideoState: (s: VideoState) => void }) {
   const [video, setVideo] = useState<VideoState>("loading");
   const [scene, setScene] = useState<"loading" | "ready" | "failed">("loading");
   const report = useCallback(
@@ -131,7 +133,7 @@ function Background({ banner, mobile, reduced, playing, onVideoState }: { banner
       ) : (
         // Always present underneath: covers loading, slow networks, blocked autoplay, errors and reduced motion.
         <picture>
-          {mobile === null && <source media={MOBILE} srcSet={phone} />}
+          {mobile === null && <source media={phoneQuery} srcSet={phone} />}
           <img src={mobile ? phone : desktop} alt={banner.media.imageAlt} className="hero-media" fetchPriority="high" decoding="async" />
         </picture>
       )}
@@ -192,15 +194,18 @@ const DIRECTION = { right: "to right", left: "to left", bottom: "to bottom", top
  * Homepage hero. Shows one banner, or a slideshow when several are active.
  * `device` forces the phone or desktop assets (used by the admin live preview).
  */
-export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; slideshow: HeroSlideshow; device?: "desktop" | "mobile" }) {
-  const mediaMobile = useMedia(MOBILE);
+export function Hero({ banners: saved, slideshow, device }: { banners: HeroBanner[]; slideshow: HeroSlideshow; device?: "desktop" | "mobile" }) {
+  const banners = useMemo(() => saved.map(withBuiltInScene), [saved]);
   const reduced = useMedia(REDUCED) ?? false;
-  const mobile = device ? device === "mobile" : mediaMobile;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [videoState, setVideoState] = useState<VideoState>("loading");
   const count = banners.length;
   const current = banners[Math.min(index, count - 1)];
+  const kids = saved[Math.min(index, count - 1)]?.background_type === "kids3d";
+  const phoneQuery = kids ? UPRIGHT : MOBILE;
+  const mediaMobile = useMedia(phoneQuery);
+  const mobile = device ? device === "mobile" : mediaMobile;
   const [userStarted, setUserStarted] = useState(false);
   const go = useCallback(
     (i: number) => {
@@ -231,6 +236,7 @@ export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; sl
       data-width={l.width}
       data-height={l.height}
       data-device={device}
+      data-kids={kids ? (mobile ? "above" : "beside") : undefined}
       aria-roledescription={count > 1 ? "carousel" : undefined}
       aria-label={count > 1 ? "Highlights" : undefined}
       style={
@@ -247,7 +253,7 @@ export function Hero({ banners, slideshow, device }: { banners: HeroBanner[]; sl
       }
     >
       <div key={current.id} className="hero-slide" data-transition={count > 1 ? slideshow.transition : "none"}>
-        <Background banner={current} mobile={mobile} reduced={reduced} playing={playing} onVideoState={setVideoState} />
+        <Background banner={current} mobile={mobile} phoneQuery={phoneQuery} reduced={reduced} playing={playing} onVideoState={setVideoState} />
         <div className="hero-inner">
           <Copy banner={current} first={index === 0} />
         </div>

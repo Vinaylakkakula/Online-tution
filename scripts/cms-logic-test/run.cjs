@@ -72,7 +72,7 @@ const { isMobileNumber } = require('./.build/phone.js');
   ok(isMobileNumber('98765 43210') && isMobileNumber('+91 98765-43210') && !isMobileNumber('') && !isMobileNumber('12345') && !isMobileNumber('98765abcde'), 'phone numbers need 10 digits');
 }
 // Homepage hero banners
-const { normaliseBanner, activeBanners, heroSources, DEFAULT_BANNER } = require('./.build/hero.js');
+const { normaliseBanner, activeBanners, heroSources, DEFAULT_BANNER, withBuiltInScene } = require('./.build/hero.js');
 const bannerCfg = COLLECTION_CONFIGS.homepage_banners;
 const junk = normaliseBanner({ background_type: 'evil', media: { desktopVideoUrl: 'javascript:alert(1)', desktopImageUrl: 'http://insecure/x.png' }, overlay: { opacity: 900, color: 'red' }, playback: { speed: 'fast' }, content: { primaryCta: { label: 'x', href: 'javascript:1' } } });
 ok(junk.background_type === 'video' && junk.media.desktopVideoUrl === '' && junk.media.desktopImageUrl === '' && junk.overlay.opacity === 95 && junk.overlay.color === '#24150c' && junk.playback.speed === 1 && junk.content.primaryCta.href === '', 'a damaged banner row is made safe instead of breaking the homepage');
@@ -121,6 +121,12 @@ ok(Object.values(autoDropdowns(content)).flat().every((l) => places.includes(l.h
 ok(autoDropdowns(content)['/courses'].map((l) => l.label).join() === drop(nav, 'courses').map((l) => l.label).join(), 'the editor shows the same dropdown as the website');
 const pages = require('path').resolve(__dirname, '../../src/app');
 ok(destinations(content)[0].options.every((o) => ['(public)', '(auth)', '(student)'].some((g) => require('fs').existsSync(`${pages}/${g}${o.value === '/' ? '' : o.value}/page.tsx`))), 'every page on the list exists');
+
+// 3D school kids background
+const kidsRow = normaliseBanner({ background_type: 'kids3d', media: { desktopVideoUrl: 'https://x.y/old.mp4' }, scene: { bookEnabled: true } });
+const kids = withBuiltInScene(kidsRow);
+ok(kidsRow.background_type === 'kids3d' && kids.background_type === 'video' && kids.media.desktopVideoUrl === '/hero/kids-desktop.mp4' && !kids.scene.bookEnabled && kids.overlay.opacity < 15, 'the 3D school kids background brings its own film and stays bright');
+ok(bannerCfg.check({ background_type: 'kids3d', media: {} }).length === 0 && withBuiltInScene(junk) === junk, 'it needs no upload, and other banners are unchanged');
 
 // Trust indicators
 const oldHome = structuredClone(STARTER_DOCS.homepage); delete oldHome.trust; oldHome.hero.trustIndicators = [{ icon: 'star', label: 'Mine' }];
