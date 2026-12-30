@@ -38,6 +38,7 @@ export const POST = handler(async (req) => {
     status: "pending",
     provider: "razorpay",
     provider_order_id: order.id,
+    is_test: !cfg.live,
     plan_snapshot: { name: quote.name, months: quote.months, days: quote.days },
   });
   if (insErr) throw insErr;

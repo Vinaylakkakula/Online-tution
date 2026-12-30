@@ -147,3 +147,13 @@ RESET ROLE;
 SELECT pg_temp.as_user('authenticated', :buyer);
 SELECT pg_temp.refused($$SELECT cms_reorder('homepage_banners', ARRAY[]::uuid[])$$, 'students cannot reorder banners');
 RESET ROLE;
+
+-- Test money is never income
+RESET ROLE;
+SELECT pg_temp.as_user('authenticated', '00000000-0000-0000-0000-00000000000a');
+SELECT admin_billing_summary() AS a \gset
+RESET ROLE;
+UPDATE payments SET is_test = true WHERE id = (SELECT id FROM payments WHERE status = 'completed' AND NOT is_test AND amount_paise > refunded_paise LIMIT 1) RETURNING amount_paise - refunded_paise AS moved \gset
+SELECT pg_temp.as_user('authenticated', '00000000-0000-0000-0000-00000000000a');
+SELECT pg_temp.ok((admin_billing_summary()->>'revenue_paise')::bigint = (:'a'::jsonb->>'revenue_paise')::bigint - :moved AND (admin_billing_summary()->>'test_paise')::bigint = (:'a'::jsonb->>'test_paise')::bigint + :moved, 'test payments are shown apart and never counted as income');
+RESET ROLE;

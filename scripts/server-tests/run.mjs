@@ -179,6 +179,29 @@ for (let i = 0; i < 8; i++) await order.POST(post("/api/payments/order", { planI
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }))).status === 429, "order creation is rate limited");
 process.env.RAZORPAY_KEY_ID = "rzp_live_abc123";
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }))).status === 503, "a live key alone cannot take real money");
+const setup = await route("app/api/payments/status/route.ts");
+ok((await setup.GET(get("/api/payments/status"))).status === 403, "students cannot see the payment setup");
+me = { id: "00000000-0000-0000-0000-00000000000a", role: "admin" };
+r = await read(await setup.GET(get("/api/payments/status")));
+ok(r.body.keys === "live" && r.body.allowLive === false && r.body.webhookSecret && r.body.lastWebhook && r.body.webhookUrl.endsWith("/api/webhooks/razorpay") && !/secret_key|webhook_secret|abc123/.test(r.text), "an admin sees the setup as yes or no, without any key or secret");
+me = { id: student, role: "student" };
+const isTest = (o) => parse(sql(`SELECT to_json(is_test) FROM payments WHERE provider_order_id = '${o}'`)).data;
+ok(isTest(o1) === true, "test payments are marked as test");
+
+// A browser that closed right after paying, with no webhook: opening the page settles it.
+sql("DELETE FROM rate_limits");
+process.env.RAZORPAY_ALLOW_LIVE = "true";
+const check = await route("app/api/payments/check/route.ts");
+const o3 = (await read(await order.POST(post("/api/payments/order", { planId: PLAN })))).body.orderId;
+ok(isTest(o3) === false, "with live keys and the switch on, a payment is real");
+rzp.payments.pay_3 = { id: "pay_3", order_id: o3, amount: 90000, currency: "INR", status: "captured" };
+sql(`UPDATE payments SET created_at = NOW() - interval '2 minutes' WHERE provider_order_id = '${o3}'`);
+const before3 = sub()[0].ends_at;
+ok((await check.POST(post("/api/payments/check", {}, { origin: "https://evil.example" }))).status === 403, "the payment check refuses other websites");
+r = await read(await check.POST(post("/api/payments/check", {})));
+ok(r.body.recovered === 1 && Date.parse(sub()[0].ends_at) > Date.parse(before3), "a payment nobody reported is found when the student opens the page");
+ok((await read(await check.POST(post("/api/payments/check", {})))).body.recovered === 0, "and is only counted once");
+delete process.env.RAZORPAY_ALLOW_LIVE;
 process.env.RAZORPAY_KEY_ID = "rzp_test_abc123";
 
 // ---- upload -> worker -> protected playback, with a real FFmpeg encode

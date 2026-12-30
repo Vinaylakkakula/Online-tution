@@ -129,7 +129,9 @@ still ends on time, because the database checks the end date on every read.
 4. Admin > Pricing & discounts: open a plan, choose its course, switch on **Sell online**, publish.
 5. As a student, buy it with a Razorpay test card. Check: course active, invoice present, Admin > Subscriptions
    & payments shows it. Then refund it in Razorpay and check that access ends.
-6. Going live charges real money: put in the `rzp_live_` keys **and** set `RAZORPAY_ALLOW_LIVE=true`.
+6. Going live charges real money. In Razorpay **Live Mode**, make live keys and a live webhook (test ones do not carry over), put
+   them in Vercel, set `RAZORPAY_ALLOW_LIVE=true` and redeploy. Admin > Subscriptions & payments > Settings shows what is
+   missing. Then make one small real payment, check it, and refund it.
 
 Refunds are made in Razorpay and appear in the LMS by themselves. Automatic card charging (Razorpay
 Subscriptions / e-mandates) is not used: students get reminders and pay each renewal.

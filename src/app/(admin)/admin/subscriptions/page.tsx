@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Download, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, Btn, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Panel, Stat, Table, Td, inputCls } from "@/components/portal/ui";
+import { PaymentSetup, loadPaymentSetup, paymentMode } from "@/components/billing/payment-setup";
 import { must, useData } from "@/components/portal/use-data";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 
 type Person = { full_name: string; email: string | null };
 type Sub = { id: string; student_id: string; course_id: string; status: string; source: string; ends_at: string; profiles: Person | null; courses: { title: string } | null };
-type Pay = { id: string; amount: number; refunded_paise: number; status: string; created_at: string; transaction_id: string | null; provider_order_id: string | null; failure_reason: string | null; profiles: Person | null; courses: { title: string } | null };
+type Pay = { id: string; amount: number; refunded_paise: number; status: string; is_test: boolean; created_at: string; transaction_id: string | null; provider_order_id: string | null; failure_reason: string | null; profiles: Person | null; courses: { title: string } | null };
 type Audit = { id: number; action: string; reason: string | null; created_at: string; profiles: { full_name: string } | null };
 type Settings = { grace_days: number; max_streams: number; business_name: string; business_address: string; gstin: string; invoice_prefix: string };
 type Action = "grant" | "extend" | "suspend" | "resume" | "revoke";
@@ -46,6 +47,8 @@ export default function AdminSubscriptions() {
   const [saving, setSaving] = useState(false);
 
   const summary = useData(async () => must(await createClient().rpc("admin_billing_summary")) as Record<string, number>);
+  const setup = useData(loadPaymentSetup);
+  const mode = setup.data ? paymentMode(setup.data) : null;
   const people = useData(async () => {
     const s = createClient();
     const [students, courses] = await Promise.all([
@@ -67,7 +70,7 @@ export default function AdminSubscriptions() {
       return { subs: must(await r.range(page * PAGE, page * PAGE + PAGE)) as unknown as Sub[] };
     }
     if (tab === "payments") {
-      let r = s.from("payments").select("id,amount,refunded_paise,status,created_at,transaction_id,provider_order_id,failure_reason,profiles!inner(full_name,email),courses(title)").eq("provider", "razorpay").order("created_at", { ascending: false });
+      let r = s.from("payments").select("id,amount,refunded_paise,status,is_test,created_at,transaction_id,provider_order_id,failure_reason,profiles!inner(full_name,email),courses(title)").eq("provider", "razorpay").order("created_at", { ascending: false });
       if (q) r = r.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`, { referencedTable: "profiles" });
       if (["completed", "pending", "failed", "refunded"].includes(state)) r = r.eq("status", state);
       return { pays: must(await r.range(page * PAGE, page * PAGE + PAGE)) as unknown as Pay[] };
@@ -109,11 +112,17 @@ export default function AdminSubscriptions() {
     <div>
       <PageHeader title="Subscriptions & payments" description="Online payments are recorded automatically and cannot be edited. Fees paid by cash or transfer stay under Fees." actions={<Btn onClick={() => setForm({ action: "grant", student: "", course: "", days: 30, reason: "" })}><Plus className="h-4 w-4" /> Give access</Btn>} />
       {summary.error && <div className="mb-4"><ErrorNote message={summary.error} onRetry={summary.reload} /></div>}
+      {mode && (
+        <div role="status" className={cn("mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold", mode.tone === "live" ? "bg-moss-soft text-moss" : mode.tone === "test" ? "bg-gold-soft text-gold-ink" : "bg-red-50 text-red-700")}>
+          {mode.text}
+          <button type="button" onClick={() => go("settings")} className="min-h-9 underline underline-offset-2">Payment setup</button>
+        </div>
+      )}
       {s && (
         <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat label="Active" value={s.active} hint={`${s.ending_7d} ending within 7 days`} tone="teal" />
           <Stat label="Expired" value={s.expired} tone={s.expired ? "yellow" : "blue"} />
-          <Stat label="Online income, 30 days" value={formatCurrency(s.revenue_30d_paise / 100)} hint={`${formatCurrency(s.revenue_paise / 100)} in total, after refunds`} />
+          <Stat label="Online income, 30 days" value={formatCurrency(s.revenue_30d_paise / 100)} hint={`${formatCurrency(s.revenue_paise / 100)} in total, after refunds${s.test_paise ? `. Test payments not counted` : ""}`} />
           <Stat label="Payments not completed, 30 days" value={s.failed_30d} tone={s.failed_30d ? "red" : "blue"} />
         </div>
       )}
@@ -135,7 +144,7 @@ export default function AdminSubscriptions() {
           </select>
           <Btn type="submit" variant="secondary">Search</Btn>
           {tab === "payments" && !!d?.pays?.length && (
-            <Btn variant="ghost" className="sm:ml-auto" onClick={() => csv([["Date", "Student", "E-mail", "Course", "Amount", "Refunded", "Status", "Payment ID", "Order ID"], ...d.pays!.map((p) => [formatDateTime(p.created_at), p.profiles?.full_name ?? "", p.profiles?.email ?? "", p.courses?.title ?? "", Number(p.amount), p.refunded_paise / 100, p.status, p.transaction_id ?? "", p.provider_order_id ?? ""])])}>
+            <Btn variant="ghost" className="sm:ml-auto" onClick={() => csv([["Date", "Student", "E-mail", "Course", "Amount", "Refunded", "Status", "Payment ID", "Order ID", "Test"], ...d.pays!.map((p) => [formatDateTime(p.created_at), p.profiles?.full_name ?? "", p.profiles?.email ?? "", p.courses?.title ?? "", Number(p.amount), p.refunded_paise / 100, p.status, p.transaction_id ?? "", p.provider_order_id ?? "", p.is_test ? "test" : ""])])}>
               <Download className="h-4 w-4" /> Export this page
             </Btn>
           )}
@@ -177,7 +186,7 @@ export default function AdminSubscriptions() {
                   <Td><span className="font-semibold">{p.profiles?.full_name}</span><span className="block text-xs text-ink-soft">{p.profiles?.email}</span></Td>
                   <Td>{p.courses?.title}</Td>
                   <Td>{formatCurrency(Number(p.amount))}{p.refunded_paise > 0 && <span className="block text-xs text-ink-soft">{formatCurrency(p.refunded_paise / 100)} refunded</span>}</Td>
-                  <Td><Badge tone={p.status === "completed" ? "green" : p.status === "failed" ? "red" : p.status === "pending" ? "yellow" : "slate"}>{p.status === "completed" ? "paid" : p.status}</Badge>{p.failure_reason && <span className="mt-1 block text-xs text-ink-soft">{p.failure_reason}</span>}</Td>
+                  <Td><Badge tone={p.status === "completed" ? "green" : p.status === "failed" ? "red" : p.status === "pending" ? "yellow" : "slate"}>{p.status === "completed" ? "paid" : p.status}</Badge>{p.is_test && <span className="ml-1.5"><Badge tone="slate">test</Badge></span>}{p.failure_reason && <span className="mt-1 block text-xs text-ink-soft">{p.failure_reason}</span>}</Td>
                   <Td className="text-xs">{p.transaction_id ?? p.provider_order_id}</Td>
                 </tr>
               ))}
@@ -192,6 +201,7 @@ export default function AdminSubscriptions() {
             </Table>
           ) : <Empty title="No changes yet" />)}
 
+          {d.settings && <div className="mb-6"><PaymentSetup data={setup.data} error={setup.error} loading={setup.loading} reload={setup.reload} /></div>}
           {d.settings && <SettingsForm initial={d.settings} onSave={saveSettings} saving={saving} />}
 
           {!d.settings && (page > 0 || count > PAGE) && (

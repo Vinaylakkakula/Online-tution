@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -46,6 +46,21 @@ export default function StudentSubscriptions() {
   useEffect(() => {
     if (wanted && data) document.getElementById(`plan-${wanted}`)?.scrollIntoView({ block: "center" });
   }, [wanted, data]);
+
+  // A payment left unfinished, for example a closed browser: settle it now instead of leaving the student waiting.
+  const asked = useRef(false);
+  const waiting = data?.pays.some((p) => p.status === "pending" && now - Date.parse(p.created_at) < 3 * DAY);
+  useEffect(() => {
+    if (!waiting || asked.current) return;
+    asked.current = true;
+    fetch("/api/payments/check", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r: { recovered: number; expired: number } | null) => {
+        if (r?.recovered) toast.success("Your payment was found and your course is active.");
+        if (r?.recovered || r?.expired) void reload();
+      })
+      .catch(() => undefined);
+  }, [waiting, reload]);
 
   const groups = useMemo(() => {
     if (!data) return [];
