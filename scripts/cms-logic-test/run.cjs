@@ -122,6 +122,14 @@ ok(autoDropdowns(content)['/courses'].map((l) => l.label).join() === drop(nav, '
 const pages = require('path').resolve(__dirname, '../../src/app');
 ok(destinations(content)[0].options.every((o) => ['(public)', '(auth)', '(student)'].some((g) => require('fs').existsSync(`${pages}/${g}${o.value === '/' ? '' : o.value}/page.tsx`))), 'every page on the list exists');
 
+// Trust indicators
+const oldHome = structuredClone(STARTER_DOCS.homepage); delete oldHome.trust; oldHome.hero.trustIndicators = [{ icon: 'star', label: 'Mine' }];
+const moved = normaliseDocument('homepage', oldHome);
+ok(moved.trust.show && moved.trust.items.length === 1 && moved.trust.items[0].label === 'Mine', 'trust indicators already on the website move to their own place');
+const trustOff = sanitize(DOCUMENT_CONFIGS.homepage.fields, { ...moved, trust: { show: false, items: [{ icon: 'trophy', label: 'A', note: 'b', href: 'javascript:alert(1)' }] } });
+ok(trustOff.trust.show === false && trustOff.trust.items[0].icon === 'trophy' && trustOff.trust.items[0].note === 'b' && trustOff.trust.items[0].href === '', 'they can be switched off, and an unsafe link is dropped');
+ok(normaliseDocument('homepage', { ...oldHome, trust: { show: true, items: [] } }).trust.items.length === 0, 'an emptied list stays empty');
+
 // Hiding subjects
 const hidden = { showSubjects: false, subjects: [] };
 const menuOff = withDropdowns(nav, { ...content, ...hidden });

@@ -81,8 +81,9 @@ export type Homepage = {
     imageAlt: string;
     primaryCta: CmsLink;
     secondaryCta: CmsLink;
-    trustIndicators: { icon: string; label: string }[];
   };
+  /** The strip of short facts under the banner. */
+  trust: { show: boolean; items: { icon: string; label: string; note?: string; href?: string }[] };
   stats: { value: string; label: string; note: string }[];
   classes: { level: string; tagline: string }[];
   whyChoose: IconCard[];

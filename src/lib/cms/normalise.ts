@@ -28,7 +28,13 @@ function normaliseHomeSections(sections: HomeSection[]): HomeSection[] {
 }
 
 export function normaliseDocument<K extends DocumentKey>(key: K, data: unknown): DocumentMap[K] {
-  const doc = structuredClone(fillMissing(data, STARTER_DOCS[key]));
+  let source = data;
+  if (key === "homepage" && data && typeof data === "object" && !("trust" in data)) {
+    // Trust indicators used to be part of the hero text.
+    const old = (data as { hero?: { trustIndicators?: unknown } }).hero?.trustIndicators;
+    if (Array.isArray(old)) source = { ...data, trust: { show: true, items: old } };
+  }
+  const doc = structuredClone(fillMissing(source, STARTER_DOCS[key]));
   if (key === "homepage") {
     const home = doc as DocumentMap["homepage"];
     home.sections = normaliseHomeSections(home.sections);

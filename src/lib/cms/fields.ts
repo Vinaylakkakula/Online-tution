@@ -53,7 +53,8 @@ export const ICON_OPTIONS: Option[] = [
   "book", "calculator", "flask", "atom", "beaker", "leaf", "globe", "pen", "lightbulb", "target",
   "users", "shield", "video", "file", "check", "calendar", "graduation", "star", "heart", "rocket",
   "puzzle", "clock", "message", "award", "sparkles", "brain", "palette", "music", "laptop",
-].map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }));
+  "verified", "trophy", "thumbs-up", "support", "phone", "lock", "rupee", "home",
+].map((v) => ({ value: v, label: (v.charAt(0).toUpperCase() + v.slice(1)).replace("-", " ") }));
 
 export const COLOUR_OPTIONS: Option[] = ["blue", "teal", "purple", "yellow", "green", "pink", "orange", "sky"].map(
   (v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) })
@@ -160,16 +161,27 @@ export const DOCUMENT_CONFIGS: Record<string, DocumentEditorConfig> = {
           { type: "text", name: "imageAlt", label: "Image description", maxLength: 140 },
           { type: "link", name: "primaryCta", label: "Primary button", required: true, half: true },
           { type: "link", name: "secondaryCta", label: "Secondary button", half: true },
+        ],
+      },
+      {
+        type: "group",
+        name: "trust",
+        label: "Trust indicators (the strip under the banner)",
+        help: "Short facts that help parents trust you. Only add what is true and what you can show if asked.",
+        fields: [
+          { type: "toggle", name: "show", label: "Show trust indicators on the homepage" },
           {
             type: "list",
-            name: "trustIndicators",
-            label: "Trust indicators",
+            name: "items",
+            label: "Indicators",
             itemTitle: "label",
-            maxItems: 4,
+            maxItems: 8,
             addLabel: "Add indicator",
             fields: [
               { type: "select", name: "icon", label: "Icon", options: ICON_OPTIONS, half: true },
-              { type: "text", name: "label", label: "Text", required: true, maxLength: 60, half: true },
+              { type: "text", name: "label", label: "Text", required: true, maxLength: 60, half: true, placeholder: "e.g. Live online classes" },
+              { type: "text", name: "note", label: "Small line below (optional)", maxLength: 80, half: true },
+              { type: "url", pick: true, name: "href", label: "Opens when clicked (optional)", half: true },
             ],
           },
         ],

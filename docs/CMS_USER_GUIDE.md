@@ -34,6 +34,10 @@ teaching methodology, enrollment call to action. At the bottom, **Homepage secti
 you reorder sections with the arrows, switch them on/off and choose a background colour.
 *Statistics are hidden until you add real numbers – please add only verifiable figures.*
 
+**Trust indicators** – the strip of short facts under the homepage banner. Up to 8, each with an icon, a text, an optional
+small line and an optional link. Use the arrows to reorder, or switch the whole strip off. Only add facts you can prove.
+They belong to the Homepage, so publishing them also publishes other unpublished Homepage changes.
+
 **Navigation** – menu items, their order, destination, on/off, "show on mobile", and
 optional dropdown links; plus the Sign in and Student Registration buttons.
 

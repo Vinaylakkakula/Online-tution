@@ -15,8 +15,11 @@ import { PreviewPanel, StatusLine, VersionHistory, useUnsavedWarning } from "./e
 type Obj = Record<string, unknown>;
 const STRUCTURAL = ["website_settings", "navigation", "footer", "seo"];
 
-export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
-  const cfg = DOCUMENT_CONFIGS[docKey];
+/** `part` opens one group of a page on its own. It is still saved and published with the rest of that page. */
+export function DocumentEditor({ docKey, part }: { docKey: DocumentKey; part?: { field: string; title: string; description: string } }) {
+  const page = DOCUMENT_CONFIGS[docKey];
+  const cfg = part ? { ...page, title: part.title, description: part.description } : page;
+  const shown = part ? page.fields.filter((f) => f.name === part.field) : page.fields;
   const [state, setState] = useState<DocumentState | null>(null);
   const [value, setValue] = useState<Obj>({});
   const [saved, setSaved] = useState<string>("");
@@ -86,7 +89,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
     }
     const ok = await confirm({
       title: `Publish ${cfg.title}?`,
-      message: "Your changes will appear on the public website straight away. The current published version is kept in the version history.",
+      message: (part ? `This also publishes any other unpublished changes on the ${page.title} page. ` : "") + "Your changes will appear on the public website straight away. The current published version is kept in the version history.",
       confirmLabel: "Publish now",
     });
     if (!ok) return;
@@ -120,7 +123,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
   }
 
   async function discard() {
-    const ok = await confirm({ title: "Discard draft?", message: "Unpublished changes will be removed and the editor will show the published version.", confirmLabel: "Discard draft", danger: true });
+    const ok = await confirm({ title: "Discard draft?", message: (part ? `This removes all unpublished changes of the ${page.title} page. ` : "") + "Unpublished changes will be removed and the editor will show the published version.", confirmLabel: "Discard draft", danger: true });
     if (!ok) return;
     setBusy("discard");
     const r = await discardDraft("document", docKey);
@@ -149,7 +152,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
                 <Undo2 className="h-4 w-4" /> Discard draft
               </Btn>
             )}
-            {state.published && !STRUCTURAL.includes(docKey) && (
+            {state.published && !part && !STRUCTURAL.includes(docKey) && (
               <Btn variant="ghost" size="sm" onClick={unpublish} loading={busy === "unpublish"}>
                 <EyeOff className="h-4 w-4" /> Unpublish
               </Btn>
@@ -179,7 +182,7 @@ export function DocumentEditor({ docKey }: { docKey: DocumentKey }) {
       )}
 
       <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm sm:p-6">
-        <FieldGrid fields={cfg.fields} value={value} onChange={setValue} sources={sources} />
+        <FieldGrid fields={shown} value={value} onChange={setValue} sources={sources} />
       </div>
 
       <PreviewPanel path={cfg.previewPath} open={preview} onClose={() => setPreview(false)} nonce={previewNonce} />

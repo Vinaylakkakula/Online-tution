@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getCollection, getDocument, getHeroBanners, getVisibleSubjects } from "@/lib/cms/queries";
@@ -20,21 +21,33 @@ function pick<T extends { id: string }>(rows: T[], ids: string[], fallback: (r: 
   return rows.filter(fallback).slice(0, limit);
 }
 
-/** Short facts under the hero, edited in Homepage > Trust indicators. */
-function HeroFacts({ items }: { items: Homepage["hero"]["trustIndicators"] }) {
-  if (!items.length) return null;
+/** Short facts under the hero, edited in Website management > Trust indicators. */
+function HeroFacts({ show, items }: Homepage["trust"]) {
+  if (!show || !items.length) return null;
   return (
     <div className="bg-espresso">
       <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-4 py-5 sm:px-6 lg:px-8">
         {items.map((t, i) => (
-          <li key={i} className="flex items-center gap-2.5 text-sm font-medium text-sand">
-            <CmsIcon name={t.icon} className="h-[18px] w-[18px] text-gold" />
-            {t.label}
+          <li key={i}>
+            <Fact href={t.href}>
+              <CmsIcon name={t.icon} className="h-[18px] w-[18px] shrink-0 text-gold" />
+              <span>
+                {t.label}
+                {t.note && <span className="block text-xs font-normal opacity-80">{t.note}</span>}
+              </span>
+            </Fact>
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+function Fact({ href, children }: { href?: string; children: ReactNode }) {
+  const look = "flex items-center gap-2.5 text-sm font-medium text-sand";
+  if (!href) return <span className={look}>{children}</span>;
+  if (href.startsWith("/")) return <Link href={href} className={cn(look, "hover:text-gold")}>{children}</Link>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={cn(look, "hover:text-gold")}>{children}</a>;
 }
 
 export default async function HomePage() {
@@ -74,7 +87,7 @@ export default async function HomePage() {
         return (
           <div key="hero">
             <Hero banners={banners} slideshow={home.slideshow} />
-            <HeroFacts items={home.hero.trustIndicators} />
+            <HeroFacts {...home.trust} />
           </div>
         );
       case "stats":

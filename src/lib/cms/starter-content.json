@@ -485,8 +485,11 @@
         "secondaryCta": {
           "href": "/courses",
           "label": "Explore courses"
-        },
-        "trustIndicators": [
+        }
+      },
+      "trust": {
+        "show": true,
+        "items": [
           {
             "icon": "graduation",
             "label": "Classes 6 to 10"

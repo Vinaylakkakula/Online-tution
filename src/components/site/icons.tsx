@@ -1,7 +1,8 @@
 import {
   Atom, Award, BookOpen, Brain, Calculator, Calendar, CheckCircle2, Clock, FileText, FlaskConical, Globe,
   GraduationCap, Heart, Laptop, Leaf, Lightbulb, MessageCircle, Music, Palette, PenLine, Puzzle, Rocket,
-  ShieldCheck, Sparkles, Star, Target, TestTube, Users, Video, type LucideIcon,
+  BadgeCheck, Headphones, Home, IndianRupee, Lock, Phone, ShieldCheck, Sparkles, Star, Target, TestTube, ThumbsUp, Trophy, Users, Video,
+  type LucideIcon,
 } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -10,6 +11,7 @@ const ICONS: Record<string, LucideIcon> = {
   video: Video, file: FileText, check: CheckCircle2, calendar: Calendar, graduation: GraduationCap,
   star: Star, heart: Heart, rocket: Rocket, puzzle: Puzzle, clock: Clock, message: MessageCircle,
   award: Award, sparkles: Sparkles, brain: Brain, palette: Palette, music: Music, laptop: Laptop,
+  verified: BadgeCheck, trophy: Trophy, "thumbs-up": ThumbsUp, support: Headphones, phone: Phone, lock: Lock, rupee: IndianRupee, home: Home,
 };
 
 export function CmsIcon({ name, className }: { name?: string | null; className?: string }) {
