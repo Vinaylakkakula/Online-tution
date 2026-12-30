@@ -45,7 +45,7 @@ const client = (user) => ({
       if (st.op === "insert") return parse(sql(`INSERT INTO ${table} (${Object.keys(st.row)}) VALUES (${Object.values(st.row).map(lit)})`, user));
       if (st.op === "update") return parse(sql(`UPDATE ${table} SET ${Object.entries(st.row).map(([k, v]) => `${k} = ${lit(v)}`)}${w()}`, user));
       if (st.op === "delete") return parse(sql(`DELETE FROM ${table}${w()}`, user));
-      return parse(sql(`SELECT COALESCE(json_agg(t), '[]') FROM (SELECT ${st.cols} FROM ${table}${w()}) t`, user));
+      return parse(sql(`SELECT COALESCE(jsonb_agg(t), '[]') FROM (SELECT ${st.cols} FROM ${table}${w()}) t`, user));
     };
     const q = {
       select: (c) => ((st.cols = c), q), insert: (row) => ((st.op = "insert"), (st.row = row), q), update: (row) => ((st.op = "update"), (st.row = row), q), delete: () => ((st.op = "delete"), q),
