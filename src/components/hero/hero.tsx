@@ -28,6 +28,19 @@ function useMedia(query: string): boolean | null {
 
 const saveData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection?.saveData) || /2g/.test((navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType ?? "");
 
+/** Downloads a banner's still picture ahead of time. Resolves when it can be shown, or cannot be loaded. */
+const pictures = new Map<string, Promise<void>>();
+function pictureReady(src: string) {
+  let ready = pictures.get(src);
+  if (!ready) {
+    const img = new Image();
+    img.src = src;
+    ready = img.decode().catch(() => void pictures.delete(src));
+    pictures.set(src, ready);
+  }
+  return ready;
+}
+
 type VideoState = "loading" | "playing" | "blocked" | "failed";
 
 function HeroVideo({ banner, mobile, playing, onState }: { banner: HeroBanner; mobile: boolean; playing: boolean; onState: (s: VideoState) => void }) {
@@ -138,7 +151,7 @@ function Background({ banner, mobile, phoneQuery, reduced, playing, onVideoState
         </picture>
       )}
       {wantVideo && video !== "failed" && (
-        <div className="hero-fill" data-visible={video === "playing" || banner.playback.showControls || !banner.playback.autoplay} data-fade="">
+        <div className="hero-fill" data-visible={video === "playing" || banner.playback.showControls} data-fade="">
           <HeroVideo banner={banner} mobile={mobile} playing={playing} onState={report} />
         </div>
       )}
@@ -216,11 +229,33 @@ export function Hero({ banners: saved, slideshow, device }: { banners: HeroBanne
     [count]
   );
 
+  // The pictures of the slides on both sides are fetched while this one shows, so a change never lands on an empty slide.
+  const pictureOf = useCallback(
+    (i: number) => {
+      const b = banners[(i + count) % count];
+      return b && b.background_type !== "gradient" && mobile !== null ? heroSources(b, mobile).image : null;
+    },
+    [banners, count, mobile]
+  );
+  useEffect(() => {
+    if (count < 2 || mobile === null) return;
+    for (const src of [pictureOf(index + 1), pictureOf(index - 1)]) if (src) void pictureReady(src);
+  }, [index, count, mobile, pictureOf]);
+
   useEffect(() => {
     if (count < 2 || paused || reduced) return;
-    const t = setTimeout(() => go(index + 1), Math.max(3, slideshow.intervalSeconds) * 1000);
-    return () => clearTimeout(t);
-  }, [index, count, paused, reduced, go, slideshow.intervalSeconds]);
+    let live = true;
+    const t = setTimeout(async () => {
+      const src = pictureOf(index + 1);
+      // On a slow connection this slide stays a little longer instead of changing to nothing.
+      if (src) await Promise.race([pictureReady(src), new Promise((r) => setTimeout(r, 15000))]);
+      if (live) go(index + 1);
+    }, Math.max(3, slideshow.intervalSeconds) * 1000);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [index, count, paused, reduced, go, slideshow.intervalSeconds, pictureOf]);
 
   if (!current) return null;
   const { layout: l, overlay: o } = current;
