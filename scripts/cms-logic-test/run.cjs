@@ -149,12 +149,12 @@ ok(site.registerPopup === true && normaliseDocument('website_settings', { ...sit
 
 // Notes & materials folders
 const mat = require('./.build/materials.js');
-const [book, , , papers] = mat.MATERIAL_FOLDERS;
+const [book, papers] = ['chapter', 'year'].map((list_by) => ({ list_by }));
 const mk = (chapter_title, title = chapter_title) => ({ chapter_title, title, created_at: '2027-01-01' });
 const names = (rows, f) => mat.sortRows(rows, f).map(mat.rowName);
 ok(names([mk('Chapter 10'), mk('ch-2-x'), mk('Appendix'), mk('అధ్యాయం 1')], book).join() === 'అధ్యాయం 1,ch-2-x,Chapter 10,Appendix', 'chapters follow their number, in any language');
 ok(names([mk(null, '2021 - Annual Exam'), mk(null, '2025 - Annual Exam'), mk(null, 'Set 9 2024')], papers).join() === '2025 - Annual Exam,Set 9 2024,2021 - Annual Exam', 'exam papers start with the newest year');
-ok(mat.folderOf('Notes').name === 'Class Notes' && mat.folderOf('DPP').name === 'Study Material' && mat.folderOf(null).name === 'Class Notes' && mat.folderOf('Model Papers').key === 'model-papers', 'files from before the folders still have a place');
+ok(mat.FOLDER_ICONS.every((i) => require('fs').readFileSync(require('path').join(__dirname, '../../src/components/site/icons.tsx'), 'utf8').includes(`${i}:`)), 'every folder picture exists');
 ok(mat.folderCount([mk('Ch 1', 'a'), mk('ch 1', 'b'), mk('Ch 2')], book) === '2 chapters' && mat.folderCount([mk('x')], papers) === '1 paper' && mat.folderCount([], book) === 'No files yet', 'a folder counts chapters, not files');
 const subj = [{ id: 'a', class_levels: ['Class 8'], status: 'published' }, { id: 'b', class_levels: ['Class 9'], status: 'published' }, { id: 'c', class_levels: ['Class 9'], status: 'published' }, { id: 'd', class_levels: [], status: 'draft' }];
 ok(mat.subjectsToShow(subj, ['Class 8'], new Set(['c'])).map((s) => s.id).join() === 'a,c', "students see their class's subjects and any other with files");

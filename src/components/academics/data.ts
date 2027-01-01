@@ -3,6 +3,7 @@
 import { DOCUMENT_IMAGE_SIDE, shrinkImage } from "@/lib/media/shrink-image";
 import { createClient } from "@/lib/supabase/client";
 import { must } from "@/components/portal/use-data";
+import type { MaterialFolder } from "@/lib/materials";
 
 export type Batch = {
   id: string;
@@ -42,6 +43,11 @@ export async function fetchBatchStudents(batchId: string): Promise<Person[]> {
 export async function fetchSubjectsOptions(): Promise<Option[]> {
   const rows = must(await createClient().from("subjects").select("id,title").neq("status", "archived").order("sort_order")) as { id: string; title: string }[];
   return rows.map((r) => ({ value: r.id, label: r.title }));
+}
+
+/** Folders of Notes & materials, in the order the admin chose. */
+export async function fetchFolders(): Promise<MaterialFolder[]> {
+  return must(await createClient().from("material_folders").select("id,name,about,list_by,icon,sort_order").order("sort_order").order("name")) as MaterialFolder[];
 }
 
 export async function fetchCoursesOptions(): Promise<Option[]> {

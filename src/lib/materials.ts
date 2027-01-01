@@ -1,22 +1,15 @@
-/** The five folders every subject has in Notes & materials, in the order students see them. */
-export const MATERIAL_FOLDERS = [
-  { key: "textbook", name: "Textbook", about: "Chapter-wise textbook", by: "chapter", unit: ["chapter", "chapters"] },
-  { key: "class-notes", name: "Class Notes", about: "Chapter-wise notes and slides", by: "chapter", unit: ["chapter", "chapters"] },
-  { key: "study-material", name: "Study Material", about: "Formula sheets, practice papers and worksheets", by: "chapter", unit: ["chapter", "chapters"] },
-  { key: "previous-papers", name: "Previous Exam Papers", about: "Question papers from earlier years", by: "year", unit: ["paper", "papers"] },
-  { key: "model-papers", name: "Model Papers", about: "Practice sets for the exam", by: "set", unit: ["set", "sets"] },
-] as const;
-export type MaterialFolder = (typeof MATERIAL_FOLDERS)[number];
-export const MATERIAL_CATEGORIES = MATERIAL_FOLDERS.map((f) => f.name);
+/** A folder of Notes & materials. Administrators manage them; every subject has the same ones. */
+export type MaterialFolder = { id: string; name: string; about: string | null; list_by: "chapter" | "year" | "set"; icon: string; sort_order: number };
 
-/** What the first column and the upload form call one row of a folder. */
-export const ROW_LABEL = { chapter: "Chapter name", year: "Year / Exam", set: "Set" } as const;
+/** What one row of a folder is called on the student's list and in the upload form. */
+export const LIST_BY = {
+  chapter: { choice: "Chapters (1, 2, 3...)", label: "Chapter name", example: "e.g. Chapter 1 - Real Numbers", unit: ["chapter", "chapters"] },
+  year: { choice: "Exam papers by year (newest first)", label: "Year / Exam", example: "e.g. 2025 - Annual Exam", unit: ["paper", "papers"] },
+  set: { choice: "Sets or other files", label: "Name", example: "e.g. Set 1", unit: ["file", "files"] },
+} as const;
 
-/** Files shared before the folders existed still find their place. */
-export function folderOf(category: string | null | undefined): MaterialFolder {
-  const byName = MATERIAL_FOLDERS.find((f) => f.name === category);
-  return byName ?? MATERIAL_FOLDERS[!category || category === "Notes" || category === "Slides" ? 1 : 2];
-}
+/** Pictures to choose from, by the names in components/site/icons.tsx. */
+export const FOLDER_ICONS = ["book", "pen", "file", "check", "award", "calculator", "lightbulb", "target", "star", "graduation", "flask", "globe", "brain", "video"];
 
 type Named = { title: string; chapter_title: string | null; created_at: string };
 export const rowName = (m: Named) => m.chapter_title?.trim() || m.title;
@@ -25,7 +18,7 @@ export const rowName = (m: Named) => m.chapter_title?.trim() || m.title;
 export function sortRows<T extends Named>(rows: T[], folder: MaterialFolder): T[] {
   const number = (m: T, re: RegExp) => Number(re.exec(rowName(m))?.[0] ?? NaN);
   const text = new Intl.Collator("en-IN", { numeric: true });
-  const year = folder.by === "year";
+  const year = folder.list_by === "year";
   const key = (m: T) => {
     const n = number(m, year ? /(?:19|20)\d{2}/ : /\d+/);
     return Number.isNaN(n) ? Infinity : year ? -n : n;
@@ -38,8 +31,8 @@ export function sortRows<T extends Named>(rows: T[], folder: MaterialFolder): T[
 
 /** "14 chapters". Two files of one chapter count once. */
 export function folderCount(rows: Named[], folder: MaterialFolder): string {
-  const n = folder.by === "chapter" ? new Set(rows.map((m) => rowName(m).toLowerCase())).size : rows.length;
-  return n ? `${n} ${folder.unit[n === 1 ? 0 : 1]}` : "No files yet";
+  const n = folder.list_by === "chapter" ? new Set(rows.map((m) => rowName(m).toLowerCase())).size : rows.length;
+  return n ? `${n} ${LIST_BY[folder.list_by].unit[n === 1 ? 0 : 1]}` : "No files yet";
 }
 
 /** Files a browser shows itself. Others, such as Word, can only be downloaded. */

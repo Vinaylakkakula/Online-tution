@@ -7,10 +7,10 @@ import { Bookmark, ChevronRight, Download, ExternalLink, Eye, GraduationCap, Hom
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { MATERIAL_FOLDERS, OTHER_SUBJECT, ROW_LABEL, canView, folderCount, folderOf, rowName, sortRows, subjectsToShow, type MaterialFolder } from "@/lib/materials";
+import { LIST_BY, OTHER_SUBJECT, canView, folderCount, rowName, sortRows, subjectsToShow, type MaterialFolder } from "@/lib/materials";
 import { Btn, Empty, ErrorNote, Loading, inputCls } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
-import { downloadLearningFile, openLearningFile } from "@/components/academics/data";
+import { downloadLearningFile, fetchFolders, openLearningFile } from "@/components/academics/data";
 import { loadStudentBase } from "../shared";
 import { BookArt, FolderArt, SubjectMark } from "./art";
 
@@ -38,7 +38,7 @@ const pill = "inline-flex items-center justify-center gap-1.5 rounded-full bg-su
 async function load() {
   const base = await loadStudentBase();
   const s = createClient();
-  const [materials, bookmarks, subjects] = await Promise.all([
+  const [materials, bookmarks, subjects, folders] = await Promise.all([
     s
       .from("study_materials")
       .select("id,title,description,subject_id,batch_id,chapter_title,material_category,storage_path,external_url,file_type,file_size_bytes,created_at")
@@ -46,6 +46,7 @@ async function load() {
       .then((r) => must(r) as Material[]),
     s.from("student_bookmarks").select("id,material_id").eq("student_id", base.me).eq("item_type", "material").then((r) => must(r) as { id: string; material_id: string | null }[]),
     s.from("subjects").select("id,title,slug,icon,colour,class_levels,status").order("sort_order").then((r) => must(r) as Subject[]),
+    fetchFolders(),
   ]);
   const classes = Array.from(new Set(base.enrollments.map(base.classFor).filter((c): c is string => !!c)));
   const known = new Set(subjects.map((x) => x.id));
@@ -53,7 +54,7 @@ async function load() {
     ...subjectsToShow(subjects, classes, new Set(materials.map((m) => m.subject_id))).map((x) => ({ slug: x.slug || x.id, title: x.title, icon: x.icon, colour: x.colour, files: materials.filter((m) => m.subject_id === x.id) })),
     { slug: OTHER_SUBJECT, title: "Other Resources", icon: "file", colour: "orange", files: materials.filter((m) => !m.subject_id || !known.has(m.subject_id)) },
   ];
-  return { ...base, classes, cards, bookmarks };
+  return { ...base, classes, cards, bookmarks, folders };
 }
 
 /** Subject, then folder, then the list of chapters. The address holds the place, so Back and shared links work. */
@@ -66,7 +67,7 @@ function Materials() {
   if (!data) return loading ? <Loading /> : null;
 
   const subject = data.cards.find((c) => c.slug === params?.get("subject"));
-  const folder = subject && MATERIAL_FOLDERS.find((f) => f.key === params?.get("folder"));
+  const folder = subject && data.folders.find((f) => f.id === params?.get("folder"));
   const classLabel = data.classes.length === 1 ? data.classes[0] : "My classes";
 
   async function toggleBookmark(m: Material) {
@@ -93,14 +94,14 @@ function Materials() {
       <div>
         <Crumbs items={[[classLabel, href()], [subject.title, href(subject.slug)], [folder.name]]} />
         <header className="mb-5 flex items-center gap-4">
-          <FolderArt folder={folder.key} className="w-16 shrink-0 sm:w-20" />
+          <FolderArt icon={folder.icon} className="w-16 shrink-0 sm:w-20" />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">{folder.name}</h1>
-            <p className="mt-0.5 text-sm text-ink-soft">{folder.about}</p>
+            {folder.about && <p className="mt-0.5 text-sm text-ink-soft">{folder.about}</p>}
           </div>
           <BookArt className="hidden h-20 sm:block" />
         </header>
-        <FileList files={sortRows(subject.files.filter((m) => folderOf(m.material_category) === folder), folder)} folder={folder} {...list} />
+        <FileList files={sortRows(subject.files.filter((m) => m.material_category === folder.name), folder)} folder={folder} {...list} />
       </div>
     );
 
@@ -117,12 +118,12 @@ function Materials() {
           <BookArt className="hidden h-24 sm:block" />
         </header>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-          {MATERIAL_FOLDERS.map((f) => {
-            const files = subject.files.filter((m) => folderOf(m.material_category) === f);
+          {data.folders.map((f) => {
+            const files = subject.files.filter((m) => m.material_category === f.name);
             return (
-              <li key={f.key}>
-                <Link href={href(subject.slug, f.key)} className={cn(card, "px-3 py-5", !files.length && "opacity-70")}>
-                  <FolderArt folder={f.key} className="w-20" />
+              <li key={f.id}>
+                <Link href={href(subject.slug, f.id)} className={cn(card, "px-3 py-5", !files.length && "opacity-70")}>
+                  <FolderArt icon={f.icon} className="w-20" />
                   <span className="font-semibold leading-tight text-ink">{f.name}</span>
                   <span className="text-xs text-ink-soft">{folderCount(files, f)}</span>
                 </Link>
@@ -134,7 +135,7 @@ function Materials() {
     );
 
   const q = search.trim().toLowerCase();
-  const found = q ? data.cards.flatMap((c) => c.files.filter((m) => `${m.title} ${m.chapter_title ?? ""} ${m.description ?? ""} ${c.title}`.toLowerCase().includes(q)).map((m) => ({ ...m, place: `${c.title} · ${folderOf(m.material_category).name}` }))) : [];
+  const found = q ? data.cards.flatMap((c) => c.files.filter((m) => `${m.title} ${m.chapter_title ?? ""} ${m.description ?? ""} ${c.title}`.toLowerCase().includes(q)).map((m) => ({ ...m, place: `${c.title} · ${m.material_category}` }))) : [];
   return (
     <div>
       <header className="mb-6 text-center">
@@ -205,7 +206,7 @@ function FileList({ files, folder, saved, onBookmark, batchName, empty }: { file
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
       <div className="hidden grid-cols-[3rem_1fr_4rem_17rem] gap-3 border-b border-slate-200 bg-accent-soft px-4 py-3 text-sm font-semibold text-ink md:grid" aria-hidden="true">
         <span>#</span>
-        <span>{folder ? ROW_LABEL[folder.by] : "Name"}</span>
+        <span>{folder ? LIST_BY[folder.list_by].label : "Name"}</span>
         <span>File</span>
       </div>
       <ol className="divide-y divide-slate-100">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FileText, FolderPlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/utils";
@@ -11,8 +11,11 @@ import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
 import { openFile } from "./assignments-manager";
 import { DOCUMENT_IMAGE_SIDE, shrinkImage } from "@/lib/media/shrink-image";
-import { MATERIAL_CATEGORIES, ROW_LABEL, folderOf, rowName } from "@/lib/materials";
-import { currentUserId, fetchBatches, fetchSubjectsOptions, removeLearningFile, uploadLearningFile } from "./data";
+import { isAdminRole } from "@/lib/auth/roles";
+import { LIST_BY, rowName } from "@/lib/materials";
+import { useAuth } from "@/context/auth-context";
+import { FolderManager } from "./folder-manager";
+import { currentUserId, fetchBatches, fetchFolders, fetchSubjectsOptions, removeLearningFile, uploadLearningFile } from "./data";
 
 type Material = {
   id: string;
@@ -44,6 +47,9 @@ type Form = { old?: Material; batch_id: string; subject_id: string; folder: stri
 export function MaterialsManager() {
   const batches = useData(() => fetchBatches(), []);
   const subjects = useData(fetchSubjectsOptions, []);
+  const folders = useData(fetchFolders, []);
+  const isAdmin = isAdminRole(useAuth().role);
+  const [managing, setManaging] = useState(false);
   const [batchId, setBatchId] = useState("");
   const [catFilter, setCatFilter] = useState("All");
   const [search, setSearch] = useState("");
@@ -60,6 +66,19 @@ export function MaterialsManager() {
   const [saving, setSaving] = useState(false);
   const { confirm, dialog } = useConfirm();
 
+  const names = (folders.data ?? []).map((f) => f.name);
+  const listBy = LIST_BY[folders.data?.find((f) => f.name === form?.folder)?.list_by ?? "chapter"];
+
+  async function foldersChanged(added?: string, renamed?: [string, string]) {
+    await folders.reload();
+    if (added) setForm((f) => f && { ...f, folder: added });
+    if (renamed) {
+      setForm((f) => f && { ...f, folder: f.folder === renamed[0] ? renamed[1] : f.folder });
+      setCatFilter((c) => (c === renamed[0] ? renamed[1] : c));
+      await list.reload();
+    }
+  }
+
   function open(next: Form) {
     setFile(null);
     setForm(next);
@@ -74,7 +93,8 @@ export function MaterialsManager() {
     if (!form) return;
     const name = form.name.trim();
     const link = form.link.trim();
-    if (!form.batch_id || name.length < 2) return toast.error(`Choose a batch and fill in "${ROW_LABEL[folderOf(form.folder).by]}".`);
+    if (!form.batch_id || name.length < 2) return toast.error(`Choose a batch and fill in "${listBy.label}".`);
+    if (!names.includes(form.folder)) return toast.error("Choose a folder.");
     if (!file && !link && !form.old?.storage_path) return toast.error("Attach a file or add a link.");
     if (link && (!isSafeHref(link) || !link.startsWith("http"))) return toast.error("Links must start with https://");
     setSaving(true);
@@ -130,7 +150,7 @@ export function MaterialsManager() {
   const subjectName = (id: string | null) => subjects.data?.find((s) => s.value === id)?.label ?? "";
 
   const filtered = (list.data ?? []).filter((m) => {
-    if (catFilter !== "All" && folderOf(m.material_category).name !== catFilter) return false;
+    if (catFilter !== "All" && m.material_category !== catFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
@@ -142,6 +162,7 @@ export function MaterialsManager() {
     return true;
   });
 
+  if (folders.error) return <ErrorNote message={folders.error} onRetry={folders.reload} />;
   if (batches.error) return <ErrorNote message={batches.error} onRetry={batches.reload} />;
   return (
     <div className="space-y-5">
@@ -154,16 +175,23 @@ export function MaterialsManager() {
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search notes, chapter..." className={inputCls + " pl-9 sm:w-64"} />
           </div>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <Btn variant="secondary" onClick={() => setManaging(true)} disabled={!folders.data}>
+              <FolderPlus className="h-4 w-4" /> Folders
+            </Btn>
+          )}
         <Btn
-          onClick={() => open({ batch_id: batchId, subject_id: "", folder: catFilter === "All" ? "Class Notes" : catFilter, name: "", description: "", link: "" })}
-          disabled={!batches.data?.length}
+          onClick={() => open({ batch_id: batchId, subject_id: "", folder: names.includes(catFilter) ? catFilter : (names[0] ?? ""), name: "", description: "", link: "" })}
+          disabled={!batches.data?.length || !names.length}
         >
           <Plus className="h-4 w-4" /> Add a file
         </Btn>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {["All", ...MATERIAL_CATEGORIES].map((cat) => (
+        {["All", ...names].map((cat) => (
           <button
             key={cat}
             type="button"
@@ -192,7 +220,7 @@ export function MaterialsManager() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge tone="blue">{folderOf(m.material_category).name}</Badge>
+                  <Badge tone="blue">{m.material_category}</Badge>
                   <Badge>{m.file_type.toUpperCase()}</Badge>
                 </div>
                 <p className="mt-1 font-semibold text-ink">{rowName(m)}</p>
@@ -214,7 +242,7 @@ export function MaterialsManager() {
                     <ExternalLink className="h-3.5 w-3.5" /> Open
                   </a>
                 ) : null}
-                <Btn size="sm" variant="ghost" aria-label={`Edit ${rowName(m)}`} onClick={() => open({ old: m, batch_id: m.batch_id ?? "", subject_id: m.subject_id ?? "", folder: folderOf(m.material_category).name, name: rowName(m), description: m.description ?? "", link: m.external_url ?? "" })}>
+                <Btn size="sm" variant="ghost" aria-label={`Edit ${rowName(m)}`} onClick={() => open({ old: m, batch_id: m.batch_id ?? "", subject_id: m.subject_id ?? "", folder: m.material_category ?? "", name: rowName(m), description: m.description ?? "", link: m.external_url ?? "" })}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Btn>
                 <Btn size="sm" variant="ghost" className="text-red-600" onClick={() => remove(m)} aria-label="Remove">
@@ -252,13 +280,20 @@ export function MaterialsManager() {
                 {(subjects.data ?? []).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </Field>
-            <Field label="Folder">
-              <select value={form.folder} onChange={(e) => setForm({ ...form, folder: e.target.value })} className={inputCls}>
-                {MATERIAL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label={ROW_LABEL[folderOf(form.folder).by]} help="Start with the number or year to keep the list in order.">
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder={{ chapter: "e.g. Chapter 1 - Real Numbers", year: "e.g. 2025 - Annual Exam", set: "e.g. Set 1" }[folderOf(form.folder).by]} />
+            <div>
+              <Field label="Folder">
+                <select value={form.folder} onChange={(e) => setForm({ ...form, folder: e.target.value })} className={inputCls}>
+                  {names.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </Field>
+              {isAdmin && (
+                <button type="button" onClick={() => setManaging(true)} className="mt-1.5 inline-flex items-center gap-1.5 rounded text-sm font-semibold text-accent hover:underline">
+                  <FolderPlus className="h-4 w-4" aria-hidden="true" /> Add or edit folders
+                </button>
+              )}
+            </div>
+            <Field label={listBy.label} help="Start with the number or year to keep the list in order.">
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder={listBy.example} />
             </Field>
             <Field label="Description (optional)" className="sm:col-span-2">
               <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
@@ -272,6 +307,7 @@ export function MaterialsManager() {
           </div>
         )}
       </Modal>
+      {managing && folders.data && <FolderManager folders={folders.data} onClose={() => setManaging(false)} onChange={foldersChanged} />}
     </div>
   );
 }

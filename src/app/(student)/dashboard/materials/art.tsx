@@ -1,12 +1,8 @@
-import { Award, BookOpen, ClipboardCheck, FileText, FolderOpen, type LucideIcon } from "lucide-react";
 import { CmsIcon, toneFor } from "@/components/site/icons";
 import { cn } from "@/lib/utils";
 
-const FOLDER_ICONS: Record<string, LucideIcon> = { textbook: BookOpen, "class-notes": FileText, "study-material": FolderOpen, "previous-papers": ClipboardCheck, "model-papers": Award };
-
-/** A gold folder with the folder's own sign on it. */
-export function FolderArt({ folder, className }: { folder: string; className?: string }) {
-  const Icon = FOLDER_ICONS[folder] ?? FileText;
+/** A gold folder with the picture the admin chose on it. */
+export function FolderArt({ icon, className }: { icon: string; className?: string }) {
   return (
     <span className={cn("relative block aspect-[6/5]", className)} aria-hidden="true">
       <svg viewBox="0 0 96 80" className="absolute inset-0 h-full w-full drop-shadow-sm">
@@ -14,7 +10,7 @@ export function FolderArt({ folder, className }: { folder: string; className?: s
         <path d="M4 29a7 7 0 0 1 7-7h74a7 7 0 0 1 7 7l-2 38a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z" fill="#f2bb45" />
         <path d="M11 22h74a7 7 0 0 1 7 7v2a7 7 0 0 0-7-6H11a7 7 0 0 0-7 6v-2a7 7 0 0 1 7-7z" fill="#fbd983" />
       </svg>
-      <Icon className="absolute left-1/2 top-[62%] h-[42%] w-[42%] -translate-x-1/2 -translate-y-1/2 text-[#5b3418]" strokeWidth={1.8} />
+      <CmsIcon name={icon} className="absolute left-1/2 top-[62%] h-[42%] w-[42%] -translate-x-1/2 -translate-y-1/2 text-[#5b3418]" />
     </span>
   );
 }
