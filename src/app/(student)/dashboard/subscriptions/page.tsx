@@ -14,8 +14,8 @@ import type { PricingPlan } from "@/lib/cms/types";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
-type Sub = { id: string; course_id: string; status: string; ends_at: string; auto_renew: boolean; courses: { title: string; slug: string } | null };
-type Pay = { id: string; amount: number; status: string; created_at: string; failure_reason: string | null; plan_snapshot: { name?: string } | null; courses: { title: string } | null; invoices: { id: string; invoice_number: string } | { id: string; invoice_number: string }[] | null };
+type Sub = { id: string; course_id: string; status: string; ends_at: string; auto_renew: boolean; courses: { title: string; slug: string } | null; pricing_plans: { name: string } | null };
+type Pay = { id: string; course_id: string | null; amount: number; status: string; created_at: string; failure_reason: string | null; plan_snapshot: { name?: string } | null; courses: { title: string } | null; invoices: { id: string; invoice_number: string } | { id: string; invoice_number: string }[] | null };
 
 const DAY = 864e5;
 const PAY_TONE: Record<string, "green" | "yellow" | "red" | "slate"> = { completed: "green", pending: "yellow", failed: "red", refunded: "slate" };
@@ -30,9 +30,9 @@ export default function StudentSubscriptions() {
     const me = await currentUserId();
     const s = createClient();
     const [subs, plans, pays, courses, mine] = await Promise.all([
-      s.from("subscriptions").select("id,course_id,status,ends_at,auto_renew,courses(title,slug)").eq("student_id", me).order("ends_at").then((r) => must(r) as unknown as Sub[]),
+      s.from("subscriptions").select("id,course_id,status,ends_at,auto_renew,courses(title,slug),pricing_plans(name)").eq("student_id", me).order("ends_at").then((r) => must(r) as unknown as Sub[]),
       s.from("pricing_plans").select("*").eq("status", "published").eq("is_purchasable", true).order("sort_order").then((r) => must(r) as PricingPlan[]),
-      s.from("payments").select("id,amount,status,created_at,failure_reason,plan_snapshot,courses(title),invoices(id,invoice_number)").eq("student_id", me).order("created_at", { ascending: false }).limit(50).then((r) => must(r) as unknown as Pay[]),
+      s.from("payments").select("id,course_id,amount,status,created_at,failure_reason,plan_snapshot,courses(title),invoices(id,invoice_number)").eq("student_id", me).order("created_at", { ascending: false }).limit(50).then((r) => must(r) as unknown as Pay[]),
       s.from("courses").select("id,title").eq("status", "published").order("sort_order").then((r) => must(r) as { id: string; title: string }[]),
       s.rpc("my_plan_ids").then((r) => must(r) as string[]),
     ]);
@@ -71,7 +71,7 @@ export default function StudentSubscriptions() {
     setBuying(plan.id);
     try {
       const r = await buyPlan(plan.id);
-      if (r === "active") toast.success("Payment confirmed. Your course is active.");
+      if (r === "active") toast.success(`Payment confirmed. You are enrolled in ${data?.courses.find((c) => c.id === plan.course_id)?.title ?? "your course"}, ${plan.name} plan.`);
       if (r === "processing") toast.message("Payment received. The bank is still confirming it, which can take a few minutes. You do not need to pay again.");
       if (r === "cancelled") toast.message("Payment cancelled. Nothing was charged.");
       await reload();
@@ -103,10 +103,15 @@ export default function StudentSubscriptions() {
               {data.subs.map((s) => {
                 const left = Math.ceil((Date.parse(s.ends_at) - now) / DAY);
                 const live = s.status === "active" && left > 0;
+                // The plan as it was when paid for; a plan given by the office has no payment.
+                const plan = data.pays.find((p) => p.course_id === s.course_id && p.status === "completed")?.plan_snapshot?.name ?? s.pricing_plans?.name;
                 return (
                   <li key={s.id} className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="font-display text-lg font-semibold text-ink">{s.courses?.title ?? "Course"}</p>
+                      <div>
+                        <p className="font-display text-lg font-semibold text-ink">{s.courses?.title ?? "Course"}</p>
+                        {plan && <p className="mt-0.5 text-sm font-semibold text-accent">Plan: {plan}</p>}
+                      </div>
                       <Badge tone={live ? (left <= 7 ? "yellow" : "green") : "red"}>{s.status === "suspended" ? "On hold" : s.status === "revoked" ? "Closed" : live ? "Active" : "Expired"}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-ink-soft">

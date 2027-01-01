@@ -25,15 +25,17 @@ export function CourseView({ id, only }: { id: string; /** Their single course: 
   const { data, error, loading, reload } = useData(async () => {
     const base = await loadStudentBase();
     const enrollment = base.enrollments.find((e) => e.course_id === id);
-    if (!enrollment) return { base, enrollment: null, course: null, endsAt: null, subjects: [] };
+    if (!enrollment) return { base, enrollment: null, course: null, endsAt: null, plan: null, subjects: [] };
     const s = createClient();
-    const [courses, subs] = await Promise.all([
+    const me = await currentUserId();
+    const [courses, subs, paid] = await Promise.all([
       s.from("courses").select("*").eq("id", id).then((r) => must(r) as Course[]),
-      s.from("subscriptions").select("ends_at").eq("student_id", await currentUserId()).eq("course_id", id).eq("status", "active").order("ends_at", { ascending: false }).limit(1).then((r) => must(r) as { ends_at: string }[]),
+      s.from("subscriptions").select("ends_at,pricing_plans(name)").eq("student_id", me).eq("course_id", id).eq("status", "active").order("ends_at", { ascending: false }).limit(1).then((r) => must(r) as unknown as { ends_at: string; pricing_plans: { name: string } | null }[]),
+      s.from("payments").select("plan_snapshot").eq("student_id", me).eq("course_id", id).eq("status", "completed").order("created_at", { ascending: false }).limit(1).then((r) => must(r) as { plan_snapshot: { name?: string } | null }[]),
     ]);
     const course = courses[0] ?? null;
     const subjects = course && course.show_subjects !== false ? (course.subject_ids ?? []).map((x) => base.subjectName(x)).filter((x): x is string => !!x) : [];
-    return { base, enrollment, course, endsAt: subs[0]?.ends_at ?? null, subjects };
+    return { base, enrollment, course, endsAt: subs[0]?.ends_at ?? null, plan: (subs[0] && (paid[0]?.plan_snapshot?.name ?? subs[0].pricing_plans?.name)) ?? null, subjects };
   }, [id]);
 
   const back = only ? null : (
@@ -43,7 +45,7 @@ export function CourseView({ id, only }: { id: string; /** Their single course: 
   );
   if (error) return <>{back}<ErrorNote message={error} onRetry={reload} /></>;
   if (loading || !data) return <>{back}<Loading /></>;
-  const { base, enrollment, course, endsAt, subjects } = data;
+  const { base, enrollment, course, endsAt, plan, subjects } = data;
   if (!enrollment) return <>{back}<Empty title="This is not one of your courses" text="Open one of the courses listed under My courses." /></>;
 
   const batch = base.batches.find((b) => b.id === enrollment.batch_id);
@@ -52,6 +54,7 @@ export function CourseView({ id, only }: { id: string; /** Their single course: 
     ["Class", base.classFor(enrollment) ?? "To be assigned"],
     ["Batch", batch?.name ?? "To be assigned"],
     ["Teacher", base.staffName(batch?.teacher_id ?? null) ?? "To be assigned"],
+    ["Plan", plan],
     ["Duration", course?.duration_label],
     ["Enrolled on", formatDate(enrollment.enrolled_at)],
     ["Access until", endsAt && formatDate(endsAt)],
