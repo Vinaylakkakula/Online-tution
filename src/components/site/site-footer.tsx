@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { Contact, Footer, WebsiteSettings } from "@/lib/cms/types";
-import { whatsappUrl } from "@/lib/phone";
+import { prettyPhone, whatsappUrl } from "@/lib/phone";
 import { Logo } from "./logo";
 import { SocialLinks } from "./social-links";
 
@@ -15,7 +15,7 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
             <Logo name={settings.siteName} logoUrl={footer.logoUrl || settings.logoUrl} logoAlt={settings.logoAlt} plate={settings.logoIsLight} light />
-            {footer.description && <p className="mt-4 max-w-sm text-sm leading-relaxed text-sand/80">{footer.description}</p>}
+            {footer.description && <p className="mt-4 max-w-sm text-sm leading-relaxed text-sand/80">{footer.description.replace(/^["“]([^]*)["”]$/, "$1")}</p>}
             {footer.showSocial && contact && <SocialLinks social={contact.social} className="mt-5" dark />}
           </div>
           <div className="grid gap-8 sm:grid-cols-2 md:col-span-5 md:grid-cols-2">
@@ -53,7 +53,7 @@ export function SiteFooter({ footer, settings, contact }: { footer: Footer; sett
                 {contact!.whatsapp && (
                   <li className="flex gap-2.5">
                     <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                    <a href={whatsappUrl(contact!.whatsapp, settings.siteName)} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp {contact!.whatsapp}</a>
+                    <a href={whatsappUrl(contact!.whatsapp, settings.siteName)} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp {prettyPhone(contact!.whatsapp)}</a>
                   </li>
                 )}
                 {contact!.address && (

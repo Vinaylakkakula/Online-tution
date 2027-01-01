@@ -1,13 +1,13 @@
 import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { Contact } from "@/lib/cms/types";
-import { whatsappUrl } from "@/lib/phone";
+import { prettyPhone, whatsappUrl } from "@/lib/phone";
 import { SocialLinks } from "./social-links";
 
 export function ContactDetails({ contact, siteName }: { contact: Contact; siteName: string }) {
   const rows = [
     contact.email && { icon: Mail, label: "E-mail", value: contact.email, href: `mailto:${contact.email}` },
     contact.phone && { icon: Phone, label: "Phone", value: contact.phone, href: `tel:${contact.phone.replace(/[^+0-9]/g, "")}` },
-    contact.whatsapp && { icon: MessageCircle, label: "WhatsApp", value: contact.whatsapp, href: whatsappUrl(contact.whatsapp, siteName) },
+    contact.whatsapp && { icon: MessageCircle, label: "WhatsApp", value: prettyPhone(contact.whatsapp), href: whatsappUrl(contact.whatsapp, siteName) },
     contact.address && { icon: MapPin, label: "Address", value: contact.address, href: contact.mapUrl || undefined },
   ].filter(Boolean) as { icon: typeof Mail; label: string; value: string; href?: string }[];
 

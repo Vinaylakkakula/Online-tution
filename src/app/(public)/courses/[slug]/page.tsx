@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2 } from "lucide-react";
 import { getCollection, getVisibleSubjects } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
-import { coursePrice } from "@/lib/cms/pricing";
+import { classRange, coursePrice } from "@/lib/cms/pricing";
 import { CmsImage } from "@/components/site/cms-image";
 import { CmsIcon, toneFor } from "@/components/site/icons";
 import { PricingCard } from "@/components/site/cards";
@@ -36,7 +36,7 @@ export default async function CourseDetailPage({ params }: Props) {
   const [subjects, plans] = await Promise.all([getVisibleSubjects(), getCollection("pricing_plans")]);
   const courseSubjects = (course.show_subjects === false ? [] : course.subject_ids ?? []).map((id) => subjects.find((s) => s.id === id)).filter(Boolean) as typeof subjects;
   const coursePlans = plans.filter((p) => p.course_id === course.id);
-  const price = coursePrice(course);
+  const price = coursePrice(course, plans);
 
   return (
     <article>
@@ -47,12 +47,8 @@ export default async function CourseDetailPage({ params }: Props) {
             <Link href="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All courses
             </Link>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {course.target_class.map((c) => (
-                <span key={c} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-sm">{c}</span>
-              ))}
-            </div>
-            <h1 className="mt-4 font-display text-4xl font-semibold text-ink sm:text-5xl">{course.title}</h1>
+            {course.target_class.length > 0 && <p className="mt-5 font-semibold text-accent">{classRange(course.target_class)}</p>}
+            <h1 className="mt-2 font-display text-4xl font-semibold text-ink sm:text-5xl">{course.title}</h1>
             {course.short_description && <p className="mt-4 text-lg text-ink-soft">{course.short_description}</p>}
             {course.duration_label && (
               <p className="mt-4 flex items-center gap-2 text-sm font-medium text-ink">
@@ -68,10 +64,12 @@ export default async function CourseDetailPage({ params }: Props) {
                 </div>
               )}
               <div className="p-6">
+                {price.from && <p className="text-sm text-ink-soft">From</p>}
                 {price.original && <p className="text-sm text-slate-400 line-through">{price.original}</p>}
                 <p className="font-display text-3xl font-semibold text-ink">
                   {price.label} {price.period && <span className="text-base font-normal text-ink-soft">{price.period}</span>}
                 </p>
+                {coursePlans.length > 0 && <a href="#plans" className="mt-1 inline-block text-sm font-semibold text-accent hover:underline">See the fee for each class</a>}
                 <Link href="/register" className="mt-5 block rounded-2xl bg-brand px-5 py-3.5 text-center font-semibold text-white hover:bg-brand-dark">
                   Register to enroll
                 </Link>
@@ -96,7 +94,7 @@ export default async function CourseDetailPage({ params }: Props) {
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {course.highlights.map((h, i) => (
                   <li key={i} className="flex gap-3 rounded-2xl bg-moss-soft p-4 text-sm font-medium text-ink">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-moss" aria-hidden="true" /> {h}
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-moss" aria-hidden="true" /> <span className="inline-block first-letter:uppercase">{h}</span>
                   </li>
                 ))}
               </ul>
@@ -111,9 +109,15 @@ export default async function CourseDetailPage({ params }: Props) {
                 const tone = toneFor(s.colour);
                 return (
                   <li key={s.id} className="flex items-start gap-4 rounded-2xl border border-slate-100 p-4">
-                    <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white", tone.bg)}>
-                      <CmsIcon name={s.icon} className="h-5 w-5" />
-                    </span>
+                    {s.image_url ? (
+                      <span className="relative h-11 w-14 shrink-0 overflow-hidden rounded-xl">
+                        <CmsImage src={s.image_url} alt="" sizes="56px" className="object-cover" />
+                      </span>
+                    ) : (
+                      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white", tone.bg)}>
+                        <CmsIcon name={s.icon} className="h-5 w-5" />
+                      </span>
+                    )}
                     <span>
                       <span className="block font-semibold text-ink">{s.title}</span>
                       {s.description && <span className="mt-0.5 block text-sm text-ink-soft">{s.description}</span>}
@@ -127,7 +131,7 @@ export default async function CourseDetailPage({ params }: Props) {
       </div>
 
       {coursePlans.length > 0 && (
-        <section className="bg-canvas py-14">
+        <section id="plans" className="scroll-mt-20 bg-canvas py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <h2 className="text-center font-display text-3xl font-semibold text-ink">Fee plans for this course</h2>
             <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-3">

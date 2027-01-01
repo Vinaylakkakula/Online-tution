@@ -8,7 +8,7 @@ import { buyPlan } from "@/components/billing/checkout";
 import { currentUserId } from "@/components/academics/data";
 import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader, Panel, Table, Td } from "@/components/portal/ui";
 import { must, useData } from "@/components/portal/use-data";
-import { periodLabel, planPrice } from "@/lib/cms/pricing";
+import { accessLength, periodLabel, planPrice } from "@/lib/cms/pricing";
 import { useAuth } from "@/context/auth-context";
 import type { PricingPlan } from "@/lib/cms/types";
 import { createClient } from "@/lib/supabase/client";
@@ -151,6 +151,7 @@ export default function StudentSubscriptions() {
                         <li key={p.id} id={`plan-${p.id}`} className={cn("flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3", wanted === p.id && "bg-gold-soft ring-1 ring-gold")}>
                           <div>
                             <p className="font-semibold text-ink">{p.name}</p>
+                            {accessLength(p) && <p className="text-sm font-medium text-ink">One payment gives {accessLength(p)} of access</p>}
                             <p className="text-sm text-ink-soft">{p.validity_label || p.description}</p>
                           </div>
                           <div className="flex items-center gap-4">

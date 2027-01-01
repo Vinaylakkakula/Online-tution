@@ -35,7 +35,7 @@ export default function AdminOverview() {
 
   return (
     <div>
-      <PageHeader title="Overview" description="Live figures from the database." />
+      <PageHeader title="Overview" description="Your academy at a glance." />
       {error ? (
         <ErrorNote message={error} onRetry={reload} />
       ) : loading || !data ? (

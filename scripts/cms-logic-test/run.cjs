@@ -159,4 +159,14 @@ ok(mat.folderCount([mk('Ch 1', 'a'), mk('ch 1', 'b'), mk('Ch 2')], book) === '2 
 const subj = [{ id: 'a', class_levels: ['Class 8'], status: 'published' }, { id: 'b', class_levels: ['Class 9'], status: 'published' }, { id: 'c', class_levels: ['Class 9'], status: 'published' }, { id: 'd', class_levels: [], status: 'draft' }];
 ok(mat.subjectsToShow(subj, ['Class 8'], new Set(['c'])).map((s) => s.id).join() === 'a,c', "students see their class's subjects and any other with files");
 
+// Prices shown on course cards
+const { classRange, accessLength } = require('./.build/pricing.js');
+const pl = (course_id, price, x = {}) => ({ course_id, price, discount_type: 'none', discount_value: 0, billing_period: 'month', ...x });
+const noFee = { id: 'c', price: 0, discounted_price: null, fee_period: 'month' };
+const from = coursePrice(noFee, [pl('c', 3500), pl('c', 3000, { discount_type: 'percent', discount_value: 5 }), pl('other', 10)]);
+ok(/2,850/.test(from.label) && from.from && from.period === '/ month', 'a course without its own fee shows its lowest plan');
+ok(coursePrice(noFee, []).label === 'Contact us for fees' && coursePrice({ ...noFee, price: 999 }, [pl('c', 1)]).label.includes('999'), 'no plans: contact us; an own fee always wins');
+ok(classRange(['Class 10', 'Class 8', 'Class 9']) === 'Classes 8 to 10' && classRange(['Class 6', 'Class 9']) === 'Class 6, Class 9', 'classes in a row are shortened');
+ok(accessLength(pl('c', 1)) === '1 month' && accessLength({ billing_period: 'custom', duration_days: 45 }) === '45 days' && accessLength({ billing_period: 'one_time' }) === null, 'plans say how long one payment lasts');
+
 console.log(`\n${n} checks passed`);

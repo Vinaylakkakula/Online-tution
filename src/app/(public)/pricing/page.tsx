@@ -3,8 +3,8 @@ import { getCollection, getDocument } from "@/lib/cms/queries";
 import { pageMetadata } from "@/lib/cms/seo";
 import { coursePrice } from "@/lib/cms/pricing";
 import { EmptyState, PageHero, Section } from "@/components/site/section";
-import { FaqList, PricingCard } from "@/components/site/cards";
-import { cn } from "@/lib/utils";
+import { FaqList } from "@/components/site/cards";
+import { PlansBrowser } from "./plans-browser";
 
 export const revalidate = 300;
 
@@ -21,11 +21,7 @@ export default async function PricingPage() {
       <PageHero eyebrow="Fees" title={seo?.pages.pricing.title || "Fees and plans"} intro={seo?.pages.pricing.description || undefined} />
       <Section id="plans">
         {plans.length ? (
-          <div className={cn("grid gap-6", plans.length === 1 ? "mx-auto max-w-md" : plans.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3")}>
-            {plans.map((p) => (
-              <PricingCard key={p.id} plan={p} courseTitle={courses.find((c) => c.id === p.course_id)?.title} />
-            ))}
-          </div>
+          <PlansBrowser plans={plans} courseTitles={Object.fromEntries(courses.map((c) => [c.id, c.title]))} />
         ) : (
           <EmptyState title="Fee details are shared on request" text="Contact us and our team will share the fee structure for your class and subjects.">
             <Link href="/contact" className="inline-block rounded-2xl bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark">

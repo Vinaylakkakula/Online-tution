@@ -20,7 +20,8 @@ function countUp(el: HTMLElement) {
   const final = node.nodeValue;
   const began = performance.now();
   const step = (now: number) => {
-    const t = Math.min(1, (now - began) / 1400);
+    // The first frame can carry a time from just before "began".
+    const t = Math.min(1, Math.max(0, now - began) / 1400);
     const value = Math.round(goal * (1 - Math.pow(1 - t, 3)));
     node.nodeValue = t < 1 ? `${m[1]}${m[2].includes(",") ? value.toLocaleString("en-IN") : value}${m[3]}` : final;
     if (t < 1) requestAnimationFrame(step);

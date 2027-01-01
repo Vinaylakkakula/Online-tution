@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Quote, Star } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
-import { coursePrice, periodLabel, planPrice } from "@/lib/cms/pricing";
+import { accessLength, classRange, coursePrice, periodLabel, planPrice } from "@/lib/cms/pricing";
 import type { Achievement, Course, Faq, PricingPlan, Subject, TeamMember, Testimonial } from "@/lib/cms/types";
 import { CmsIcon, toneAt, toneFor } from "./icons";
 import { CmsImage } from "./cms-image";
@@ -43,8 +43,8 @@ export function SubjectCard({ subject, courseCount }: { subject: Subject; course
   );
 }
 
-export function CourseCard({ course, subjects, index = 0 }: { course: Course; subjects?: Subject[]; index?: number }) {
-  const price = coursePrice(course);
+export function CourseCard({ course, subjects, plans, index = 0 }: { course: Course; subjects?: Subject[]; plans?: PricingPlan[]; index?: number }) {
+  const price = coursePrice(course, plans);
   const tone = toneAt(index);
   const names = (course.show_subjects === false ? [] : course.subject_ids ?? [])
     .map((id) => subjects?.find((s) => s.id === id)?.title)
@@ -60,15 +60,9 @@ export function CourseCard({ course, subjects, index = 0 }: { course: Course; su
             <span className={cn("relative font-display text-5xl font-semibold", tone.fg)}>{course.target_class.map((c) => c.replace("Class ", "")).join(" · ") || "★"}</span>
           </div>
         )}
-        <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
-          {course.target_class.map((c) => (
-            <span key={c} className="rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm">
-              {c}
-            </span>
-          ))}
-        </div>
       </div>
       <div className="flex flex-1 flex-col p-6">
+        {course.target_class.length > 0 && <p className="mb-1 text-sm font-semibold text-accent">{classRange(course.target_class)}</p>}
         <h3 className="font-display text-xl font-semibold text-ink">{course.title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{course.short_description || course.description}</p>
         {names.length > 0 && (
@@ -83,6 +77,7 @@ export function CourseCard({ course, subjects, index = 0 }: { course: Course; su
         )}
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <div>
+            {price.from && <p className="text-xs text-ink-soft">From</p>}
             {price.original && <p className="text-xs text-slate-400 line-through">{price.original}</p>}
             <p className="font-display text-lg font-semibold text-ink">
               {price.label} {price.period && <span className="text-sm font-normal text-ink-soft">{price.period}</span>}
@@ -90,7 +85,7 @@ export function CourseCard({ course, subjects, index = 0 }: { course: Course; su
           </div>
           <Link
             href={`/courses/${course.slug}`}
-            className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-4 py-2 text-sm font-semibold text-accent transition group-hover:bg-brand group-hover:text-white"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-4 py-2 text-sm font-semibold text-accent transition group-hover:bg-brand group-hover:text-white"
           >
             Details <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -102,6 +97,7 @@ export function CourseCard({ course, subjects, index = 0 }: { course: Course; su
 
 export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTitle?: string }) {
   const p = planPrice(plan);
+  const access = plan.is_purchasable ? accessLength(plan) : null;
   return (
     <article
       data-glow=""
@@ -127,28 +123,27 @@ export function PricingCard({ plan, courseTitle }: { plan: PricingPlan; courseTi
         {p.discounted && plan.discount_ends_on && (
           <p className="mt-0.5 text-xs text-ink-soft">Offer valid until {new Date(plan.discount_ends_on).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
         )}
-        {plan.validity_label && <p className="mt-2 text-xs text-ink-soft">{plan.validity_label}</p>}
+        {access && <p className="mt-2 text-sm font-semibold text-ink">One payment gives {access} of access</p>}
+        {plan.validity_label && <p className="mt-1 text-xs text-ink-soft">{plan.validity_label}</p>}
       </div>
       {plan.features.length > 0 && (
         <ul className="mt-6 space-y-2.5 text-sm">
           {plan.features.map((f, i) => (
             <li key={i} className="flex gap-2.5">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
-              <span>{f}</span>
+              <span className="inline-block first-letter:uppercase">{f}</span>
             </li>
           ))}
         </ul>
       )}
+      <div className="mt-auto pt-8">
       <Link
         href={plan.is_purchasable ? `/dashboard/subscriptions?plan=${plan.id}` : plan.cta_href || "/register"}
-        className={cn(
-          "mt-auto block rounded-2xl px-4 py-3 text-center font-semibold transition",
-          plan.is_featured ? "bg-brand text-white hover:bg-brand-dark" : "bg-accent-soft text-accent hover:bg-accent-soft-2",
-          plan.features.length ? "mt-8" : "mt-8"
-        )}
+        className="block rounded-2xl bg-brand px-4 py-3 text-center font-semibold text-white transition hover:bg-brand-dark"
       >
         {plan.cta_label || "Enroll now"}
       </Link>
+      </div>
     </article>
   );
 }

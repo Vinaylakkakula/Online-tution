@@ -56,7 +56,8 @@ export function PageHero({ title, intro, eyebrow, children }: { title: string; i
       <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/30 blur-2xl animate-float" aria-hidden="true" />
       <div className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-plum-fill/15 blur-2xl animate-float-slow" aria-hidden="true" />
       <div className="m-title relative mx-auto max-w-7xl px-4 py-14 text-center sm:px-6 sm:py-20 lg:px-8">
-        {eyebrow && <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">{eyebrow}</p>}
+        {/* "Courses" above "Courses" says nothing. */}
+        {eyebrow && !title.toLowerCase().includes(eyebrow.toLowerCase()) && <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-accent">{eyebrow}</p>}
         <h1 className="font-display text-4xl font-semibold text-ink sm:text-5xl">{title}</h1>
         {intro && <p className="mx-auto mt-4 max-w-2xl text-lg text-ink-soft">{intro}</p>}
         {children}

@@ -26,7 +26,7 @@ function HeroFacts({ show, items }: Homepage["trust"]) {
   if (!show || !items.length) return null;
   return (
     <div className="bg-espresso">
-      <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-4 py-5 sm:px-6 lg:px-8">
+      <ul className={cn("mx-auto flex max-w-7xl flex-wrap gap-x-10 gap-y-3 px-4 py-5 sm:px-6 lg:px-8", items.length > 3 && "lg:justify-between")}>
         {items.map((t, i) => (
           <li key={i}>
             <Fact href={t.href}>
@@ -97,7 +97,7 @@ export default async function HomePage() {
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {home.stats.map((st, i) => (
                 <div key={i} className="flex flex-col rounded-2xl border border-slate-100 bg-surface p-6 text-center shadow-sm">
-                  <dt className="order-2 mt-1 text-sm font-medium text-ink-soft">{st.label}</dt>
+                  <dt className="order-2 mt-1 first-letter:uppercase text-sm font-medium text-ink-soft">{st.label}</dt>
                   <dd data-count="" className={cn("order-1 font-display text-3xl font-semibold sm:text-4xl", toneAt(i).fg)}>{st.value}</dd>
                   {st.note && <p className="order-3 mt-1 text-xs text-slate-400">{st.note}</p>}
                 </div>
@@ -150,9 +150,9 @@ export default async function HomePage() {
         if (!featuredCourses.length) return null;
         return (
           <Section key={s.key} {...common}>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={cn("grid gap-6 sm:grid-cols-2", featuredCourses.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
               {featuredCourses.map((c, i) => (
-                <CourseCard key={c.id} course={c} subjects={subjects} index={i} />
+                <CourseCard key={c.id} course={c} subjects={subjects} plans={plans} index={i} />
               ))}
             </div>
             <div className="mt-10 text-center">

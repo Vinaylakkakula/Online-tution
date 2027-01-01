@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CourseCard } from "@/components/site/cards";
 import { EmptyState } from "@/components/site/section";
-import { CLASS_LEVELS, type Course, type Subject } from "@/lib/cms/types";
+import { CLASS_LEVELS, type Course, type PricingPlan, type Subject } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
 const chip = (active: boolean) =>
@@ -13,7 +13,7 @@ const chip = (active: boolean) =>
     active ? "bg-brand text-white shadow-md shadow-brown-900/15" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-accent-soft hover:text-ink"
   );
 
-export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subjects: Subject[] }) {
+export function CoursesBrowser({ courses, subjects, plans }: { courses: Course[]; subjects: Subject[]; plans: PricingPlan[] }) {
   const params = useSearchParams();
   const initialClass = params?.get("class") ?? "";
   const initialSubject = params?.get("subject") ?? "";
@@ -52,7 +52,7 @@ export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subje
         {subjects.length > 0 && (
           <div>
             <p className="mb-2 text-sm font-semibold text-ink">Subject</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by subject">
+            <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>button]:shrink-0" role="group" aria-label="Filter by subject">
               <button type="button" className={chip(!subject)} aria-pressed={!subject} onClick={() => setSubject("")}>All subjects</button>
               {subjects.map((s) => (
                 <button key={s.id} type="button" className={chip(subject === s.slug)} aria-pressed={subject === s.slug} onClick={() => setSubject(s.slug)}>
@@ -67,9 +67,9 @@ export function CoursesBrowser({ courses, subjects }: { courses: Course[]; subje
         Showing {filtered.length} course{filtered.length === 1 ? "" : "s"}
       </p>
       {filtered.length ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={cn("grid gap-6 sm:grid-cols-2", filtered.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
           {filtered.map((c, i) => (
-            <CourseCard key={c.id} course={c} subjects={subjects} index={i} />
+            <CourseCard key={c.id} course={c} subjects={subjects} plans={cls ? plans.filter((p) => !p.class_levels.length || p.class_levels.includes(cls)) : plans} index={i} />
           ))}
         </div>
       ) : (
