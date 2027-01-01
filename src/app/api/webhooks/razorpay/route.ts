@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ApiError, handler, json, requireService } from "@/lib/server/api";
+import { sendEmailsAfter } from "@/lib/server/email";
 import { fulfil, validWebhookSignature, type RazorpayPayment } from "@/lib/payments/razorpay";
 
 type Refund = { id: string; payment_id: string; amount: number };
@@ -44,5 +45,6 @@ export const POST = handler(async (req) => {
     throw e;
   }
   await service.from("payment_webhook_events").update({ processed_at: new Date().toISOString(), error: null }).eq("event_id", eventId);
+  sendEmailsAfter(req, service);
   return json({ ok: true });
 });

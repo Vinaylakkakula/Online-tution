@@ -89,6 +89,12 @@ keep internal notes.
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
 
+## Receipts by e-mail
+
+After a successful payment the student gets a receipt by e-mail: number, course, plan, dates, amount and payment ID, with a link to
+the printable invoice. Admin > Subscriptions & payments > **Payment setup** shows whether e-mail works and can send you a sample.
+The business name, address and GSTIN on it come from **Settings** on the same page.
+
 ## One device per student
 
 A student account works on one device at a time. Signing in on a second phone or computer signs the first one out: lessons stop

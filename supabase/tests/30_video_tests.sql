@@ -49,5 +49,5 @@ RESET ROLE;
 
 SELECT pg_temp.ok(hit_rate_limit('t', 2, 3600) AND hit_rate_limit('t', 2, 3600) AND NOT hit_rate_limit('t', 2, 3600), 'rate limit blocks after the maximum');
 SELECT count(*) AS queued FROM email_outbox \gset
-SELECT count(*) AS claimed FROM claim_emails(100) \gset
-SELECT pg_temp.ok(:queued > 0 AND :claimed = :queued AND NOT EXISTS (SELECT 1 FROM claim_emails(100)), 'payment notices are queued for e-mail and claimed once');
+SELECT count(*) AS claimed FROM claim_email_batch(100) \gset
+SELECT pg_temp.ok(:queued > 0 AND :claimed = :queued AND NOT EXISTS (SELECT 1 FROM claim_email_batch(100)), 'payment notices are queued for e-mail and claimed once');

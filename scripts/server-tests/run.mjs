@@ -6,7 +6,9 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 import { createRequire } from "node:module";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import tls from "node:tls";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,7 +36,7 @@ const parse = (r) => (r.error ? r : { data: r.data ? JSON.parse(r.data) : null, 
 const client = (user) => ({
   rpc(fn, args = {}) {
     const a = Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(", ");
-    const set = ["plan_quote", "claim_emails", "claim_video_job"].includes(fn);
+    const set = ["plan_quote", "claim_email_batch", "claim_video_job"].includes(fn);
     const run = () => parse(sql(set ? `SELECT COALESCE(json_agg(t), '[]') FROM ${fn}(${a}) t` : `SELECT to_json(${fn}(${a}))`, user));
     return { maybeSingle: async () => { const r = run(); return { ...r, data: r.data?.[0] ?? null }; }, then: (y, no) => Promise.resolve(run()).then(y, no) };
   },
@@ -94,6 +96,7 @@ Object.assign(process.env, {
   R2_ENDPOINT: s3url, R2_ACCESS_KEY_ID: "ak", R2_SECRET_ACCESS_KEY: "sk", R2_BUCKET: "course-videos",
 });
 let me = null;
+globalThis.__after = [];
 globalThis.__test = { session: () => me && { user: { id: me.id }, profile: { id: me.id, role: me.role, email: `${me.role}@test.local`, full_name: "Test", is_active: true }, supabase: client(me.id) }, service: () => client(null) };
 
 // ---- load the real route files; only the session and database client are replaced
@@ -106,7 +109,7 @@ async function route(file) {
       b.onResolve({ filter: /^@\/lib\/(auth|supabase)\/server$/ }, (a) => ({ path: a.path, namespace: "t" }));
       b.onResolve({ filter: /^next\/server$/ }, (a) => ({ path: a.path, namespace: "t" }));
       b.onResolve({ filter: /^@\// }, (a) => ({ path: require.resolve(path.join(root, "src", a.path.slice(2)) + ".ts") }));
-      b.onLoad({ filter: /.*/, namespace: "t" }, (a) => ({ contents: a.path === "next/server" ? "export const NextResponse = { json: (d, i) => new Response(JSON.stringify(d), { ...i, headers: { 'Content-Type': 'application/json', ...i?.headers } }) }" : a.path.includes("auth") ? "export const getSessionProfile = async () => globalThis.__test.session()" : "export const createServiceClient = () => globalThis.__test.service()" }));
+      b.onLoad({ filter: /.*/, namespace: "t" }, (a) => ({ contents: a.path === "next/server" ? "export const after = (f) => globalThis.__after.push(f()); export const NextResponse = { json: (d, i) => new Response(JSON.stringify(d), { ...i, headers: { 'Content-Type': 'application/json', ...i?.headers } }) }" : a.path.includes("auth") ? "export const getSessionProfile = async () => globalThis.__test.session()" : "export const createServiceClient = () => globalThis.__test.service()" }));
     } }],
   });
   return import(pathToFileURL(outfile));
@@ -155,6 +158,59 @@ rzp.payments.pay_1.status = "captured";
 r = await read(await verify.POST(ver(o1, "pay_1", sig(o1, "pay_1"))));
 ok(r.status === 200 && sub().length === 1 && sub()[0].status === "active", "a captured payment activates the course");
 const end1 = sub()[0].ends_at;
+
+ok(globalThis.__after.length === 0, "without an e-mail account nothing is attempted and the queue waits");
+
+// ---- receipts through a real SMTP conversation with STARTTLS, against a local mail server
+const pem = path.join(out, "key.pem"), crt = path.join(out, "crt.pem");
+execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", pem, "-out", crt, "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], { stdio: "ignore" });
+const box = []; let logins = 0, starttls = true;
+const talk = (sock, secure) => {
+  let buf = "", data = false, to = "";
+  sock.on("error", () => {});
+  const say = (s) => sock.write(s + "\r\n");
+  sock.on("data", (d) => {
+    buf += d;
+    for (let i; (i = buf.indexOf(data ? "\r\n.\r\n" : "\r\n")) >= 0; ) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + (data ? 5 : 2));
+      if (data) { data = false; box.push({ to, raw: line, secure }); say("250 queued"); }
+      else if (/^EHLO/.test(line)) say(secure ? "250-hello\r\n250 AUTH LOGIN PLAIN" : starttls ? "250-hello\r\n250 STARTTLS" : "250 hello");
+      else if (line === "STARTTLS") { say("220 go"); sock.removeAllListeners("data"); talk(new tls.TLSSocket(sock, { isServer: true, key: readFileSync(pem), cert: readFileSync(crt) }), true); }
+      else if (/^AUTH PLAIN/.test(line)) { logins++; say(Buffer.from(line.slice(11), "base64").toString() === "\0office@triples.test\0app pass" ? "235 ok" : "535 Username and Password not accepted"); }
+      else if (/^RCPT TO/.test(line)) { to = line.slice(9, -1); say(/^bounce/.test(to) ? "550 no such mailbox" : "250 ok"); }
+      else if (line === "DATA") { data = true; say("354 go"); }
+      else if (line === "QUIT") { say("221 bye"); sock.end(); }
+      else say("250 ok");
+    }
+  });
+};
+const smtp = net.createServer((c) => { talk(c, false); c.write("220 mail\r\n"); }).listen(0);
+tls.setDefaultCACertificates([readFileSync(crt, "utf8")]);
+const body = (m, type) => Buffer.from(new RegExp(`Content-Type: ${type}[^]*?\\r\\n\\r\\n([^]*?)\\r\\n--`).exec(m.raw)[1], "base64").toString();
+const settle = async () => { await Promise.all(globalThis.__after); globalThis.__after = []; };
+Object.assign(process.env, { SMTP_HOST: "localhost", SMTP_PORT: String(smtp.address().port), SMTP_USER: "office@triples.test", SMTP_PASS: "wrong" });
+execFileSync("psql", ["-q", "-d", DB, "-c", `UPDATE email_outbox SET status = 'failed' WHERE notification_id NOT IN (SELECT id FROM notifications WHERE user_id = '${student}'); UPDATE profiles SET full_name = E'Asha <b>Rao</b>\\r\\nBcc: x@evil.test' WHERE id = '${student}'`]);
+const queued = () => parse(sql(`SELECT json_agg(t) FROM (SELECT o.status, o.last_error FROM email_outbox o JOIN notifications n ON n.id = o.notification_id WHERE n.user_id = '${student}') t`)).data;
+await verify.POST(ver(o1, "pay_1", sig(o1, "pay_1"))); await settle();
+ok(box.length === 0 && queued()[0].status === "queued" && /535/.test(queued()[0].last_error) && !/wrong/.test(queued()[0].last_error), "a refused mail sign-in keeps the receipt queued and says why");
+process.env.SMTP_PASS = "app pass";
+execFileSync("psql", ["-q", "-d", DB, "-c", "UPDATE email_outbox SET next_attempt_at = NOW()"]);
+starttls = false; await verify.POST(ver(o1, "pay_1", sig(o1, "pay_1"))); await settle();
+ok(logins === 1 && box.length === 0, "the password is never sent without encryption");
+starttls = true; execFileSync("psql", ["-q", "-d", DB, "-c", "UPDATE email_outbox SET next_attempt_at = NOW()"]);
+r = await read(await verify.POST(ver(o1, "pay_1", sig(o1, "pay_1")))); await settle();
+ok(box.length === 1 && box[0].secure && box[0].to === `${student}@t.local` && queued()[0].status === "sent", "the student gets one receipt by e-mail over an encrypted connection");
+ok(/Receipt number: \S+-\d{4}-\d+/.test(body(box[0], "text/plain")) && /Amount paid: ₹900\.00/.test(body(box[0], "text/plain")) && /pay_1/.test(body(box[0], "text/html")) && /No real money/.test(body(box[0], "text/html")) && /\/dashboard\/invoices\/[0-9a-f-]{36}"/.test(body(box[0], "text/html")), "it shows the receipt number, amount, payment ID and invoice link, and marks a test payment");
+ok(!/^Bcc:/im.test(box[0].raw) && !/<b>Rao/.test(body(box[0], "text/html")), "a name cannot add mail headers or HTML");
+await verify.POST(ver(o1, "pay_1", sig(o1, "pay_1"))); await settle();
+ok(box.length === 1, "the receipt is not sent twice");
+const sample = await route("app/api/payments/test-receipt/route.ts");
+ok((await sample.POST(post("/api/payments/test-receipt", ""))).status === 403, "students cannot send sample receipts");
+me = { id: "00000000-0000-0000-0000-00000000000a", role: "admin" };
+ok((await read(await sample.POST(post("/api/payments/test-receipt", "")))).body.sentTo === "admin@test.local" && box[1].to === "admin@test.local", "an admin can send a sample receipt, to their own address only");
+me = { id: student, role: "student" };
+smtp.close(); for (const k of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"]) delete process.env[k];
 
 const event = (type, payload, id = randomUUID(), secret = "webhook_secret_1") => {
   const raw = JSON.stringify({ event: type, payload }, null, 1); // odd spacing: only the raw body verifies

@@ -1,4 +1,5 @@
 import { ApiError, handler, json, rateLimit, requireSameOrigin, requireService, requireUser } from "@/lib/server/api";
+import { sendEmailsAfter } from "@/lib/server/email";
 import { razorpayConfig, reconcile } from "@/lib/payments/razorpay";
 
 /**
@@ -13,5 +14,6 @@ export const POST = handler(async (req) => {
   const service = requireService();
   await rateLimit(service, `check:${user.id}`, 6, 600);
   const { recovered, expired } = await reconcile(service, cfg.live, { student: user.id, olderThanMs: 20e3, limit: 5 });
+  if (recovered || expired) sendEmailsAfter(req, service);
   return json({ recovered, expired });
 });

@@ -1,6 +1,6 @@
 import { handler, json, requireCronSecret, requireService } from "@/lib/server/api";
 import { razorpayConfig, reconcile } from "@/lib/payments/razorpay";
-import { sendQueuedEmails } from "@/lib/server/email";
+import { sendQueuedEmails, siteUrl } from "@/lib/server/email";
 import { presign, r2Config } from "@/lib/storage/r2";
 
 export const maxDuration = 60;
@@ -18,7 +18,7 @@ export const POST = handler(async (req) => {
   const cfg = razorpayConfig();
   if (cfg) out.payments = await reconcile(service, cfg.live, { olderThanMs: 10 * 60e3, limit: 50 });
 
-  out.emails = await sendQueuedEmails(service, process.env.SITE_URL?.replace(/\/$/, "") || new URL(req.url).origin);
+  out.emails = await sendQueuedEmails(service, siteUrl(req));
 
   // Uploads abandoned for a day: free the parts in R2 and drop the row.
   const r2 = r2Config();

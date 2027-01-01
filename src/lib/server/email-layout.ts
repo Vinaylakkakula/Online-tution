@@ -36,16 +36,67 @@ Sent by Triples Academy. This is an automatic e-mail.
 
 const p = (html: string) => `<p style="margin:0 0 16px;">${html}</p>`;
 
-/** A notice such as "New live class", with one button. */
-export const noticeEmail = (title: string, message: string, url: string) =>
-  emailLayout({
-    title,
-    preview: message.slice(0, 120),
-    body: `${p(esc(message).replace(/\n/g, "<br>"))}
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#5b3418" style="background-color:#5b3418;border-radius:10px;">
-<a href="${esc(url)}" style="display:inline-block;padding:13px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">Open my account</a>
-</td></tr></table>`,
-  });
+const button = (url: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#5b3418" style="background-color:#5b3418;border-radius:10px;">
+<a href="${esc(url)}" style="display:inline-block;padding:13px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;">${label}</a>
+</td></tr></table>`;
+
+/** A notice such as "Your subscription ends soon", with one button. */
+export const noticeEmail = (title: string, message: string, url: string) => ({
+  subject: title,
+  text: `${title}\n\n${message}\n\n${url}`,
+  html: emailLayout({ title, preview: message.slice(0, 120), body: `${p(esc(message).replace(/\n/g, "<br>"))}\n${button(url, "Open my account")}` }),
+});
+
+export type Receipt = {
+  number: string;
+  issued_at: string;
+  amount_paise: number;
+  currency: string;
+  is_test?: boolean;
+  student_name?: string | null;
+  course?: string | null;
+  plan?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+  payment_reference?: string | null;
+  business_name?: string | null;
+  business_address?: string | null;
+  gstin?: string | null;
+};
+
+/** The receipt a student gets after paying. Everything comes from the saved invoice. */
+export function receiptEmail(r: Receipt, url: string) {
+  const day = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  const amount = new Intl.NumberFormat("en-IN", { style: "currency", currency: r.currency }).format(r.amount_paise / 100);
+  const business = r.business_name || "Triples Academy";
+  const rows = [
+    ["Receipt number", r.number],
+    ["Date", day(r.issued_at)],
+    ["Student", r.student_name],
+    ["Course", r.course],
+    ["Plan", r.plan],
+    ["Access", r.period_start && r.period_end ? `${day(r.period_start)} to ${day(r.period_end)}` : null],
+    ["Payment ID", r.payment_reference],
+  ].filter((x): x is [string, string] => !!x[1]);
+  const seller = [business, r.business_address, r.gstin && `GSTIN: ${r.gstin}`].filter((x): x is string => !!x);
+  const test = "This is a test. No real money was paid.";
+  const cell = "padding:10px 0;border-bottom:1px solid #eee2cf;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;vertical-align:top;";
+  return {
+    subject: `${r.is_test ? "TEST: " : ""}Payment receipt ${r.number} from ${business}`,
+    text: [r.is_test ? `${test}\n` : "", `We received your payment of ${amount}. Thank you.`, "", ...rows.map(([k, v]) => `${k}: ${v}`), `Amount paid: ${amount}`, "", ...seller, "", `View or print the invoice: ${url}`].join("\n").trim(),
+    html: emailLayout({
+      title: "Payment received",
+      preview: `${amount} received. Receipt ${r.number}.`,
+      body: `${r.is_test ? `<p style="margin:0 0 16px;padding:10px 14px;background-color:#fbf4e8;border:1px solid #e6cf9f;border-radius:10px;font-weight:bold;">${test}</p>\n` : ""}${p(`Thank you. We received your payment of <strong>${esc(amount)}</strong>.`)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+${rows.map(([k, v]) => `<tr><td width="38%" style="${cell}color:#6f5644;">${k}</td><td align="right" style="${cell}color:#2a1a10;word-break:break-word;">${esc(v)}</td></tr>`).join("\n")}
+<tr><td style="padding:14px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#2a1a10;">Amount paid</td><td align="right" style="padding:14px 0;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:#2a1a10;">${esc(amount)}</td></tr>
+</table>
+${button(url, "View or print the invoice")}
+<p style="margin:22px 0 0;font-size:13px;line-height:20px;color:#6f5644;">${seller.map((x) => esc(x).replace(/\n/g, "<br>")).join("<br>")}</p>`,
+    }),
+  };
+}
 
 /** One-time code e-mails. Supabase sends these and replaces {{ .Token }}; see scripts/email-templates.mjs. */
 export const codeEmail = (title: string, intro: string) =>

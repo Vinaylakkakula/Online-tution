@@ -1,4 +1,5 @@
 import { ApiError, handler, json, rateLimit, requireSameOrigin, requireService, requireUser } from "@/lib/server/api";
+import { sendEmailsAfter } from "@/lib/server/email";
 import { fetchPayment, fulfil, razorpayConfig, validCheckoutSignature } from "@/lib/payments/razorpay";
 
 /**
@@ -23,5 +24,7 @@ export const POST = handler(async (req) => {
   const payment = await fetchPayment(paymentId);
   if (payment.order_id !== orderId) throw new ApiError(400, "This payment does not match the order.");
   if (payment.status !== "captured") return json({ status: "processing" }, 202);
-  return json(await fulfil(service, payment));
+  const result = await fulfil(service, payment);
+  sendEmailsAfter(req, service);
+  return json(result);
 });

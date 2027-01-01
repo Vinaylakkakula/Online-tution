@@ -79,7 +79,7 @@ Set the variables from `.env.example`. The first two are required; the rest swit
 | `SITE_URL`, `CRON_SECRET` | for jobs | see step 8 |
 | `RAZORPAY_*` | for online payment | see step 9 |
 | `R2_*` | for large private videos | see `VIDEO_PROCESSING_GUIDE.md` |
-| `BREVO_API_KEY`, `EMAIL_FROM` | optional | e-mails payment and expiry notices |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for receipt e-mails | same values as in Supabase > Emails > SMTP Settings; `EMAIL_FROM`, `EMAIL_FROM_NAME` optional. `BREVO_API_KEY` with `EMAIL_FROM` works instead. |
 | `REVALIDATE_SECRET` | optional | only for the `/api/revalidate` webhook |
 
 Remove variables the new code no longer uses (e.g. `VIDEO_PROVIDER`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME`).

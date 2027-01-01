@@ -1,11 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { CheckCircle2, CircleAlert, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, ErrorNote, Loading, Panel } from "@/components/portal/ui";
 import { cn, formatDateTime } from "@/lib/utils";
 
-export type PaymentSetupStatus = { keys: "none" | "test" | "live"; keysWork: boolean | null; allowLive: boolean; webhookSecret: boolean; lastWebhook: string | null; webhookUrl: string };
+export type PaymentSetupStatus = { keys: "none" | "test" | "live"; keysWork: boolean | null; allowLive: boolean; webhookSecret: boolean; lastWebhook: string | null; email: boolean; emailError: string | null; webhookUrl: string };
 
 export async function loadPaymentSetup(): Promise<PaymentSetupStatus> {
   const res = await fetch("/api/payments/status", { cache: "no-store" });
@@ -24,6 +25,15 @@ export function paymentMode(s: PaymentSetupStatus): { tone: "test" | "live" | "o
 
 /** Checklist for taking real payments. Shows only yes or no, never a key. */
 export function PaymentSetup({ data, error, loading, reload }: { data: PaymentSetupStatus | null | undefined; error: string | null; loading: boolean; reload: () => void }) {
+  const [sending, setSending] = useState(false);
+  async function sendTest() {
+    setSending(true);
+    const res = await fetch("/api/payments/test-receipt", { method: "POST" }).catch(() => null);
+    const body = await res?.json().catch(() => null);
+    setSending(false);
+    if (res?.ok) toast.success(`Sample receipt sent to ${body?.sentTo}. Check spam too.`);
+    else toast.error(body?.error || "The e-mail could not be sent.");
+  }
   if (error) return <ErrorNote message={error} onRetry={reload} />;
   if (!data) return loading ? <Loading /> : null;
   const rows: [boolean, string, string][] = [
@@ -32,6 +42,7 @@ export function PaymentSetup({ data, error, loading, reload }: { data: PaymentSe
     [data.webhookSecret, "Webhook secret", data.webhookSecret ? "Saved." : "Add RAZORPAY_WEBHOOK_SECRET in Vercel, 12 letters or more."],
     [!!data.lastWebhook, "Messages from Razorpay", data.lastWebhook ? `Last one: ${formatDateTime(data.lastWebhook)}.` : "None received yet. The first real payment should bring one within a minute."],
     [data.allowLive, "Real payments switched on", data.allowLive ? "Yes." : "No. RAZORPAY_ALLOW_LIVE is not true."],
+    [data.email && !data.emailError, "Receipt e-mails", !data.email ? "Not set up. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in Vercel. Students still see the invoice in their account." : data.emailError ? `The last e-mail was not delivered. ${data.emailError}` : "Each student gets a receipt by e-mail after paying."],
   ];
   return (
     <Panel title="Online payment setup" actions={<Btn size="sm" variant="secondary" onClick={reload} loading={loading}>Check again</Btn>}>
@@ -43,6 +54,7 @@ export function PaymentSetup({ data, error, loading, reload }: { data: PaymentSe
           </li>
         ))}
       </ul>
+      {data.email && <Btn size="sm" variant="secondary" className="mt-4" onClick={() => void sendTest()} loading={sending}>Send me a sample receipt</Btn>}
       <div className="mt-5 rounded-xl bg-slate-50 p-3 text-sm">
         <p className="font-semibold text-ink">Webhook address for Razorpay (Live Mode)</p>
         <div className="mt-1 flex items-center gap-2">
