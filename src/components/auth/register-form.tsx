@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
@@ -11,6 +12,12 @@ import { OtpStep, authButton, authInput } from "./otp-step";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** True only when the server is sure. If the check is unavailable the person can go on: Supabase never makes a second account. */
+async function isRegistered(email: string) {
+  const res = await fetch("/api/auth/email-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim() }) }).catch(() => null);
+  return res?.ok ? (await res.json().catch(() => ({}))).registered === true : false;
+}
+
 /** Student registration: details, then the one-time code. Used on /register and in the website popup. */
 export function RegisterForm() {
   const { requestOtp, verifyOtp, configured } = useAuth();
@@ -19,6 +26,7 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<"details" | "code">("details");
+  const [taken, setTaken] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const set = (k: keyof typeof form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
@@ -33,6 +41,7 @@ export function RegisterForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setTaken(false);
     const errs: Record<string, string> = {};
     if (form.full_name.trim().length < 2) errs.full_name = "Enter the student's full name.";
     if (!EMAIL_RE.test(form.email.trim())) errs.email = "Enter a valid e-mail address.";
@@ -44,6 +53,11 @@ export function RegisterForm() {
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);
+    if (await isRegistered(form.email)) {
+      setBusy(false);
+      setTaken(true);
+      return;
+    }
     const res = await requestOtp(form.email, { createUser: true, data: metadata() });
     setBusy(false);
     if (!res.ok) setError(res.error);
@@ -63,8 +77,13 @@ export function RegisterForm() {
       </label>
       <label className="block text-sm font-semibold text-ink">
         E-mail address
-        <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" placeholder="you@gmail.com" className={authInput} aria-invalid={!!errors.email} />
+        <input type="email" value={form.email} onChange={(e) => { set("email", e.target.value); setTaken(false); }} autoComplete="email" placeholder="you@gmail.com" className={authInput} aria-invalid={!!errors.email || taken} />
         {fieldError("email")}
+        {taken && (
+          <span className="mt-1.5 block text-sm font-medium text-red-600" role="alert">
+            This e-mail is already registered. <Link href="/login" className="font-semibold underline">Sign in instead</Link>
+          </span>
+        )}
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-ink">

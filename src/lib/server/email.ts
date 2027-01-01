@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { noticeEmail } from "./email-layout";
 
 type Row = { id: string; attempts: number; email: string | null; full_name: string; title: string; message: string; action_url: string | null };
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Sends queued notices through Brevo's HTTP API. Without a key the queue simply waits. */
 export async function sendQueuedEmails(service: SupabaseClient, siteUrl: string) {
@@ -23,7 +23,7 @@ export async function sendQueuedEmails(service: SupabaseClient, siteUrl: string)
           sender: { email: from, name: process.env.EMAIL_FROM_NAME || "Triples Academy" },
           to: [{ email: r.email, name: r.full_name }],
           subject: r.title,
-          htmlContent: `<div style="font:16px/1.6 Arial,sans-serif;color:#2a1a10;max-width:520px"><h2 style="font-family:Georgia,serif">${esc(r.title)}</h2><p>${esc(r.message)}</p><p><a href="${esc(url)}" style="background:#5b3418;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">Open my account</a></p></div>`,
+          htmlContent: noticeEmail(r.title, r.message, url),
         }),
         signal: AbortSignal.timeout(10000),
       });

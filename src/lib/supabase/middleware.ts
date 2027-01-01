@@ -47,7 +47,17 @@ export async function updateSession(request: NextRequest) {
 
   if (!user) return toLogin(request);
 
-  const { data: profile } = await supabase.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
+  const [{ data: profile }, { data: current }] = await Promise.all([
+    supabase.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle(),
+    supabase.rpc("session_current"),
+  ]);
+  // The student has signed in on another device since. End this sign-in only, never the newer one.
+  if (current === false) {
+    await supabase.auth.signOut({ scope: "local" });
+    const login = toLogin(request, "other-device");
+    response.cookies.getAll().forEach((c) => login.cookies.set(c));
+    return login;
+  }
   if (!profile || !profile.is_active) {
     await supabase.auth.signOut();
     return toLogin(request, "inactive");

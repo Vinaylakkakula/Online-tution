@@ -13,7 +13,7 @@ type Person = { full_name: string; email: string | null };
 type Sub = { id: string; student_id: string; course_id: string; status: string; source: string; ends_at: string; profiles: Person | null; courses: { title: string } | null };
 type Pay = { id: string; amount: number; refunded_paise: number; status: string; is_test: boolean; created_at: string; transaction_id: string | null; provider_order_id: string | null; failure_reason: string | null; profiles: Person | null; courses: { title: string } | null };
 type Audit = { id: number; action: string; reason: string | null; created_at: string; profiles: { full_name: string } | null };
-type Settings = { grace_days: number; max_streams: number; business_name: string; business_address: string; gstin: string; invoice_prefix: string };
+type Settings = { grace_days: number; max_streams: number; one_device: boolean; business_name: string; business_address: string; gstin: string; invoice_prefix: string };
 type Action = "grant" | "extend" | "suspend" | "resume" | "revoke";
 
 const TABS = [["subs", "Subscriptions"], ["payments", "Payments"], ["audit", "Change log"], ["settings", "Settings"]] as const;
@@ -76,7 +76,7 @@ export default function AdminSubscriptions() {
       return { pays: must(await r.range(page * PAGE, page * PAGE + PAGE)) as unknown as Pay[] };
     }
     if (tab === "audit") return { audit: must(await s.from("audit_logs").select("id,action,reason,created_at,profiles(full_name)").order("id", { ascending: false }).range(page * PAGE, page * PAGE + PAGE)) as unknown as Audit[] };
-    return { settings: must(await s.from("billing_settings").select("grace_days,max_streams,business_name,business_address,gstin,invoice_prefix").single()) as Settings };
+    return { settings: must(await s.from("billing_settings").select("grace_days,max_streams,one_device,business_name,business_address,gstin,invoice_prefix").single()) as Settings };
   }, [tab, state, page]);
 
   const go = (t: typeof tab) => { setTab(t); setState("all"); setPage(0); };
@@ -257,6 +257,10 @@ function SettingsForm({ initial, onSave, saving }: { initial: Settings; onSave: 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Grace period (days)" help="Students keep access this long after the end date. 0 ends access on time."><input min={0} max={60} {...num("grace_days")} /></Field>
         <Field label="Devices playing at once, per student"><input min={1} max={10} {...num("max_streams")} /></Field>
+        <label className="flex items-start gap-3 text-sm sm:col-span-2">
+          <input type="checkbox" checked={v.one_device} onChange={(e) => setV({ ...v, one_device: e.target.checked })} className="mt-0.5 h-5 w-5 accent-[var(--color-brand)]" />
+          <span><span className="font-semibold text-ink">Students can sign in on one device only</span><span className="block text-ink-soft">Signing in on a new device signs the student out of the old one. Teachers and admins are not limited.</span></span>
+        </label>
         <Field label="Business name on invoices"><input {...text("business_name")} /></Field>
         <Field label="Invoice number prefix"><input maxLength={10} {...text("invoice_prefix")} /></Field>
         <Field label="Business address" className="sm:col-span-2"><textarea rows={2} {...text("business_address")} /></Field>

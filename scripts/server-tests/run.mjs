@@ -179,6 +179,18 @@ for (let i = 0; i < 8; i++) await order.POST(post("/api/payments/order", { planI
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }))).status === 429, "order creation is rate limited");
 process.env.RAZORPAY_KEY_ID = "rzp_live_abc123";
 ok((await order.POST(post("/api/payments/order", { planId: PLAN }))).status === 503, "a live key alone cannot take real money");
+// ---- registration: is this e-mail taken? and the e-mail design
+const emailCheck = await route("app/api/auth/email-check/route.ts");
+execFileSync("psql", ["-q", "-d", DB, "-c", "INSERT INTO auth.users (email, email_confirmed_at) VALUES ('taken@test.local', NOW()), ('halfway@test.local', NULL)"]);
+const taken = async (email, origin) => { const r = await emailCheck.POST(new Request("http://localhost/api/auth/email-check", { method: "POST", headers: { origin: origin ?? "http://localhost", host: "localhost", "x-real-ip": "10.0.0.9" }, body: JSON.stringify({ email }) })); return [r.status, (await r.json()).registered]; };
+ok((await taken(" Taken@Test.local "))[1] === true, "an e-mail that already has an account cannot register again");
+ok((await taken("brand-new@test.local"))[1] === false && (await taken("halfway@test.local"))[1] === false, "a new e-mail, or one that never entered its code, can register");
+ok((await taken("taken@test.local", "https://evil.example"))[0] === 403 && (await taken("nonsense"))[0] === 400, "other websites and malformed addresses are refused");
+let last; for (let i = 0; i < 20; i++) last = await taken("taken@test.local");
+ok(last[0] === 429, "one visitor cannot test long lists of addresses");
+execFileSync("node", [path.join(root, "scripts/email-templates.mjs"), "--check"]);
+ok(true, "the sign-in e-mail templates match the design in the code");
+
 const setup = await route("app/api/payments/status/route.ts");
 ok((await setup.GET(get("/api/payments/status"))).status === 403, "students cannot see the payment setup");
 me = { id: "00000000-0000-0000-0000-00000000000a", role: "admin" };

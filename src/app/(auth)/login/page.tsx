@@ -18,7 +18,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [error, setError] = useState<string | null>(
-    reason === "inactive" ? "This account is not active. Please contact the school office." : reason === "not-configured" ? "Sign-in is not available yet: the website is not connected to its database." : null
+    reason === "other-device" ? "You were signed out because this account signed in on another device. A student account works on one device at a time. If that was not you, sign in again here and tell the office." : reason === "inactive" ? "This account is not active. Please contact the school office." : reason === "not-configured" ? "Sign-in is not available yet: the website is not connected to its database." : null
   );
   const [busy, setBusy] = useState(false);
 

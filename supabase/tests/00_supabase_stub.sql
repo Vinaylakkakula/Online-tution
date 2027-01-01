@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS auth.users (
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb DEFAULT '{}'::jsonb
 );
+CREATE TABLE IF NOT EXISTS auth.sessions (
+  id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT NOW()
+);
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

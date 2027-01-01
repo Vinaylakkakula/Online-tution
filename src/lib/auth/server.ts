@@ -18,12 +18,12 @@ export async function getSessionProfile() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id,email,full_name,role,is_active")
-    .eq("id", user.id)
-    .maybeSingle<SessionProfile>();
-  if (!profile || !profile.is_active) return null;
+  const [{ data: profile }, { data: current }] = await Promise.all([
+    supabase.from("profiles").select("id,email,full_name,role,is_active").eq("id", user.id).maybeSingle<SessionProfile>(),
+    // False when a student has since signed in on another device.
+    supabase.rpc("session_current"),
+  ]);
+  if (!profile || !profile.is_active || current === false) return null;
   return { supabase, user, profile };
 }
 

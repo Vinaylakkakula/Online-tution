@@ -89,6 +89,14 @@ keep internal notes.
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
 
+## One device per student
+
+A student account works on one device at a time. Signing in on a second phone or computer signs the first one out: lessons stop
+opening there at once, and the page returns to the sign-in screen within a minute. Two browsers, or a private window, count as two
+devices; two tabs of one browser do not. Switch it off in Admin > Subscriptions & payments > **Settings**.
+
+An e-mail address that already has an account cannot register again. The form says so and points to Sign in.
+
 ## Profile menu and photos
 
 The round picture at the top right of every dashboard opens a menu: **My profile**, **Add / Change photo**, **Remove photo**

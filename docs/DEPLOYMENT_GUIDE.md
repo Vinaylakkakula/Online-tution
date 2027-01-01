@@ -44,12 +44,11 @@ Supabase > Authentication:
 
 1. **Sign In / Providers > Email**: enable Email. Turn **Confirm email** on.
    Set **Email OTP Expiration** to `600` seconds (10 minutes) and OTP length `6`.
-2. **Emails > Templates**: in both **Magic Link** and **Confirm signup**, include the code, e.g.
-   ```html
-   <h2>Your Triples Academy sign-in code</h2>
-   <p>Enter this code on the website: <strong style="font-size:24px">{{ .Token }}</strong></p>
-   <p>It expires in 10 minutes. If you did not ask for it, ignore this e-mail.</p>
-   ```
+2. **Emails > Templates**: paste the ready-made designs as the message body.
+   - **Magic Link**: `supabase/templates/magic-link.html`, subject `Your Triples Academy sign-in code`
+   - **Confirm signup**: `supabase/templates/confirm-signup.html`, subject `Confirm your Triples Academy registration`
+
+   Both are generated from `src/lib/server/email-layout.ts` by `node scripts/email-templates.mjs`.
    Without `{{ .Token }}` users receive a link instead of a code and cannot sign in.
 3. **SMTP Settings**: enable custom SMTP. Supabase's built-in mailer only sends a few
    e-mails per hour and is not for production. Any SMTP provider works (Gmail/Google

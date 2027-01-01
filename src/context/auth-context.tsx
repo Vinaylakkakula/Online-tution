@@ -95,6 +95,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [configured, loadProfile]);
 
+  // Students use one device at a time. When they sign in elsewhere, this device signs itself out.
+  const studentId = user?.role === "student" ? user.id : null;
+  useEffect(() => {
+    if (!configured || !studentId) return;
+    const supabase = createClient();
+    let done = false;
+    const check = async () => {
+      if (done || document.visibilityState !== "visible") return;
+      const { data } = await supabase.rpc("session_current");
+      if (data !== false || done) return;
+      done = true;
+      await supabase.auth.signOut({ scope: "local" });
+      setUser(null);
+      if (window.location.pathname.startsWith("/dashboard")) window.location.assign("/login?reason=other-device");
+    };
+    const timer = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      done = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [configured, studentId]);
+
   const requestOtp = useCallback<AuthContextValue["requestOtp"]>(
     async (email, options) => {
       if (!configured) return { ok: false, error: "Sign-in is not available: the website is not connected to Supabase yet." };
@@ -126,7 +152,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    if (configured) await createClient().auth.signOut();
+    // This device only: the same person may be signed in elsewhere.
+    if (configured) await createClient().auth.signOut({ scope: "local" });
     setUser(null);
   }, [configured]);
 
