@@ -89,6 +89,12 @@ keep internal notes.
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
 
+## Dashboard home
+
+The admin Overview lists what **needs your attention** (new enquiries, students without a batch or class, subscriptions ending this
+week, unfinished payments, overdue fees); each line opens the right page. In the menu, **Website management** is folded: click it to open.
+On phones, students have a bar at the bottom for Home, Live, Videos, Notes and Tests.
+
 ## Notes and materials
 
 Students open **Notes & materials**, choose a subject, then a folder (at first Textbook, Class Notes, Study Material, Previous Exam

@@ -8,10 +8,10 @@ import { PortalShell, type PortalNavItem } from "@/components/portal/portal-shel
 
 const NAV: PortalNavItem[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/dashboard/live-classes", label: "Live classes", icon: Radio, group: "Learning" },
-  { href: "/dashboard/recorded-classes", label: "Recorded classes", icon: Video, group: "Learning" },
-  { href: "/dashboard/materials", label: "Notes & materials", icon: FolderOpen, group: "Learning" },
-  { href: "/dashboard/tests", label: "Tests & quizzes", icon: FileCheck2, group: "Learning" },
+  { href: "/dashboard/live-classes", label: "Live classes", short: "Live", icon: Radio, group: "Learning" },
+  { href: "/dashboard/recorded-classes", label: "Recorded classes", short: "Videos", icon: Video, group: "Learning" },
+  { href: "/dashboard/materials", label: "Notes & materials", short: "Notes", icon: FolderOpen, group: "Learning" },
+  { href: "/dashboard/tests", label: "Tests & quizzes", short: "Tests", icon: FileCheck2, group: "Learning" },
   { href: "/dashboard/assignments", label: "Assignments", icon: FileText, group: "Learning" },
   { href: "/dashboard/bookmarks", label: "Bookmarks", icon: Bookmark, group: "Learning" },
   { href: "/dashboard/courses", label: "My courses", icon: BookOpen, group: "Academics" },
@@ -28,7 +28,7 @@ const NAV: PortalNavItem[] = [
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PortalShell title="Student Dashboard" accent="bg-brand" nav={NAV}>
+    <PortalShell title="Student Dashboard" accent="bg-brand" nav={NAV} tabs={["/dashboard", "/dashboard/live-classes", "/dashboard/recorded-classes", "/dashboard/materials", "/dashboard/tests"]}>
       {children}
     </PortalShell>
   );

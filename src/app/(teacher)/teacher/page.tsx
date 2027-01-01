@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/utils";
-import { Empty, ErrorNote, Loading, PageHeader, Panel, Stat } from "@/components/portal/ui";
+import { CalendarDays, ClipboardList, Layers, Users } from "lucide-react";
+import { useAuth } from "@/context/auth-context";
+import { Welcome } from "@/components/portal/home";
+import { Empty, ErrorNote, Loading, Panel, Stat } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
 import { fmtTime, todayIsoDay } from "@/components/academics/data";
 import { loadTeacherBase } from "./shared";
 
 export default function TeacherHome() {
+  const { user } = useAuth();
   const { data, error, loading, reload } = useData(async () => {
     const base = await loadTeacherBase();
     const ids = base.batches.map((b) => b.id);
@@ -30,14 +34,16 @@ export default function TeacherHome() {
   const today = (data?.timetable ?? []).filter((t) => t.is_active && t.day_of_week === todayIsoDay()).sort((a, b) => a.start_time.localeCompare(b.start_time));
   return (
     <div>
-      <PageHeader title="Overview" />
+      <Welcome name={user?.full_name}>
+        <p className="mt-2 text-white/85">{today.length ? `You have ${today.length} class${today.length === 1 ? "" : "es"} today.` : "No classes on the timetable today."}</p>
+      </Welcome>
       {error ? <ErrorNote message={error} onRetry={reload} /> : loading || !data ? <Loading /> : (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="My batches" value={data.batches.filter((b) => b.is_active).length} />
-            <Stat label="My students" value={data.studentCount} tone="teal" />
-            <Stat label="Classes today" value={today.length} tone="purple" />
-            <Stat label="Submissions to grade" value={data.ungraded} tone={data.ungraded ? "yellow" : "blue"} />
+            <Stat label="My batches" value={data.batches.filter((b) => b.is_active).length} tone="purple" icon={Layers} />
+            <Stat label="My students" value={data.studentCount} tone="teal" icon={Users} href="/teacher/students" />
+            <Stat label="Classes today" value={today.length} icon={CalendarDays} />
+            <Stat label="Submissions to grade" value={data.ungraded} tone={data.ungraded ? "yellow" : "teal"} icon={ClipboardList} href="/teacher/assignments" />
           </div>
           {!data.batches.length && <Empty title="No batches assigned yet" text="An administrator assigns batches to you from Batches & timetable." />}
           <div className="grid gap-6 lg:grid-cols-2">

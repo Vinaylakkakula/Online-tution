@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, LoaderCircle, X } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, Inbox, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputCls =
@@ -33,14 +34,31 @@ export function Panel({ title, actions, children, className }: { title?: string;
   );
 }
 
-export function Stat({ label, value, hint, tone = "blue" }: { label: string; value: React.ReactNode; hint?: string; tone?: "blue" | "teal" | "purple" | "yellow" | "red" }) {
-  const tones = { blue: "text-accent bg-accent-soft", teal: "text-moss bg-moss-soft", purple: "text-plum bg-plum-soft", yellow: "text-gold-ink bg-gold-soft", red: "text-red-600 bg-red-50" };
-  return (
-    <div className="rounded-2xl border border-slate-100 bg-surface p-5 shadow-sm">
-      <p className="text-sm font-medium text-ink-soft">{label}</p>
-      <p className={cn("mt-2 inline-block rounded-xl px-2.5 py-0.5 font-display text-3xl font-semibold", tones[tone])}>{value}</p>
-      {hint && <p className="mt-2 text-xs text-ink-soft">{hint}</p>}
-    </div>
+export type Tone = "blue" | "teal" | "purple" | "yellow" | "red";
+/** Soft coloured squares behind icons. */
+export const TILE: Record<Tone, string> = { blue: "text-accent bg-accent-soft", teal: "text-moss bg-moss-soft", purple: "text-plum bg-plum-soft", yellow: "text-gold-ink bg-gold-soft", red: "text-red-600 bg-red-50" };
+
+/** One number. With `href` the whole card opens the page behind it. */
+export function Stat({ label, value, hint, tone = "blue", icon: Icon, href }: { label: string; value: React.ReactNode; hint?: string; tone?: Tone; icon?: LucideIcon; href?: string }) {
+  const look = "flex h-full flex-col rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm sm:p-5";
+  const body = (
+    <>
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-sm font-medium text-ink-soft">{label}</span>
+        {Icon ? (
+          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", TILE[tone])}><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+        ) : (
+          <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full bg-current", TILE[tone].split(" ")[0])} aria-hidden="true" />
+        )}
+      </span>
+      <span className="mt-2 block font-display text-2xl font-semibold text-ink sm:text-3xl">{value}</span>
+      {hint && <span className="mt-1 block text-xs text-ink-soft">{hint}</span>}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cn(look, "transition hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-md motion-reduce:transform-none")}>{body}</Link>
+  ) : (
+    <div className={look}>{body}</div>
   );
 }
 
@@ -100,10 +118,14 @@ export function Badge({ children, tone = "slate" }: { children: React.ReactNode;
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
 }
 
+/** Grey shapes where the content will be, which feels quicker than a spinner. */
 export function Loading({ label = "Loading..." }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-ink-soft" role="status">
-      <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> {label}
+    <div className="space-y-3 py-2" role="status">
+      <span className="sr-only">{label}</span>
+      {["w-full", "w-full", "w-2/3"].map((w, i) => (
+        <span key={i} className={cn("block h-20 animate-pulse rounded-2xl bg-slate-100 motion-reduce:animate-none", w)} style={{ animationDelay: `${i * 120}ms` }} aria-hidden="true" />
+      ))}
     </div>
   );
 }
@@ -127,8 +149,8 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 
 export function Empty({ title, text, action, icon }: { title: string; text?: string; action?: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 px-6 py-10 text-center">
-      {icon && <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-ink-soft">{icon}</div>}
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-surface/60 px-6 py-10 text-center">
+      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent">{icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}</div>
       <p className="font-semibold text-ink">{title}</p>
       {text && <p className="mt-1 text-sm text-ink-soft">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
