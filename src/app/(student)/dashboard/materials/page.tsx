@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { Bookmark, Download, ExternalLink, FileText, Search } from "lucide-react";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Bookmark, ChevronRight, Download, ExternalLink, Eye, GraduationCap, Home, Search } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import { formatDate } from "@/lib/utils";
-import { Badge, Btn, Empty, ErrorNote, Loading, PageHeader, inputCls } from "@/components/portal/ui";
+import { cn } from "@/lib/utils";
+import { MATERIAL_FOLDERS, OTHER_SUBJECT, ROW_LABEL, canView, folderCount, folderOf, rowName, sortRows, subjectsToShow, type MaterialFolder } from "@/lib/materials";
+import { Btn, Empty, ErrorNote, Loading, inputCls } from "@/components/portal/ui";
 import { useData, must } from "@/components/portal/use-data";
-import { MATERIAL_CATEGORIES } from "@/components/academics/data";
-import { openFile } from "@/components/academics/assignments-manager";
+import { downloadLearningFile, openLearningFile } from "@/components/academics/data";
 import { loadStudentBase } from "../shared";
+import { BookArt, FolderArt, SubjectMark } from "./art";
 
 type Material = {
   id: string;
@@ -23,48 +26,48 @@ type Material = {
   external_url: string | null;
   file_type: string;
   file_size_bytes: number;
-  download_count: number;
   created_at: string;
 };
+type Subject = { id: string; title: string; slug: string | null; icon: string; colour: string; class_levels: string[]; status: string };
 
-function fmtSize(bytes: number) {
-  if (!bytes) return "";
-  const mb = bytes / (1024 * 1024);
-  return mb < 1 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${mb.toFixed(1)} MB`;
+const BASE = "/dashboard/materials";
+const href = (subject?: string, folder?: string) => BASE + (subject ? `?subject=${encodeURIComponent(subject)}${folder ? `&folder=${folder}` : ""}` : "");
+const size = (bytes: number) => (!bytes ? "" : bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
+const pill = "inline-flex items-center justify-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-xs font-semibold text-ink ring-1 ring-slate-200 transition hover:bg-accent-soft hover:ring-accent/40";
+
+async function load() {
+  const base = await loadStudentBase();
+  const s = createClient();
+  const [materials, bookmarks, subjects] = await Promise.all([
+    s
+      .from("study_materials")
+      .select("id,title,description,subject_id,batch_id,chapter_title,material_category,storage_path,external_url,file_type,file_size_bytes,created_at")
+      .order("created_at", { ascending: false })
+      .then((r) => must(r) as Material[]),
+    s.from("student_bookmarks").select("id,material_id").eq("student_id", base.me).eq("item_type", "material").then((r) => must(r) as { id: string; material_id: string | null }[]),
+    s.from("subjects").select("id,title,slug,icon,colour,class_levels,status").order("sort_order").then((r) => must(r) as Subject[]),
+  ]);
+  const classes = Array.from(new Set(base.enrollments.map(base.classFor).filter((c): c is string => !!c)));
+  const known = new Set(subjects.map((x) => x.id));
+  const cards = [
+    ...subjectsToShow(subjects, classes, new Set(materials.map((m) => m.subject_id))).map((x) => ({ slug: x.slug || x.id, title: x.title, icon: x.icon, colour: x.colour, files: materials.filter((m) => m.subject_id === x.id) })),
+    { slug: OTHER_SUBJECT, title: "Other Resources", icon: "file", colour: "orange", files: materials.filter((m) => !m.subject_id || !known.has(m.subject_id)) },
+  ];
+  return { ...base, classes, cards, bookmarks };
 }
 
-export default function StudentMaterials() {
-  const [catFilter, setCatFilter] = useState("All");
-  const [subjectFilter, setSubjectFilter] = useState("All");
+/** Subject, then folder, then the list of chapters. The address holds the place, so Back and shared links work. */
+function Materials() {
+  const params = useSearchParams();
   const [search, setSearch] = useState("");
+  const { data, error, loading, reload, setData } = useData(load);
 
-  const { data, error, loading, reload } = useData(async () => {
-    const base = await loadStudentBase();
-    const s = createClient();
-    const [materials, bookmarks] = await Promise.all([
-      s
-        .from("study_materials")
-        .select("id,title,description,subject_id,batch_id,chapter_title,material_category,storage_path,external_url,file_type,file_size_bytes,download_count,created_at")
-        .order("created_at", { ascending: false })
-        .then((r) => must(r) as Material[]),
-      s
-        .from("student_bookmarks")
-        .select("id,material_id")
-        .eq("student_id", base.me)
-        .eq("item_type", "material")
-        .then((r) => must(r) as { id: string; material_id: string | null }[]),
-    ]);
-    return { ...base, materials, bookmarks };
-  });
+  if (error) return <ErrorNote message={error} onRetry={reload} />;
+  if (!data) return loading ? <Loading /> : null;
 
-  async function handleOpen(m: Material) {
-    void createClient().rpc("increment_material_download", { p_material_id: m.id });
-    if (m.storage_path) {
-      await openFile(m.storage_path);
-    } else if (m.external_url) {
-      window.open(m.external_url, "_blank", "noopener,noreferrer");
-    }
-  }
+  const subject = data.cards.find((c) => c.slug === params?.get("subject"));
+  const folder = subject && MATERIAL_FOLDERS.find((f) => f.key === params?.get("folder"));
+  const classLabel = data.classes.length === 1 ? data.classes[0] : "My classes";
 
   async function toggleBookmark(m: Material) {
     if (!data) return;
@@ -73,125 +76,185 @@ export default function StudentMaterials() {
     if (existing) {
       const { error: err } = await s.from("student_bookmarks").delete().eq("id", existing.id);
       if (err) return toast.error(err.message);
+      setData({ ...data, bookmarks: data.bookmarks.filter((b) => b.id !== existing.id) });
       toast.success("Removed from bookmarks.");
     } else {
-      const { error: err } = await s.from("student_bookmarks").insert({
-        student_id: data.me,
-        item_type: "material",
-        material_id: m.id,
-      });
+      const { data: row, error: err } = await s.from("student_bookmarks").insert({ student_id: data.me, item_type: "material", material_id: m.id }).select("id,material_id").single();
       if (err) return toast.error(err.message);
-      toast.success("Note saved to bookmarks.");
+      setData({ ...data, bookmarks: [...data.bookmarks, row as { id: string; material_id: string }] });
+      toast.success("Saved to bookmarks.");
     }
-    void reload();
   }
 
-  const subjectIds = Array.from(new Set((data?.materials ?? []).map((m) => m.subject_id).filter(Boolean) as string[]));
-  const filtered = (data?.materials ?? []).filter((m) => {
-    const cat = m.material_category || "Notes";
-    if (catFilter !== "All" && cat !== catFilter) return false;
-    if (subjectFilter !== "All" && m.subject_id !== subjectFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        m.title.toLowerCase().includes(q) ||
-        (m.chapter_title ?? "").toLowerCase().includes(q) ||
-        (m.description ?? "").toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const list = { saved: new Set(data.bookmarks.map((b) => b.material_id)), onBookmark: toggleBookmark, batchName: data.batches.length > 1 ? data.batchName : undefined };
 
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Notes & study materials" description="Download handwritten notes, formula sheets, DPPs, worksheets, and links shared by your teachers." />
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {["All", ...MATERIAL_CATEGORIES].map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCatFilter(c)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                catFilter === c ? "bg-plum-fill text-white" : "bg-surface text-ink-soft ring-1 ring-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <div className="relative sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search notes, chapters..." className={inputCls + " pl-9"} />
-        </div>
+  if (subject && folder)
+    return (
+      <div>
+        <Crumbs items={[[classLabel, href()], [subject.title, href(subject.slug)], [folder.name]]} />
+        <header className="mb-5 flex items-center gap-4">
+          <FolderArt folder={folder.key} className="w-16 shrink-0 sm:w-20" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">{folder.name}</h1>
+            <p className="mt-0.5 text-sm text-ink-soft">{folder.about}</p>
+          </div>
+          <BookArt className="hidden h-20 sm:block" />
+        </header>
+        <FileList files={sortRows(subject.files.filter((m) => folderOf(m.material_category) === folder), folder)} folder={folder} {...list} />
       </div>
+    );
 
-      {subjectIds.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubjectFilter("All")}
-            className={`rounded-xl px-3 py-1 text-xs font-semibold ${subjectFilter === "All" ? "bg-slate-900 text-white" : "bg-slate-100 text-ink-soft"}`}
-          >
-            All subjects
-          </button>
-          {subjectIds.map((sid) => (
-            <button
-              key={sid}
-              type="button"
-              onClick={() => setSubjectFilter(sid)}
-              className={`rounded-xl px-3 py-1 text-xs font-semibold ${subjectFilter === sid ? "bg-slate-900 text-white" : "bg-slate-100 text-ink-soft"}`}
-            >
-              {data?.subjectName(sid) ?? "Subject"}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {error ? (
-        <ErrorNote message={error} onRetry={reload} />
-      ) : loading || !data ? (
-        <Loading />
-      ) : !filtered.length ? (
-        <Empty title="No matching study materials" text="Notes and worksheets shared for your batches will appear here." />
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {filtered.map((m) => {
-            const bookmarked = data.bookmarks.some((b) => b.material_id === m.id);
+  if (subject)
+    return (
+      <div>
+        <Crumbs items={[[classLabel, href()], [subject.title]]} />
+        <header className="mb-6 flex items-center gap-4">
+          <SubjectMark title={subject.title} icon={subject.icon} colour={subject.colour} className="h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">{subject.title}</h1>
+            <p className="mt-0.5 text-ink-soft">Study resources</p>
+          </div>
+          <BookArt className="hidden h-24 sm:block" />
+        </header>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+          {MATERIAL_FOLDERS.map((f) => {
+            const files = subject.files.filter((m) => folderOf(m.material_category) === f);
             return (
-              <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-plum-soft text-plum">
-                  <FileText className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge tone="purple">{m.material_category || "Notes"}</Badge>
-                    <Badge>{m.file_type.toUpperCase()}</Badge>
-                    {m.chapter_title && <span className="text-xs font-medium text-ink-soft">{m.chapter_title}</span>}
-                  </div>
-                  <p className="mt-1 font-semibold text-ink">{m.title}</p>
-                  <p className="text-xs text-ink-soft">
-                    {[data.subjectName(m.subject_id), fmtSize(m.file_size_bytes), formatDate(m.created_at)].filter(Boolean).join(" · ")}
-                  </p>
-                  {m.description && <p className="mt-1 text-sm text-ink-soft">{m.description}</p>}
-                </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  {(m.storage_path || m.external_url) && (
-                    <Btn size="sm" variant="primary" onClick={() => handleOpen(m)}>
-                      {m.storage_path ? <Download className="h-3.5 w-3.5" /> : <ExternalLink className="h-3.5 w-3.5" />}
-                      {m.storage_path ? "Open" : "Link"}
-                    </Btn>
-                  )}
-                  <Btn size="sm" variant="ghost" onClick={() => toggleBookmark(m)}>
-                    <Bookmark className={`h-3.5 w-3.5 ${bookmarked ? "fill-current text-plum" : ""}`} />
-                  </Btn>
-                </div>
+              <li key={f.key}>
+                <Link href={href(subject.slug, f.key)} className={cn(card, "px-3 py-5", !files.length && "opacity-70")}>
+                  <FolderArt folder={f.key} className="w-20" />
+                  <span className="font-semibold leading-tight text-ink">{f.name}</span>
+                  <span className="text-xs text-ink-soft">{folderCount(files, f)}</span>
+                </Link>
               </li>
             );
           })}
         </ul>
+      </div>
+    );
+
+  const q = search.trim().toLowerCase();
+  const found = q ? data.cards.flatMap((c) => c.files.filter((m) => `${m.title} ${m.chapter_title ?? ""} ${m.description ?? ""} ${c.title}`.toLowerCase().includes(q)).map((m) => ({ ...m, place: `${c.title} · ${folderOf(m.material_category).name}` }))) : [];
+  return (
+    <div>
+      <header className="mb-6 text-center">
+        <h1 className="flex flex-wrap items-center justify-center gap-x-3 font-display text-2xl font-semibold text-ink sm:text-3xl">
+          <GraduationCap className="h-8 w-8 text-accent" aria-hidden="true" />
+          {data.classes.length === 1 ? `${data.classes[0]} – Study Material` : "Study Material"}
+        </h1>
+        <p className="mt-1 text-lg text-ink-soft">Select a subject</p>
+        <label className="relative mx-auto mt-4 block max-w-md">
+          <span className="sr-only">Search all files</span>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search chapters and papers" className={cn(inputCls, "pl-10")} />
+        </label>
+      </header>
+      {q ? (
+        <FileList files={found} {...list} empty="Nothing matches your search" />
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {data.cards.map((c) => (
+            <li key={c.slug}>
+              <Link href={href(c.slug)} className={cn(card, "px-3 py-6")}>
+                <SubjectMark title={c.title} icon={c.icon} colour={c.colour} className="h-14 w-14 text-lg" />
+                <span className="font-semibold leading-tight text-ink">{c.title}</span>
+                <span className="text-xs text-ink-soft">{c.files.length ? `${c.files.length} ${c.files.length === 1 ? "file" : "files"}` : "No files yet"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
+  );
+}
+
+const card =
+  "flex h-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-surface text-center shadow-sm transition hover:-translate-y-0.5 hover:border-gold hover:bg-gold-soft hover:shadow-md focus-visible:border-gold focus-visible:bg-gold-soft motion-reduce:transform-none";
+
+function Crumbs({ items }: { items: [string, string?][] }) {
+  return (
+    <nav aria-label="You are here" className="mb-5">
+      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-ink-soft">
+        <li><Link href="/dashboard" aria-label="Dashboard" className="block rounded p-1 hover:text-ink"><Home className="h-4 w-4" aria-hidden="true" /></Link></li>
+        {items.map(([label, to], i) => (
+          <li key={i} className="flex items-center gap-1.5">
+            <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            {to ? <Link href={to} className="py-1 hover:text-ink hover:underline">{label}</Link> : <span aria-current="page" className="py-1 font-semibold text-ink">{label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function FileList({ files, folder, saved, onBookmark, batchName, empty }: { files: (Material & { place?: string })[]; folder?: MaterialFolder; saved: Set<string | null>; onBookmark: (m: Material) => void; batchName?: (id: string | null) => string; empty?: string }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  async function run(m: Material, action: () => Promise<void>) {
+    setBusy(m.id);
+    try {
+      await action();
+      void createClient().rpc("increment_material_download", { p_material_id: m.id });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not open the file.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (!files.length) return <Empty title={empty ?? "No files yet"} text={empty ? "Try another word." : "Your teacher has not added anything to this folder."} />;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
+      <div className="hidden grid-cols-[3rem_1fr_4rem_17rem] gap-3 border-b border-slate-200 bg-accent-soft px-4 py-3 text-sm font-semibold text-ink md:grid" aria-hidden="true">
+        <span>#</span>
+        <span>{folder ? ROW_LABEL[folder.by] : "Name"}</span>
+        <span>File</span>
+      </div>
+      <ol className="divide-y divide-slate-100">
+        {files.map((m, i) => {
+          const name = rowName(m);
+          const more = [m.place, m.title !== name ? m.title : null, m.description, batchName?.(m.batch_id), size(m.file_size_bytes)].filter(Boolean).join(" · ");
+          const link = !m.storage_path && m.external_url;
+          const isSaved = saved.has(m.id);
+          return (
+            <li key={m.id} className="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3 gap-y-3 px-4 py-3 md:grid-cols-[3rem_1fr_4rem_17rem]">
+              <span className="font-semibold text-ink">{i + 1}</span>
+              <div className="min-w-0">
+                <p className="break-words font-medium text-ink">{name}</p>
+                {more && <p className="break-words text-xs text-ink-soft">{more}</p>}
+              </div>
+              <span className={cn("grid h-8 w-11 place-items-center rounded-md text-[10px] font-bold text-white", m.file_type === "pdf" ? "bg-[#c8281e]" : "bg-[#5b3418]")}>{(link ? "link" : m.file_type).slice(0, 4).toUpperCase()}</span>
+              <div className="col-span-3 flex flex-wrap items-center gap-2 pl-10 md:col-span-1 md:flex-nowrap md:pl-0">
+                {link ? (
+                  <a href={link} target="_blank" rel="noopener noreferrer" className={pill} aria-label={`Open ${name}`} onClick={() => void createClient().rpc("increment_material_download", { p_material_id: m.id })}>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> View
+                  </a>
+                ) : m.storage_path ? (
+                  <>
+                    {canView(m.file_type) && (
+                      <button type="button" className={pill} disabled={busy === m.id} aria-label={`View ${name}`} onClick={() => void run(m, () => openLearningFile(m.storage_path!))}>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" /> View
+                      </button>
+                    )}
+                    <button type="button" className={pill} disabled={busy === m.id} aria-label={`Download ${name}`} onClick={() => void run(m, () => downloadLearningFile(m.storage_path!, `${name}.${m.file_type}`))}>
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download
+                    </button>
+                  </>
+                ) : null}
+                <Btn size="sm" variant="ghost" aria-label={isSaved ? `Remove ${name} from bookmarks` : `Save ${name} to bookmarks`} aria-pressed={isSaved} onClick={() => onBookmark(m)}>
+                  <Bookmark className={cn("h-4 w-4", isSaved && "fill-current text-accent")} aria-hidden="true" />
+                </Btn>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export default function StudentMaterials() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Materials />
+    </Suspense>
   );
 }

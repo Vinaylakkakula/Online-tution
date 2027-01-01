@@ -116,7 +116,7 @@ export default function StudentBookmarksPage() {
                       <FileText className="h-5 w-5" />
                     </span>
                     <div>
-                      <Badge tone="purple">{b.study_materials.material_category || "Notes"}</Badge>
+                      <Badge tone="purple">{b.study_materials.material_category || "Class Notes"}</Badge>
                       <p className="mt-1 font-semibold text-ink">{b.study_materials.title}</p>
                       <p className="text-xs text-ink-soft">
                         {[b.study_materials.chapter_title, b.study_materials.file_type.toUpperCase(), `Saved ${formatDate(b.created_at)}`].filter(Boolean).join(" · ")}

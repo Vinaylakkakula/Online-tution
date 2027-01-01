@@ -89,6 +89,16 @@ keep internal notes.
 Teachers see the same tools in their portal, limited to their own batches. Students see
 their own information only.
 
+## Notes and materials
+
+Students open **Notes & materials**, choose a subject, then one of five folders (Textbook, Class Notes, Study Material, Previous Exam
+Papers, Model Papers), and see a numbered list with **View** and **Download**. The subjects shown are those of the student's class in
+Admin > Subjects, plus "Other Resources" for files without a subject.
+
+To add files: Admin (or Teacher) > Notes & materials > **Add a file**. Pick the batch, subject and folder. **Share and add another** keeps
+those choices, which is quickest for a whole book. Lists follow the chapter number; exam papers show the newest year first. The pencil
+moves a file to another subject or folder. A file belongs to one batch, so share it again for a second batch.
+
 ## Receipts by e-mail
 
 After a successful payment the student gets a receipt by e-mail: number, course, plan, dates, amount and payment ID, with a link to

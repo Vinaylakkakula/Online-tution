@@ -54,8 +54,6 @@ export async function fetchStaffOptions(): Promise<Option[]> {
   return rows.map((r) => ({ value: r.id, label: r.full_name }));
 }
 
-export const MATERIAL_CATEGORIES = ["Notes", "Formula Sheet", "DPP", "PDF", "Worksheet", "Slides"] as const;
-
 export async function currentUserId(): Promise<string> {
   const { data, error } = await createClient().auth.getUser();
   if (error || !data.user) throw new Error("Your session has expired. Please sign in again.");
@@ -82,6 +80,19 @@ export async function openLearningFile(path: string): Promise<void> {
     tab?.close();
     throw e;
   }
+}
+
+/** Saves a private file to the device under a readable name. */
+export async function downloadLearningFile(path: string, name: string): Promise<void> {
+  const file = name.replace(/[\\/:*?"<>|\r\n]+/g, " ").trim();
+  const { data, error } = await createClient().storage.from("learning-materials").createSignedUrl(path, 600, { download: file });
+  if (error || !data) throw new Error(error?.message ?? "Could not download the file.");
+  const a = document.createElement("a");
+  a.href = data.signedUrl;
+  a.download = file;
+  document.body.append(a);
+  a.click();
+  a.remove();
 }
 
 /** Clears out a file that nothing points to any more. Never worth stopping anyone for. */

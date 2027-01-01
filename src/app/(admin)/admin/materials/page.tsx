@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/portal/ui";
 export default function AdminMaterialsPage() {
   return (
     <div>
-      <PageHeader title="Notes & study materials" description="Upload handwritten notes, formula sheets, DPPs, and worksheets for any batch." />
+      <PageHeader title="Notes & study materials" description="Students open a subject, then a folder: Textbook, Class Notes, Study Material, Previous Exam Papers or Model Papers." />
       <MaterialsManager />
     </div>
   );

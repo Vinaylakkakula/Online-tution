@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink, FileText, Plus, Search, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/utils";
@@ -11,7 +11,8 @@ import { useData, must } from "@/components/portal/use-data";
 import { BatchPicker } from "./batch-picker";
 import { openFile } from "./assignments-manager";
 import { DOCUMENT_IMAGE_SIDE, shrinkImage } from "@/lib/media/shrink-image";
-import { MATERIAL_CATEGORIES, currentUserId, fetchBatches, fetchSubjectsOptions, uploadLearningFile } from "./data";
+import { MATERIAL_CATEGORIES, ROW_LABEL, folderOf, rowName } from "@/lib/materials";
+import { currentUserId, fetchBatches, fetchSubjectsOptions, removeLearningFile, uploadLearningFile } from "./data";
 
 type Material = {
   id: string;
@@ -37,7 +38,9 @@ function fmtSize(bytes: number) {
   return mb < 1 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${mb.toFixed(1)} MB`;
 }
 
-/** Share notes, formula sheets, DPPs, and worksheets with a batch. Used by admins and teachers. */
+type Form = { old?: Material; batch_id: string; subject_id: string; folder: string; name: string; description: string; link: string };
+
+/** Put files into a subject's folders for a batch. Students see subject, folder, then the list. Used by admins and teachers. */
 export function MaterialsManager() {
   const batches = useData(() => fetchBatches(), []);
   const subjects = useData(fetchSubjectsOptions, []);
@@ -51,54 +54,63 @@ export function MaterialsManager() {
     return must(await q) as Material[];
   }, [batchId]);
 
-  const [form, setForm] = useState<{ batch_id: string; subject_id: string; chapter_title: string; material_category: string; title: string; description: string; link: string } | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [fileKey, setFileKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const { confirm, dialog } = useConfirm();
 
-  function onFilePick(picked: File | null) {
-    setFile(picked);
-    if (!picked || !form) return;
-    const lower = picked.name.toLowerCase();
-    const autoCat = lower.includes("formula") ? "Formula Sheet" : lower.includes("dpp") ? "DPP" : lower.includes("worksheet") ? "Worksheet" : lower.endsWith(".pdf") ? "PDF" : "Notes";
-    const autoTitle = !form.title.trim() ? picked.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ") : form.title;
-    setForm({ ...form, material_category: autoCat, title: autoTitle });
+  function open(next: Form) {
+    setFile(null);
+    setForm(next);
   }
 
-  async function create() {
+  function onFilePick(picked: File | null) {
+    setFile(picked);
+    if (picked && form && !form.name.trim()) setForm({ ...form, name: picked.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ").trim() });
+  }
+
+  async function save(another: boolean) {
     if (!form) return;
-    if (!form.batch_id || form.title.trim().length < 2) return toast.error("Choose a batch and enter a title.");
-    if (!file && !form.link.trim()) return toast.error("Attach a file or add a link.");
-    if (form.link && (!isSafeHref(form.link.trim()) || !form.link.trim().startsWith("http"))) return toast.error("Links must start with https://");
+    const name = form.name.trim();
+    const link = form.link.trim();
+    if (!form.batch_id || name.length < 2) return toast.error(`Choose a batch and fill in "${ROW_LABEL[folderOf(form.folder).by]}".`);
+    if (!file && !link && !form.old?.storage_path) return toast.error("Attach a file or add a link.");
+    if (link && (!isSafeHref(link) || !link.startsWith("http"))) return toast.error("Links must start with https://");
     setSaving(true);
     try {
-      const me = await currentUserId();
-      const batch = batches.data?.find((b) => b.id === form.batch_id);
       // Shrink here, so the size and type shown to students match the stored file.
       const upload = file && (await shrinkImage(file, DOCUMENT_IMAGE_SIDE));
-      const storage_path = upload ? await uploadLearningFile(`materials/${form.batch_id}`, upload) : null;
-      const { error } = await createClient().from("study_materials").insert({
-        batch_id: form.batch_id,
-        course_id: batch?.course_id ?? null,
+      const path = upload ? await uploadLearningFile(`materials/${form.batch_id}`, upload) : null;
+      const source = upload
+        ? { storage_path: path, external_url: null, file_type: (upload.name.split(".").pop() ?? "file").toLowerCase(), file_size_bytes: upload.size }
+        : link && link !== form.old?.external_url
+          ? { storage_path: null, external_url: link, file_type: "link", file_size_bytes: 0 }
+          : {};
+      const row = {
         subject_id: form.subject_id || null,
-        chapter_title: form.chapter_title.trim() || null,
-        material_category: form.material_category || "Notes",
-        title: form.title.trim(),
+        material_category: form.folder,
+        // Older files keep their separate title; their chapter is what students see first.
+        ...(form.old?.chapter_title ? { chapter_title: name } : { title: name }),
         description: form.description.trim() || null,
-        storage_path,
-        external_url: storage_path ? null : form.link.trim(),
-        file_type: upload ? (upload.name.split(".").pop() ?? "file").toLowerCase() : "link",
-        file_size_bytes: upload?.size ?? 0,
-        is_published: true,
-        uploaded_by: me,
-      });
-      if (error) throw error;
-      toast.success("Note / study material shared with the batch.");
-      setForm(null);
+        ...source,
+      };
+      const table = createClient().from("study_materials");
+      const { data, error } = form.old
+        ? await table.update(row).eq("id", form.old.id).select("id")
+        : await table.insert({ ...row, batch_id: form.batch_id, course_id: batches.data?.find((b) => b.id === form.batch_id)?.course_id ?? null, is_published: true, uploaded_by: await currentUserId() }).select("id");
+      if (error || !data?.length) {
+        if (path) await removeLearningFile(path);
+        throw new Error(error && error.code !== "42501" ? error.message : "Only the person who shared this file, or an admin, can change it.");
+      }
+      if (form.old?.storage_path && "storage_path" in source) await removeLearningFile(form.old.storage_path);
+      toast.success(form.old ? "Saved." : `Shared in ${form.folder}.`);
       setFile(null);
+      setFileKey((k) => k + 1);
+      setForm(another ? { ...form, name: "", description: "", link: "" } : null);
       void list.reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not share the material.");
+      toast.error(e instanceof Error ? e.message : "Could not share the file.");
     } finally {
       setSaving(false);
     }
@@ -118,8 +130,7 @@ export function MaterialsManager() {
   const subjectName = (id: string | null) => subjects.data?.find((s) => s.value === id)?.label ?? "";
 
   const filtered = (list.data ?? []).filter((m) => {
-    const cat = m.material_category || "Notes";
-    if (catFilter !== "All" && cat !== catFilter) return false;
+    if (catFilter !== "All" && folderOf(m.material_category).name !== catFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
@@ -144,10 +155,10 @@ export function MaterialsManager() {
           </div>
         </div>
         <Btn
-          onClick={() => setForm({ batch_id: batchId, subject_id: "", chapter_title: "", material_category: "Notes", title: "", description: "", link: "" })}
+          onClick={() => open({ batch_id: batchId, subject_id: "", folder: catFilter === "All" ? "Class Notes" : catFilter, name: "", description: "", link: "" })}
           disabled={!batches.data?.length}
         >
-          <Plus className="h-4 w-4" /> Share notes / material
+          <Plus className="h-4 w-4" /> Add a file
         </Btn>
       </div>
 
@@ -171,30 +182,29 @@ export function MaterialsManager() {
       ) : list.loading ? (
         <Loading />
       ) : !filtered.length ? (
-        <Empty title="No study materials found" text="Share notes, formula sheets, DPPs or worksheets for your batches." />
+        <Empty title="No study materials found" text="Add textbooks, notes, study material and exam papers for your batches." />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {filtered.map((m) => (
-            <li key={m.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+            <li key={m.id} className="flex flex-wrap items-start gap-3 sm:flex-nowrap rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                 <FileText className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge tone="blue">{m.material_category || "Notes"}</Badge>
+                  <Badge tone="blue">{folderOf(m.material_category).name}</Badge>
                   <Badge>{m.file_type.toUpperCase()}</Badge>
-                  {m.chapter_title && <span className="text-xs font-medium text-ink-soft">{m.chapter_title}</span>}
                 </div>
-                <p className="mt-1 font-semibold text-ink">{m.title}</p>
+                <p className="mt-1 font-semibold text-ink">{rowName(m)}</p>
                 <p className="text-xs text-ink-soft">
-                  {[batchName(m.batch_id), subjectName(m.subject_id), fmtSize(m.file_size_bytes), formatDate(m.created_at)].filter(Boolean).join(" · ")}
+                  {[m.title !== rowName(m) ? m.title : "", batchName(m.batch_id), subjectName(m.subject_id), fmtSize(m.file_size_bytes), formatDate(m.created_at)].filter(Boolean).join(" · ")}
                 </p>
                 <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-ink-soft">
                   <Download className="h-3 w-3" /> {m.download_count ?? 0} downloads
                 </p>
                 {m.description && <p className="mt-1 text-sm text-ink-soft">{m.description}</p>}
               </div>
-              <div className="flex gap-1">
+              <div className="flex w-full justify-end gap-1 sm:w-auto">
                 {m.storage_path ? (
                   <Btn size="sm" variant="ghost" onClick={() => openFile(m.storage_path!)}>
                     Open
@@ -204,6 +214,9 @@ export function MaterialsManager() {
                     <ExternalLink className="h-3.5 w-3.5" /> Open
                   </a>
                 ) : null}
+                <Btn size="sm" variant="ghost" aria-label={`Edit ${rowName(m)}`} onClick={() => open({ old: m, batch_id: m.batch_id ?? "", subject_id: m.subject_id ?? "", folder: folderOf(m.material_category).name, name: rowName(m), description: m.description ?? "", link: m.external_url ?? "" })}>
+                  <Pencil className="h-3.5 w-3.5" />
+                </Btn>
                 <Btn size="sm" variant="ghost" className="text-red-600" onClick={() => remove(m)} aria-label="Remove">
                   <Trash2 className="h-3.5 w-3.5" />
                 </Btn>
@@ -216,40 +229,42 @@ export function MaterialsManager() {
       <Modal
         open={!!form}
         onClose={() => setForm(null)}
-        title="Share notes & study material"
+        title={form?.old ? "Edit file" : "Add a file"}
         wide
         footer={
           <>
             <Btn variant="secondary" onClick={() => setForm(null)}>Cancel</Btn>
-            <Btn onClick={create} loading={saving}>Share</Btn>
+            {!form?.old && <Btn variant="secondary" onClick={() => void save(true)} disabled={saving}>Share and add another</Btn>}
+            <Btn onClick={() => void save(false)} loading={saving}>{form?.old ? "Save" : "Share"}</Btn>
           </>
         }
       >
         {form && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v })} />
-            <Field label="Category">
-              <select value={form.material_category} onChange={(e) => setForm({ ...form, material_category: e.target.value })} className={inputCls}>
-                {MATERIAL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label="Title" className="sm:col-span-2">
-              <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={inputCls} placeholder="e.g. Quadratic Equations Handwritten Notes" />
-            </Field>
-            <Field label="Subject">
+            {form.old ? (
+              <Field label="Batch"><input value={batchName(form.batch_id)} className={inputCls} disabled /></Field>
+            ) : (
+              <BatchPicker batches={(batches.data ?? []).filter((b) => b.is_active)} value={form.batch_id} onChange={(v) => setForm({ ...form, batch_id: v })} />
+            )}
+            <Field label="Subject" help="Without a subject it goes to Other Resources.">
               <select value={form.subject_id} onChange={(e) => setForm({ ...form, subject_id: e.target.value })} className={inputCls}>
-                <option value="">General / All</option>
+                <option value="">Other Resources</option>
                 {(subjects.data ?? []).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </Field>
-            <Field label="Chapter / Topic (optional)">
-              <input value={form.chapter_title} onChange={(e) => setForm({ ...form, chapter_title: e.target.value })} className={inputCls} placeholder="e.g. Chapter 4: Quadratics" />
+            <Field label="Folder">
+              <select value={form.folder} onChange={(e) => setForm({ ...form, folder: e.target.value })} className={inputCls}>
+                {MATERIAL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label={ROW_LABEL[folderOf(form.folder).by]} help="Start with the number or year to keep the list in order.">
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder={{ chapter: "e.g. Chapter 1 - Real Numbers", year: "e.g. 2025 - Annual Exam", set: "e.g. Set 1" }[folderOf(form.folder).by]} />
             </Field>
             <Field label="Description (optional)" className="sm:col-span-2">
               <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
             </Field>
-            <Field label="Upload file" help="PDF, Word, PowerPoint, text or image, up to 20 MB." className="sm:col-span-2">
-              <input type="file" onChange={(e) => onFilePick(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
+            <Field label={form.old?.storage_path ? "Replace the file (optional)" : "Upload file"} help="PDF, Word, PowerPoint, text or image, up to 20 MB. PDF is best: students can read it without downloading." className="sm:col-span-2">
+              <input key={fileKey} type="file" onChange={(e) => onFilePick(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
             </Field>
             <Field label="...or external link (Google Drive / PDF link)" className="sm:col-span-2">
               <input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://" className={inputCls} disabled={!!file} />
