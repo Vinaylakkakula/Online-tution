@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Lora, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
+import { BrandProvider } from "@/context/brand-context";
 import { AuthProvider } from "@/context/auth-context";
 import { getDocument } from "@/lib/cms/queries";
 import { isMode, isPalette, themeScript } from "@/lib/palettes";
@@ -35,7 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
 const hex = (v: string | undefined, d: string) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await getDocument("website_settings"))?.theme;
+  const settings = await getDocument("website_settings");
+  const theme = settings?.theme;
   const brand = hex(theme?.brandColor, "#5b3418").toLowerCase();
   const gold = hex(theme?.goldColor, "#e3b35a").toLowerCase();
   // Only override the design tokens when the admin changed them, so the dark theme keeps its own values.
@@ -52,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-full flex flex-col font-sans bg-surface text-ink">
         <AuthProvider>
-          {children}
+          <BrandProvider value={{ name: settings?.siteName || "Triples Academy", logoUrl: settings?.logoUrl || undefined, logoIsLight: settings?.logoIsLight }}>{children}</BrandProvider>
           <Toaster position="top-right" richColors closeButton />
         </AuthProvider>
       </body>

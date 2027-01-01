@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
+import { useBrand } from "@/context/brand-context";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { AccountMenu } from "./account-menu";
@@ -16,6 +17,7 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const { user, logout } = useAuth();
+  const brand = useBrand();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -46,9 +48,14 @@ export function PortalShell({ title, accent, nav, children }: { title: string; a
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-2.5 px-5">
-        <span className={cn("grid h-9 w-9 place-items-center rounded-xl font-display text-lg font-semibold text-white", accent)}>T</span>
-        <div className="leading-tight">
-          <p className="font-display font-semibold text-ink">Triples Academy</p>
+        {brand.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={brand.logoUrl} alt="" className={cn("h-11 w-auto max-w-20 shrink-0 object-contain", brand.logoIsLight && "rounded-xl bg-brand p-1")} />
+        ) : (
+          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-lg font-semibold text-white", accent)}>{brand.name.charAt(0)}</span>
+        )}
+        <div className="min-w-0 pr-8 leading-tight lg:pr-0">
+          <p className="truncate font-display font-semibold text-ink">{brand.name}</p>
           <p className="text-xs text-ink-soft">{title}</p>
         </div>
       </div>
