@@ -1,3 +1,4 @@
+import { CmsImage } from "@/components/site/cms-image";
 import { CmsIcon, toneFor } from "@/components/site/icons";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +16,17 @@ export function FolderArt({ icon, className }: { icon: string; className?: strin
   );
 }
 
-/** Languages show their own letters, as in a school book. Others use a fitting sign, or the one chosen in Admin > Subjects. */
+/** The picture uploaded in Admin > Subjects. Without one, languages show their own letters, as in a school book. Others use a fitting sign, or the one chosen in Admin > Subjects. */
 const LETTERS: [RegExp, string][] = [[/telugu/i, "అఆ"], [/hindi|sanskrit/i, "अ"], [/english/i, "Aa"]];
 const SIGNS: [RegExp, string][] = [[/math/i, "calculator"], [/social/i, "globe"], [/reason/i, "brain"]];
 
-export function SubjectMark({ title, icon, colour, className }: { title: string; icon: string; colour: string; className?: string }) {
+export function SubjectMark({ title, image, icon, colour, className, imageClass }: { title: string; image?: string | null; icon: string; colour: string; className?: string; imageClass?: string }) {
+  if (image)
+    return (
+      <span className={cn("relative block shrink-0 overflow-hidden rounded-2xl ring-1 ring-slate-200", imageClass)}>
+        <CmsImage src={image} alt="" sizes="160px" className="object-cover" />
+      </span>
+    );
   const letters = LETTERS.find(([re]) => re.test(title))?.[1];
   return (
     <span className={cn("grid shrink-0 place-items-center rounded-2xl text-white", toneFor(colour).bg, className)} aria-hidden="true">

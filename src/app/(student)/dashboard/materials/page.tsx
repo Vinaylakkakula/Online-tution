@@ -28,7 +28,7 @@ type Material = {
   file_size_bytes: number;
   created_at: string;
 };
-type Subject = { id: string; title: string; slug: string | null; icon: string; colour: string; class_levels: string[]; status: string };
+type Subject = { id: string; title: string; slug: string | null; image_url: string | null; icon: string; colour: string; class_levels: string[]; status: string };
 
 const BASE = "/dashboard/materials";
 const href = (subject?: string, folder?: string) => BASE + (subject ? `?subject=${encodeURIComponent(subject)}${folder ? `&folder=${folder}` : ""}` : "");
@@ -45,14 +45,14 @@ async function load() {
       .order("created_at", { ascending: false })
       .then((r) => must(r) as Material[]),
     s.from("student_bookmarks").select("id,material_id").eq("student_id", base.me).eq("item_type", "material").then((r) => must(r) as { id: string; material_id: string | null }[]),
-    s.from("subjects").select("id,title,slug,icon,colour,class_levels,status").order("sort_order").then((r) => must(r) as Subject[]),
+    s.from("subjects").select("id,title,slug,image_url,icon,colour,class_levels,status").order("sort_order").then((r) => must(r) as Subject[]),
     fetchFolders(),
   ]);
   const classes = Array.from(new Set(base.enrollments.map(base.classFor).filter((c): c is string => !!c)));
   const known = new Set(subjects.map((x) => x.id));
   const cards = [
-    ...subjectsToShow(subjects, classes, new Set(materials.map((m) => m.subject_id))).map((x) => ({ slug: x.slug || x.id, title: x.title, icon: x.icon, colour: x.colour, files: materials.filter((m) => m.subject_id === x.id) })),
-    { slug: OTHER_SUBJECT, title: "Other Resources", icon: "file", colour: "orange", files: materials.filter((m) => !m.subject_id || !known.has(m.subject_id)) },
+    ...subjectsToShow(subjects, classes, new Set(materials.map((m) => m.subject_id))).map((x) => ({ slug: x.slug || x.id, title: x.title, image: x.image_url, icon: x.icon, colour: x.colour, files: materials.filter((m) => m.subject_id === x.id) })),
+    { slug: OTHER_SUBJECT, title: "Other Resources", image: null, icon: "file", colour: "orange", files: materials.filter((m) => !m.subject_id || !known.has(m.subject_id)) },
   ];
   return { ...base, classes, cards, bookmarks, folders };
 }
@@ -110,7 +110,7 @@ function Materials() {
       <div>
         <Crumbs items={[[classLabel, href()], [subject.title]]} />
         <header className="mb-6 flex items-center gap-4">
-          <SubjectMark title={subject.title} icon={subject.icon} colour={subject.colour} className="h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl" />
+          <SubjectMark title={subject.title} image={subject.image} imageClass="h-16 w-20 sm:h-24 sm:w-32" icon={subject.icon} colour={subject.colour} className="h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl" />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">{subject.title}</h1>
             <p className="mt-0.5 text-ink-soft">Study resources</p>
@@ -157,7 +157,7 @@ function Materials() {
           {data.cards.map((c) => (
             <li key={c.slug}>
               <Link href={href(c.slug)} className={cn(card, "px-3 py-6")}>
-                <SubjectMark title={c.title} icon={c.icon} colour={c.colour} className="h-14 w-14 text-lg" />
+                <SubjectMark title={c.title} image={c.image} imageClass="aspect-[4/3] w-full max-w-32" icon={c.icon} colour={c.colour} className="h-14 w-14 text-lg" />
                 <span className="font-semibold leading-tight text-ink">{c.title}</span>
                 <span className="text-xs text-ink-soft">{c.files.length ? `${c.files.length} ${c.files.length === 1 ? "file" : "files"}` : "No files yet"}</span>
               </Link>
